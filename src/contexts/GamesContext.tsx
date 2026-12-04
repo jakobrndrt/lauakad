@@ -508,6 +508,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
           .from('sujefa_results')
           .insert(inserts);
         if (error) throw error;
+        // a win added to the running season means we played today
+        if (!pastSeason) await addPlayDate(currentSessionDay());
       } else {
         // Remove wins
         const winsToRemove = currentWins - newWins;

@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { useGames } from "@/contexts/GamesContext";
+import { holdKeyboard } from "@/lib/keyboard";
 import { useToast } from "@/hooks/use-toast";
 import { useSearchParams } from "react-router-dom";
-import { ListOrdered, Users, CalendarDays, ChevronDown, Dices } from "lucide-react";
+import { ListOrdered, Users, CalendarDays, ChevronDown, Plus } from "lucide-react";
 import GameSpinner from "@/components/GameSpinner";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
@@ -55,6 +56,10 @@ const Games = () => {
   useEffect(() => {
     const gameName = searchParams.get("game");
     const wantsNew = searchParams.get("new");
+    if (searchParams.get("spin")) {
+      setSpinOpen(true);
+      setSearchParams({}, { replace: true });
+    }
     if (gameName) {
       const game = games.find((g) => g.name === gameName);
       if (game) openDetail(game.id);
@@ -173,7 +178,7 @@ const Games = () => {
   const totalRoundCount = playedGames.reduce((sum, g) => sum + (g.players[0]?.scores.length || 0), 0);
 
   return (
-    <div className="h-screen flex flex-col relative overflow-hidden">
+    <div className="h-[100dvh] flex flex-col relative overflow-hidden">
       {/* Fixed-position toolbar */}
       <div className="flex-shrink-0 z-20">
         <div>
@@ -242,7 +247,7 @@ const Games = () => {
       </div>
 
       {/* White content area */}
-      <div ref={scrollRef} className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20 relative z-10 mx-2 mb-2 shadow-lg">
+      <div ref={scrollRef} className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-24 relative z-10 mx-2 mb-2 shadow-lg">
         <div className="max-w-2xl mx-auto p-4 pt-6 space-y-3">
           {loading ? (
             <div className="p-6 text-center text-muted-foreground animate-pulse">Laadimine...</div>
@@ -339,6 +344,21 @@ const Games = () => {
               );
             })()
           )}
+          {!loading && (
+            <button
+              type="button"
+              onClick={() => {
+                holdKeyboard();
+                setNewGameOpen(true);
+              }}
+              className="flex h-[68px] w-full items-center justify-center gap-3 rounded-[14px] border-[2.5px] border-dashed border-foreground/20 text-base font-semibold transition-transform active:scale-[0.97]"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background">
+                <Plus className="h-5 w-5" strokeWidth={2.5} />
+              </span>
+              Lisa uus mäng
+            </button>
+          )}
         </div>
       </div>
 
@@ -383,22 +403,6 @@ const Games = () => {
       </Drawer>
 
       <AddGameDrawer open={newGameOpen} onOpenChange={setNewGameOpen} games={games} onAdd={handleSaveGame} />
-
-      {/* Floating "spin the wheel" button — mirrors the TabBar on the left */}
-      {!loading && games.length > 0 && (
-        <motion.button
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.6, type: "spring", stiffness: 160, damping: 18 }}
-          whileTap={{ scale: 0.92 }}
-          whileHover={{ scale: 1.04 }}
-          onClick={() => setSpinOpen(true)}
-          aria-label="Keeruta ratast"
-          className="ios-blur fixed bottom-6 left-4 z-[9998] flex h-14 w-14 items-center justify-center rounded-full border border-border/50 text-foreground shadow-lg safe-area-bottom"
-        >
-          <Dices className="w-6 h-6 relative z-10" strokeWidth={2.25} />
-        </motion.button>
-      )}
 
       <GameSpinner open={spinOpen} onOpenChange={setSpinOpen} games={games} covers={covers} />
     </div>

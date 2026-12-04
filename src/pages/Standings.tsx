@@ -9,6 +9,7 @@ import SeasonFilter from "@/components/SeasonFilter";
 import ColorPicker from "@/components/ColorPicker";
 
 import { useGames } from "@/contexts/GamesContext";
+import { firePlayerConfetti } from "@/lib/confetti";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -105,7 +106,7 @@ const Standings = () => {
         </div>
       </div>
 
-      <div className="bg-card rounded-3xl flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain relative z-10 pb-20 mx-2 mb-2 shadow-lg">
+      <div className="bg-card rounded-3xl flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain relative z-10 pb-24 mx-2 mb-2 shadow-lg">
         {/* the views share out the height there is, so nothing needs to scroll */}
         <div className="flex w-full max-w-lg min-h-0 flex-1 flex-col mx-auto">
           {loading ? (
@@ -161,7 +162,11 @@ const Standings = () => {
         season={selectedSeason}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        onSave={(wins) => updateSujefaWins(editingPlayer, wins)}
+        onSave={(wins) => {
+          const before = sujefaStandings.find((s) => s.name === editingPlayer)?.wins ?? 0;
+          if (wins > before) firePlayerConfetti(editingPlayer);
+          updateSujefaWins(editingPlayer, wins);
+        }}
       />
 
       {/* Color Picker Drawer */}

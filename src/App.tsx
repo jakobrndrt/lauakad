@@ -6,8 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { GamesProvider } from "./contexts/GamesContext";
 import { TimerProvider } from "./contexts/TimerContext";
 import PinLogin from "./components/PinLogin";
-import Standings from "./pages/Standings";
-import Games from "./pages/Games";
+import Pages from "./components/Pages";
 import GameTimer from "./pages/GameTimer";
 import NotFound from "./pages/NotFound";
 import TabBar from "./components/TabBar";
@@ -72,8 +71,11 @@ const App = () => {
           <GamesProvider>
             <TimerProvider>
               <Routes>
-                <Route path="/" element={<Standings />} />
-                <Route path="/games" element={<Games />} />
+                {/* one shared element for both, so the pages can slide past each other */}
+                <Route element={<Pages />}>
+                  <Route path="/" element={null} />
+                  <Route path="/games" element={null} />
+                </Route>
                 <Route path="/timer" element={<GameTimer />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
