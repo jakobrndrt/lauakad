@@ -1,0 +1,11 @@
+{
+  "name": "Lauakad",
+  "short_name": "Lauakad",
+  "lang": "et",
+  "id": "/lauakad/",
+  "start_url": "/lauakad/",
+  "scope": "/lauakad/",
+  "display": "standalone",
+  "background_color": "#f8f5f1",
+  "theme_color": "#f8f5f1"
+}
