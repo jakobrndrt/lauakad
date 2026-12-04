@@ -75,7 +75,7 @@ const Standings = () => {
   };
 
   return (
-    <div className="h-screen flex flex-col relative overflow-hidden animate-fade-in">
+    <div className="h-[100dvh] flex flex-col relative overflow-hidden animate-fade-in">
       <div className="flex-shrink-0 z-20">
         <div>
           <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-between gap-3 min-h-[100px]">
@@ -117,14 +117,15 @@ const Standings = () => {
         </div>
       </div>
 
-      <div className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto relative z-10 pb-20 mx-2 mb-2 shadow-lg">
-        <div className="max-w-lg mx-auto">
+      <div className="bg-card rounded-3xl flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain relative z-10 pb-20 mx-2 mb-2 shadow-lg">
+        {/* the views share out the height there is, so nothing needs to scroll */}
+        <div className="flex w-full max-w-lg min-h-0 flex-1 flex-col mx-auto">
           {loading ? (
             <div className="p-6 text-center text-muted-foreground animate-pulse">
               Laadimine...
             </div>
           ) : (
-            <div className="animate-fade-in">
+            <div className="flex min-h-0 flex-1 flex-col animate-fade-in">
               <>
                 <ViewSwitch view={view} onChange={setView} />
                 {view === "race" ? (

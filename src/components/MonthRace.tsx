@@ -142,8 +142,8 @@ const MonthRace = ({ games, standings, season, onOpenPlayer }: Props) => {
   ].join(" · ");
 
   return (
-    <div className="px-2 pb-2">
-      <div className="flex items-center justify-between gap-3 px-3 pb-4 pt-3">
+    <div className="flex min-h-0 flex-1 flex-col px-2">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-3 pb-3 pt-1">
         <div className="min-w-0">
           <p className="font-heading text-[28px] font-bold leading-[1.4]">{MONTHS[month % 12]}</p>
           <p className="truncate text-[13px] text-muted-foreground">
@@ -163,7 +163,7 @@ const MonthRace = ({ games, standings, season, onOpenPlayer }: Props) => {
         )}
       </div>
 
-      <div className="space-y-2.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5">
         {order.map((name) => {
           const score = scores[names.indexOf(name)];
           const width = (score / scale) * 100;
@@ -175,7 +175,7 @@ const MonthRace = ({ games, standings, season, onOpenPlayer }: Props) => {
               transition={{ type: "spring", stiffness: 320, damping: 30 }}
               onClick={() => onOpenPlayer(name)}
               aria-label={`${getDisplayName(name)}, ${Math.round(score)} punkti`}
-              className={cn("relative block h-[86px] w-full overflow-hidden rounded-[30px] bg-foreground/[0.03] text-left", getPlayerTextColor(name))}
+              className={cn("relative block max-h-[100px] min-h-[52px] w-full flex-1 overflow-hidden rounded-[30px] bg-foreground/[0.03] text-left", getPlayerTextColor(name))}
             >
               <span
                 className="absolute inset-y-0 left-0 isolate min-w-[60px] overflow-hidden rounded-[30px] shadow-[inset_0_-5px_0_rgba(0,0,0,0.06)]"
@@ -209,7 +209,7 @@ const MonthRace = ({ games, standings, season, onOpenPlayer }: Props) => {
         onPointerCancel={release}
         onKeyDown={key}
         data-vaul-no-drag
-        className="mt-4 h-14 cursor-grab touch-none select-none rounded-full bg-secondary px-3 active:cursor-grabbing"
+        className="mt-3 h-14 shrink-0 cursor-grab touch-none select-none rounded-full bg-secondary px-3 active:cursor-grabbing"
       >
         <div ref={track} className="relative flex h-full">
           {months.map((m, i) => (

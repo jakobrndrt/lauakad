@@ -1,8 +1,9 @@
 import { motion, useReducedMotion } from "motion/react";
 import { Hand } from "lucide-react";
-import { getPlayerSlot } from "@/data/gamesData";
 import { grainStyle } from "@/lib/grain";
+import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** current totals, highest first */
@@ -22,12 +23,11 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
   const rows = [standings.slice(0, 2), standings.slice(2)].filter((row) => row.length > 0);
 
   return (
-    <div className="flex h-[clamp(420px,calc(100dvh-270px),600px)] flex-col gap-1.5 px-2 pb-2">
+    <div className="flex max-h-[600px] min-h-[320px] flex-1 flex-col gap-1.5 px-2">
       {rows.map((row, r) => (
         <div key={r} className="flex min-h-0 basis-0 gap-1.5" style={{ flexGrow: row.reduce((a, s) => a + weight(s.score), 0) }}>
           {row.map(({ name, score }, c) => {
             const i = r * 2 + c;
-            const slot = getPlayerSlot(name);
             const wins = sujefaStandings.find((s) => s.name === name)?.wins;
             return (
               <motion.div
@@ -35,11 +35,8 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 24, delay: i * 0.06 }}
-                className="relative isolate min-w-0 basis-0 overflow-hidden rounded-[28px] text-white [container-type:size]"
-                style={{
-                  flexGrow: weight(score),
-                  background: `radial-gradient(circle at 18% 8%, rgba(255,255,255,0.34), transparent 60%), radial-gradient(circle at 92% 100%, rgba(255,255,255,0.22), transparent 65%), hsl(var(--p-${slot}-main))`,
-                }}
+                className={cn("relative isolate min-w-0 basis-0 overflow-hidden rounded-[28px] [container-type:size]", getPlayerTextColor(name))}
+                style={{ flexGrow: weight(score), ...getPlayerGradientStyle(name) }}
               >
                 <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay" style={grainStyle} />
                 <button
@@ -56,7 +53,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                         type="button"
                         onClick={() => onEditSujefa(name, wins)}
                         aria-label={`Sujefa: ${wins}`}
-                        className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-xs font-semibold transition-transform active:scale-90"
+                        className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold transition-transform active:scale-90"
                       >
                         <Hand className="h-3.5 w-3.5" />
                         {wins}

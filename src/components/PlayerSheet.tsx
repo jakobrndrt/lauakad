@@ -47,7 +47,12 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
     })
     .sort((a, b) => b.score - a.score);
 
-  const color = `hsl(var(--p-${getPlayerSlot(player)}-main))`;
+  const slot = getPlayerSlot(player);
+  const color = `hsl(var(--p-${slot}-main))`;
+  // The header fades into the player's pale tint, which then melts into the page below.
+  const paper = `hsl(var(--p-${slot}-bg))`;
+  const tint = (percent: number) => `color-mix(in srgb, ${paper} ${percent}%, hsl(var(--background)))`;
+  const headerBackground = `linear-gradient(to bottom, transparent 55%, ${paper} 100%), ${getPlayerGradientStyle(player).background}`;
   const stats = [
     { value: rows.filter((r) => r.diff > 0).length, label: "mängu liider" },
     { value: wins, label: "sujefat" },
@@ -71,8 +76,8 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         </button>
 
         <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
-          <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={getPlayerGradientStyle(player)}>
-            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay" style={grainStyle} />
+          <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
             <p className="font-score text-[120px] leading-none tabular-nums">{total}</p>
             <DrawerTitle className="mt-1 text-[26px] font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
             <p className="mt-1 text-sm">
@@ -88,9 +93,12 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
             </div>
           </header>
 
-          {rows.length > 0 && (
-            <div className="px-4 pb-8 pt-3">
-              <div className="rounded-[28px] bg-card px-4 py-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)]">
+          <div
+            className="px-4 pb-8 pt-1"
+            style={{ background: `linear-gradient(to bottom, ${paper}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
+          >
+            {rows.length > 0 && (
+              <div className="rounded-[28px] bg-card/90 px-4 py-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">
                 {rows.map(({ game, score, share, diff }) => {
                   const icon = getGameIcon(game.name, game.iconUrl);
                   return (
@@ -123,8 +131,8 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </DrawerContent>
     </Drawer>

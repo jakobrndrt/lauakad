@@ -11,7 +11,7 @@ const VIEWS: [StandingsView, string][] = [
 const ViewSwitch = ({ view, onChange }: { view: StandingsView; onChange: (view: StandingsView) => void }) => {
   const reducedMotion = useReducedMotion();
   return (
-    <div className="p-2">
+    <div className="shrink-0 p-2">
       <div role="tablist" className="flex rounded-full bg-secondary p-1">
         {VIEWS.map(([key, title]) => (
           <button
