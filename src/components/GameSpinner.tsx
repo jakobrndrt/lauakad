@@ -9,6 +9,7 @@ import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
 import { getDisplayName } from "@/lib/playerNames";
+import { getSleeve, hashName } from "@/lib/sleeves";
 
 interface Props {
   open: boolean;
@@ -19,14 +20,6 @@ interface Props {
 const SPIN_SECONDS = 4.2;
 const GAP = 3;
 const COPIES = 7;
-// [background, ink] pairs for the record sleeves
-const SLEEVES = [
-  ["#c8553d", "#fff4e6"], ["#2f6f73", "#eaf7f4"], ["#e3a63b", "#33210a"], ["#3d4f8f", "#eef0ff"],
-  ["#efe3cc", "#3a2c1a"], ["#7b3f61", "#ffeef6"], ["#5b7f3b", "#f3fbe9"], ["#222222", "#f3d9a4"],
-];
-
-const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-
 const GameSpinner = ({ open, onOpenChange, games }: Props) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
     <DrawerContent className="h-[94dvh]" aria-describedby={undefined}>
@@ -60,13 +53,13 @@ const Shelf = ({ games, onClose }: { games: Game[]; onClose: () => void }) => {
     let left = 0;
     return Array.from({ length: games.length * COPIES }, (_, i) => {
       const game = games[i % games.length];
-      const h = hash(game.name);
+      const h = hashName(game.name);
       const spine = {
         game,
         left,
         width: 38 + (h % 5) * 4,
         height: 144 + ((h >> 3) % 4) * 6,
-        sleeve: SLEEVES[(i % games.length) % SLEEVES.length],
+        sleeve: getSleeve(game.id, games),
       };
       left += spine.width + GAP;
       return spine;
@@ -104,7 +97,7 @@ const Shelf = ({ games, onClose }: { games: Game[]; onClose: () => void }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width]);
 
-  const sleeve = picked ? spines[picked.index].sleeve : SLEEVES[0];
+  const sleeve = picked ? spines[picked.index].sleeve : getSleeve("", games);
   const icon = picked ? getGameIcon(picked.game.name, picked.game.iconUrl) : undefined;
   const stats = picked ? getGameStats(picked.game) : null;
   const top = stats?.points[0]?.total || 1;

@@ -24,7 +24,7 @@ const SeasonFilter = () => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button className="inline-flex items-center justify-center rounded-full border border-input bg-background h-9 px-3 min-h-[36px] flex-shrink-0 hover:bg-accent hover:text-accent-foreground transition-colors text-sm font-medium">
+        <button className="inline-flex items-center justify-center rounded-full bg-foreground/[0.07] h-10 px-4 flex-shrink-0 transition-transform active:scale-95 text-sm font-semibold">
           {currentLabel}
         </button>
       </PopoverTrigger>
@@ -38,7 +38,7 @@ const SeasonFilter = () => {
                 "px-4 py-3 text-base rounded-lg text-left transition-colors",
                 currentValue === opt.value
                   ? "bg-primary text-primary-foreground font-semibold"
-                  : "hover:bg-primary hover:text-primary-foreground"
+                  : "hover:bg-accent"
               )}
             >
               {opt.label}

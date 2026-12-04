@@ -18,7 +18,7 @@ All colors MUST be HSL.
     --popover: 35 40% 99%;
     --popover-foreground: 30 35% 12%;
 
-    --primary: 35 55% 55%;
+    --primary: 30 20% 13%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 35 25% 93%;
@@ -27,15 +27,15 @@ All colors MUST be HSL.
     --muted: 35 25% 93%;
     --muted-foreground: 0 0% 45%;
 
-    --accent: 35 55% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 35 15% 90%;
+    --accent-foreground: 30 35% 12%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 35 20% 88%;
     --input: 35 20% 88%;
-    --ring: 35 55% 55%;
+    --ring: 30 10% 45%;
 
     --radius: 0.875rem;
 

@@ -1,8 +1,10 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import GameCard from "@/components/GameCard";
+import GameBox from "@/components/GameBox";
+import GameDetail from "@/components/GameDetail";
+import { useGameCovers } from "@/hooks/useGameCovers";
+import { getSleeve } from "@/lib/sleeves";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import SeasonFilter from "@/components/SeasonFilter";
-import { Accordion } from "@/components/ui/accordion";
 
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
@@ -13,11 +15,11 @@ import { cn } from "@/lib/utils";
 import { useGames } from "@/contexts/GamesContext";
 import { useToast } from "@/hooks/use-toast";
 import { useSearchParams } from "react-router-dom";
-import { ListOrdered, Users, CalendarDays, ChevronDown, Dices, Sparkles } from "lucide-react";
+import { ListOrdered, Users, CalendarDays, ChevronDown, Dices } from "lucide-react";
 import GameSpinner from "@/components/GameSpinner";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
-import { motion } from "motion/react";
+import { motion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
 import { supabase } from "@/integrations/supabase/client";
 
 
@@ -39,8 +41,9 @@ const Games = () => {
   const [gameToDelete, setGameToDelete] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<string>("rounds");
   const [roundsDirection, setRoundsDirection] = useState<"desc" | "asc">("desc");
-  const [autoOpenGame, setAutoOpenGame] = useState<string | null>(null);
   const [openGameId, setOpenGameId] = useState<string>("");
+  const [detailOpen, setDetailOpen] = useState(false);
+  const { covers, uploadCover } = useGameCovers();
   const [unplayedOpen, setUnplayedOpen] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
   const [gameName, setGameName] = useState("");
@@ -48,13 +51,17 @@ const Games = () => {
   const [isSmallGame, setIsSmallGame] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
 
+  const openDetail = (id: string) => {
+    setOpenGameId(id);
+    setDetailOpen(true);
+  };
+
   useEffect(() => {
     const gameName = searchParams.get("game");
     const wantsNew = searchParams.get("new");
     if (gameName) {
-      setAutoOpenGame(gameName);
       const game = games.find((g) => g.name === gameName);
-      if (game) setOpenGameId(game.id);
+      if (game) openDetail(game.id);
       setSearchParams({});
     }
     if (wantsNew) {
@@ -62,6 +69,12 @@ const Games = () => {
       setSearchParams({});
     }
   }, [searchParams, setSearchParams]);
+
+  // Scrolling nudges the stack, and it wobbles back into place.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { scrollY } = useScroll({ container: scrollRef });
+  const scrollSpeed = useVelocity(scrollY);
+  const sway = useSpring(useTransform(scrollSpeed, [-1800, 0, 1800], [-1, 0, 1]), { stiffness: 260, damping: 9 });
 
   const seasonFilteredGames = useMemo(() => {
     if (selectedSeason === null) return games;
@@ -165,11 +178,10 @@ const Games = () => {
     setNewGameOpen(false);
 
     // Auto-open the newly created game so the user can immediately see/use it.
-    if (created?.id) {
-      setAutoOpenGame(created.name);
-      setOpenGameId(created.id);
-    }
+    if (created?.id) openDetail(created.id);
   };
+
+  const openGame = seasonFilteredGames.find((g) => g.id === openGameId);
 
   const totalRoundCount = playedGames.reduce((sum, g) => sum + (g.players[0]?.scores.length || 0), 0);
 
@@ -192,60 +204,49 @@ const Games = () => {
             </div>
             <div className="flex items-center gap-1.5">
               {!loading && games.length > 0 && (
-                <>
-                  <button
-                    onClick={() => {
-                      if (sortBy === "rounds") {
-                        setRoundsDirection((prev) => (prev === "desc" ? "asc" : "desc"));
-                      } else {
-                        setSortBy("rounds");
-                        setRoundsDirection("desc");
-                      }
-                    }}
-                    className={cn(
-                      "inline-flex items-center justify-center rounded-full border border-input h-9 w-9 min-w-[36px] min-h-[36px] flex-shrink-0 transition-colors",
-                      sortBy === "rounds"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                    )}
-                    aria-label={
-                      sortBy === "rounds" && roundsDirection === "asc"
-                        ? "Sort by rounds (least to most)"
-                        : "Sort by rounds (most to least)"
-                    }
-                  >
-                    <ListOrdered
+                <div className="flex items-center rounded-full bg-foreground/[0.07] p-1">
+                  {[
+                    {
+                      key: "rounds",
+                      Icon: ListOrdered,
+                      label: roundsDirection === "asc" ? "Sort by rounds (least to most)" : "Sort by rounds (most to least)",
+                    },
+                    { key: "winner", Icon: Users, label: "Sort by winner" },
+                    { key: "date", Icon: CalendarDays, label: "Sort by date played" },
+                  ].map(({ key, Icon, label }) => (
+                    <button
+                      key={key}
+                      aria-label={label}
+                      aria-pressed={sortBy === key}
+                      onClick={() => {
+                        if (key === "rounds" && sortBy === "rounds") {
+                          setRoundsDirection((prev) => (prev === "desc" ? "asc" : "desc"));
+                          return;
+                        }
+                        if (key === "rounds") setRoundsDirection("desc");
+                        setSortBy(key);
+                      }}
                       className={cn(
-                        "w-4 h-4 transition-transform",
-                        sortBy === "rounds" && roundsDirection === "asc" && "rotate-180",
+                        "relative flex h-8 w-10 items-center justify-center rounded-full",
+                        sortBy === key ? "text-foreground" : "text-muted-foreground",
                       )}
-                    />
-                  </button>
-                  <button
-                    onClick={() => setSortBy("winner")}
-                    className={cn(
-                      "inline-flex items-center justify-center rounded-full border border-input h-9 w-9 min-w-[36px] min-h-[36px] flex-shrink-0 transition-colors",
-                      sortBy === "winner"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                    )}
-                    aria-label="Sort by winner"
-                  >
-                    <Users className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setSortBy("date")}
-                    className={cn(
-                      "inline-flex items-center justify-center rounded-full border border-input h-9 w-9 min-w-[36px] min-h-[36px] flex-shrink-0 transition-colors",
-                      sortBy === "date"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                    )}
-                    aria-label="Sort by date played"
-                  >
-                    <CalendarDays className="w-4 h-4" />
-                  </button>
-                </>
+                    >
+                      {sortBy === key && (
+                        <motion.span
+                          layoutId="sort-thumb"
+                          className="absolute inset-0 rounded-full bg-white shadow-sm"
+                          transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                        />
+                      )}
+                      <Icon
+                        className={cn(
+                          "relative h-4 w-4 transition-transform",
+                          key === "rounds" && sortBy === "rounds" && roundsDirection === "asc" && "rotate-180",
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
               )}
               <SeasonFilter />
             </div>
@@ -254,7 +255,7 @@ const Games = () => {
       </div>
 
       {/* White content area */}
-      <div className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto pb-20 relative z-10 mx-2 mb-2 shadow-lg">
+      <div ref={scrollRef} className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20 relative z-10 mx-2 mb-2 shadow-lg">
         <div className="max-w-2xl mx-auto p-4 pt-6 space-y-3">
           {loading ? (
             <div className="p-6 text-center text-muted-foreground animate-pulse">Laadimine...</div>
@@ -276,13 +277,7 @@ const Games = () => {
                   transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-0"
                 >
-                  <Accordion
-                    type="single"
-                    collapsible
-                    className="space-y-3"
-                    value={openGameId}
-                    onValueChange={(val) => setOpenGameId(val)}
-                  >
+                  <div className="flex flex-col">
                     {playedGames.map((game, index) => {
                       const getGameWinner = (g: typeof game) => {
                         if (!g.players || g.players.length === 0) return "";
@@ -306,44 +301,26 @@ const Games = () => {
                             ? "Kuupäev teadmata"
                             : "";
                       return (
-                        <motion.div
-                          key={`${game.id}-${sortBy}-${roundsDirection}-${selectedSeason ?? "all"}`}
-                          layout="position"
-                          initial={{ opacity: 0, y: 36 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{
-                            layout: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
-                            delay: index * 0.08,
-                            duration: 0.75,
-                            ease: [0.16, 1, 0.3, 1],
-                          }}
-                        >
-                          {showDivider && (
-                            <div className="my-4 border-t border-dashed border-border/60" aria-hidden="true" />
-                          )}
+                        <div key={game.id} className="flex flex-col">
+                          {showDivider && <div className="h-4" aria-hidden="true" />}
                           {sortBy === "date" && isNewDateGroup && (
-                            <div className={cn("px-1 pb-2", index > 0 ? "pt-2" : "pt-0")}>
+                            <div className={cn("px-1 pb-2 pt-1", index > 0 ? "pt-2" : "pt-0")}>
                               <p className="text-[11px] uppercase tracking-wider text-muted-foreground/80 font-medium">
                                 {dateLabel}
                               </p>
                             </div>
                           )}
-                          <GameCard
+                          <GameBox
                             game={game}
-                            autoOpen={game.name === autoOpenGame}
-                            isOpen={openGameId === game.id}
-                            sortMode={sortBy === "rounds" ? "rounds" : "winner"}
-                            maxRoundCount={totalRoundCount}
-                            onDelete={() => handleDeleteClick(game.id)}
-                            onToggleCountedInTotal={() => handleToggleCountedInTotal(game.id)}
-                            onAddScores={(scores) => handleAddScores(game.id, scores)}
-                            onDeleteRound={(roundIndex) => handleDeleteRound(game.id, roundIndex)}
-                            onUpdateRound={(roundIndex, scores) => handleUpdateRound(game.id, roundIndex, scores)}
+                            sleeve={getSleeve(game.id, games)}
+                            sway={sway}
+                            delay={Math.max(0, Math.min(playedGames.length, 10) - 1 - index) * 0.07}
+                            onOpen={() => openDetail(game.id)}
                           />
-                        </motion.div>
+                        </div>
                       );
                     })}
-                  </Accordion>
+                  </div>
 
                   {unplayedGames.length > 0 && (
                     <div className="pt-2">
@@ -356,40 +333,18 @@ const Games = () => {
                         <ChevronDown className={cn("w-4 h-4 transition-transform", unplayedOpen && "rotate-180")} />
                       </button>
                       {unplayedOpen && (
-                        <Accordion
-                          type="single"
-                          collapsible
-                          className="space-y-3 mt-1.5"
-                          value={openGameId}
-                          onValueChange={(val) => setOpenGameId(val)}
-                        >
+                        <div className="mt-2 flex flex-col">
                           {unplayedGames.map((game, index) => (
-                            <motion.div
-                              key={`${game.id}-${sortBy}-${roundsDirection}-${selectedSeason ?? "all"}`}
-                              layout="position"
-                              initial={{ opacity: 0, y: 12 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{
-                                layout: { duration: 0.32, ease: [0.16, 1, 0.3, 1] },
-                                delay: index * 0.03,
-                                duration: 0.44,
-                                ease: [0.16, 1, 0.3, 1],
-                              }}
-                            >
-                              <GameCard
-                                game={game}
-                                autoOpen={game.name === autoOpenGame}
-                                isOpen={openGameId === game.id}
-                                sortMode={sortBy === "rounds" ? "rounds" : "winner"}
-                                onDelete={() => handleDeleteClick(game.id)}
-                                onToggleCountedInTotal={() => handleToggleCountedInTotal(game.id)}
-                                onAddScores={(scores) => handleAddScores(game.id, scores)}
-                                onDeleteRound={(roundIndex) => handleDeleteRound(game.id, roundIndex)}
-                                onUpdateRound={(roundIndex, scores) => handleUpdateRound(game.id, roundIndex, scores)}
-                              />
-                            </motion.div>
+                            <GameBox
+                              key={game.id}
+                              game={game}
+                              sleeve={getSleeve(game.id, games)}
+                              sway={sway}
+                              delay={(unplayedGames.length - 1 - index) * 0.07}
+                              onOpen={() => openDetail(game.id)}
+                            />
                           ))}
-                        </Accordion>
+                        </div>
                       )}
                     </div>
                   )}
@@ -399,6 +354,26 @@ const Games = () => {
           )}
         </div>
       </div>
+
+      {openGame && (
+        <GameDetail
+          key={openGame.id}
+          game={openGame}
+          sleeve={getSleeve(openGame.id, games)}
+          coverUrl={covers[openGame.id]}
+          open={detailOpen}
+          onOpenChange={setDetailOpen}
+          onUploadCover={(file) => uploadCover(openGame.id, file)}
+          onDelete={() => {
+            setDetailOpen(false);
+            handleDeleteClick(openGame.id);
+          }}
+          onToggleCountedInTotal={() => handleToggleCountedInTotal(openGame.id)}
+          onAddScores={(scores) => handleAddScores(openGame.id, scores)}
+          onDeleteRound={(roundIndex) => handleDeleteRound(openGame.id, roundIndex)}
+          onUpdateRound={(roundIndex, scores) => handleUpdateRound(openGame.id, roundIndex, scores)}
+        />
+      )}
 
       <Drawer open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DrawerContent>
@@ -493,24 +468,8 @@ const Games = () => {
           whileHover={{ scale: 1.04 }}
           onClick={() => setSpinOpen(true)}
           aria-label="Keeruta ratast"
-          className="fixed bottom-6 left-4 z-[9998] h-14 w-14 rounded-full flex items-center justify-center text-primary-foreground shadow-lg safe-area-bottom overflow-hidden"
-          style={{
-            background:
-              "linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.75) 100%)",
-          }}
+          className="ios-blur fixed bottom-6 left-4 z-[9998] flex h-14 w-14 items-center justify-center rounded-full border border-border/50 text-foreground shadow-lg safe-area-bottom"
         >
-          <span
-            aria-hidden
-            className="absolute inset-0 rounded-full bg-white/20 blur-md opacity-60"
-          />
-          <motion.span
-            aria-hidden
-            className="absolute -top-1 -right-1 text-primary-foreground/90"
-            animate={{ rotate: [0, 15, -10, 0], scale: [1, 1.15, 1] }}
-            transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut" }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-          </motion.span>
           <Dices className="w-6 h-6 relative z-10" strokeWidth={2.25} />
         </motion.button>
       )}
