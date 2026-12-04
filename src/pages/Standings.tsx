@@ -3,14 +3,13 @@ import { toDayKey } from "@/lib/sessionDate";
 import PlayerSheet from "@/components/PlayerSheet";
 import NightRace from "@/components/NightRace";
 import ScoreMosaic from "@/components/ScoreMosaic";
+import SujefaSheet from "@/components/SujefaSheet";
 import ViewSwitch, { type StandingsView } from "@/components/ViewSwitch";
 import SeasonFilter from "@/components/SeasonFilter";
 import ColorPicker from "@/components/ColorPicker";
-import { getDisplayName } from "@/lib/playerNames";
 
 import { useGames } from "@/contexts/GamesContext";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import characterC from "@/assets/character-c.png";
@@ -32,8 +31,8 @@ const Standings = () => {
     selectedSeason
   } = useGames();
   
-  const [editingPlayer, setEditingPlayer] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState<string>("");
+  // kept after closing, so the sheet does not blank out while it slides away
+  const [editingPlayer, setEditingPlayer] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [dayToRemove, setDayToRemove] = useState<Date | null>(null);
@@ -58,20 +57,9 @@ const Standings = () => {
     setPlayerOpen(true);
   };
 
-  const handleEditClick = (playerName: string, currentWins: number) => {
+  const handleEditClick = (playerName: string) => {
     setEditingPlayer(playerName);
-    setEditValue(currentWins.toString());
     setDrawerOpen(true);
-  };
-
-  const handleSave = () => {
-    if (editingPlayer) {
-      const newWins = parseInt(editValue) || 0;
-      updateSujefaWins(editingPlayer, newWins);
-      setDrawerOpen(false);
-      setEditingPlayer(null);
-      setEditValue("");
-    }
   };
 
   return (
@@ -167,34 +155,14 @@ const Standings = () => {
         season={selectedSeason}
       />
 
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Muuda Sujefa tulemust</DrawerTitle>
-          </DrawerHeader>
-          <div className="p-4 space-y-4">
-            <div>
-              <label className="text-sm font-medium mb-2 block">{getDisplayName(editingPlayer)}</label>
-              <Input 
-                type="number" 
-                value={editValue} 
-                onChange={e => setEditValue(e.target.value)} 
-                placeholder="Võitude arv" 
-                min="0" 
-                autoFocus 
-              />
-            </div>
-          </div>
-          <DrawerFooter className="flex flex-row gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setDrawerOpen(false)}>
-              Tühista
-            </Button>
-            <Button variant="success" className="flex-1" onClick={handleSave}>
-              Salvesta
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+      <SujefaSheet
+        player={editingPlayer}
+        wins={sujefaStandings.find((s) => s.name === editingPlayer)?.wins ?? 0}
+        season={selectedSeason}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        onSave={(wins) => updateSujefaWins(editingPlayer, wins)}
+      />
 
       {/* Color Picker Drawer */}
       <Drawer open={colorPickerOpen} onOpenChange={setColorPickerOpen}>

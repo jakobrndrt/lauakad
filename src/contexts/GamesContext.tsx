@@ -498,7 +498,12 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (newWins > currentWins) {
         // Add wins
         const winsToAdd = newWins - currentWins;
-        const inserts = Array(winsToAdd).fill({ player_id: player.id });
+        // a win added to a past season is dated inside that season
+        const pastSeason = selectedSeason !== null && selectedSeason !== new Date().getFullYear();
+        const inserts = Array(winsToAdd).fill({
+          player_id: player.id,
+          ...(pastSeason && { created_at: new Date(selectedSeason, 11, 31, 12).toISOString() }),
+        });
         const { error } = await supabase
           .from('sujefa_results')
           .insert(inserts);
@@ -506,10 +511,17 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       } else {
         // Remove wins
         const winsToRemove = currentWins - newWins;
-        const { data: resultsToDelete } = await supabase
+        let query = supabase
           .from('sujefa_results')
           .select('id')
-          .eq('player_id', player.id)
+          .eq('player_id', player.id);
+        // only take away wins from the season being looked at
+        if (selectedSeason !== null) {
+          query = query
+            .gte('created_at', new Date(selectedSeason, 0, 1).toISOString())
+            .lt('created_at', new Date(selectedSeason + 1, 0, 1).toISOString());
+        }
+        const { data: resultsToDelete } = await query
           .order('created_at', { ascending: false })
           .limit(winsToRemove);
 

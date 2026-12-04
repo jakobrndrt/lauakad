@@ -9,7 +9,7 @@ interface Props {
   /** current totals, highest first */
   standings: { name: string; score: number }[];
   sujefaStandings: { name: string; wins: number }[];
-  onEditSujefa: (playerName: string, wins: number) => void;
+  onEditSujefa: (playerName: string) => void;
   onOpenPlayer: (playerName: string) => void;
 }
 
@@ -51,7 +51,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                     {wins !== undefined && (
                       <button
                         type="button"
-                        onClick={() => onEditSujefa(name, wins)}
+                        onClick={() => onEditSujefa(name)}
                         aria-label={`Sujefa: ${wins}`}
                         className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold transition-transform active:scale-90"
                       >
