@@ -1,7 +1,9 @@
 import { et } from "date-fns/locale";
 import { toDayKey } from "@/lib/sessionDate";
 import PlayerSheet from "@/components/PlayerSheet";
-import StandingsRace, { type StandingsView } from "@/components/StandingsRace";
+import MonthRace from "@/components/MonthRace";
+import ScoreMosaic from "@/components/ScoreMosaic";
+import ViewSwitch, { type StandingsView } from "@/components/ViewSwitch";
 import SeasonFilter from "@/components/SeasonFilter";
 import ColorPicker from "@/components/ColorPicker";
 import { getDisplayName } from "@/lib/playerNames";
@@ -51,6 +53,10 @@ const Standings = () => {
   const [view, setView] = useState<StandingsView>("race");
   const [openPlayer, setOpenPlayer] = useState("");
   const [playerOpen, setPlayerOpen] = useState(false);
+  const showPlayer = (name: string) => {
+    setOpenPlayer(name);
+    setPlayerOpen(true);
+  };
 
   const handleEditClick = (playerName: string, currentWins: number) => {
     setEditingPlayer(playerName);
@@ -119,20 +125,26 @@ const Standings = () => {
             </div>
           ) : (
             <div className="animate-fade-in">
-              <StandingsRace
-                key={selectedSeason ?? "all"}
-                view={view}
-                onViewChange={setView}
-                games={games}
-                standings={totalStandings}
-                sujefaStandings={sujefaStandings}
-                season={selectedSeason}
-                onEditSujefa={handleEditClick}
-                onOpenPlayer={(name) => {
-                  setOpenPlayer(name);
-                  setPlayerOpen(true);
-                }}
-              />
+              <>
+                <ViewSwitch view={view} onChange={setView} />
+                {view === "race" ? (
+                  <MonthRace
+                    key={selectedSeason ?? "all"}
+                    games={games}
+                    standings={totalStandings}
+                    season={selectedSeason}
+                    onOpenPlayer={showPlayer}
+                  />
+                ) : (
+                  <ScoreMosaic
+                    key={selectedSeason ?? "all"}
+                    standings={totalStandings}
+                    sujefaStandings={sujefaStandings}
+                    onEditSujefa={handleEditClick}
+                    onOpenPlayer={showPlayer}
+                  />
+                )}
+              </>
             </div>
           )}
         </div>

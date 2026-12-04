@@ -51,10 +51,3 @@ export const getSeason = (games: Game[], season: number | null, names: string[])
 
   return { baseline, evenings };
 };
-
-/** How far through the year a date is, from 1 January (0) to the end of 31 December (1). */
-export const yearFraction = (date: Date, year: number) => {
-  const start = new Date(year, 0, 1).getTime();
-  const end = new Date(year + 1, 0, 1).getTime();
-  return Math.min(1, Math.max(0, (date.getTime() - start) / (end - start)));
-};
