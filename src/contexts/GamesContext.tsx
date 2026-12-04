@@ -2,6 +2,8 @@ import { createContext, useContext, useState, useEffect, useMemo, useCallback, R
 import { supabase } from '@/integrations/supabase/client';
 import { players, Game, Player } from '@/data/gamesData';
 import { resolveIconUrl } from '@/lib/iconUrl';
+import { parseISO } from 'date-fns';
+import { currentSessionDay } from '@/lib/sessionDate';
 import { useToast } from '@/hooks/use-toast';
 import { ColorKey, setGlobalPlayerColorMap } from '@/lib/playerColors';
 import { setGlobalPlayerDisplayNameMap } from '@/lib/playerNames';
@@ -18,8 +20,9 @@ interface GamesContextType {
   sujefaStandings: { name: string; wins: number }[];
   addSujefaWin: (playerName: string) => void;
   updateSujefaWins: (playerName: string, newWins: number) => void;
-  lastPlayedDate: Date | null;
-  setLastPlayedDate: (date: Date | null) => void;
+  playDates: Date[];
+  addPlayDate: (day: string) => Promise<void>;
+  removePlayDate: (day: string) => Promise<void>;
   loading: boolean;
   selectedSeason: number | null;
   setSelectedSeason: (season: number | null) => void;
@@ -38,7 +41,7 @@ const GamesContext = createContext<GamesContextType | undefined>(undefined);
 export const GamesProvider = ({ children }: { children: ReactNode }) => {
   const [games, setGames] = useState<Game[]>([]);
   const [sujefaResults, setSujefaResults] = useState<Array<{ player_name: string; created_at: string }>>([]);
-  const [lastPlayedDate, setLastPlayedDateState] = useState<Date | null>(null);
+  const [playDates, setPlayDates] = useState<Date[]>([]);
   const [selectedSeason, setSelectedSeason] = useState<number | null>(new Date().getFullYear());
   const [loading, setLoading] = useState(true);
   const [playerColorMap, setPlayerColorMap] = useState<Record<string, ColorKey>>({});
@@ -61,45 +64,40 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   const { toast } = useToast();
 
-  // Load last played date from backend
-  const loadLastPlayedDate = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'last_played_date')
-        .maybeSingle();
-
-      if (error) throw error;
-      
-      if (data?.value) {
-        setLastPlayedDateState(new Date(data.value as string));
-      }
-    } catch (error) {
-      console.error('Error loading last played date:', error);
+  // Game nights, newest first
+  const loadPlayDates = async () => {
+    const { data, error } = await supabase
+      .from('play_sessions')
+      .select('played_on')
+      .order('played_on', { ascending: false });
+    if (error) {
+      console.error('Error loading play dates:', error);
+      return;
     }
+    // parseISO reads a date-only value as local midnight, not UTC
+    setPlayDates((data || []).map((row) => parseISO(row.played_on)));
   };
 
-  const setLastPlayedDate = async (date: Date | null) => {
-    try {
-      setLastPlayedDateState(date);
-      
-      const { error } = await supabase
-        .from('app_settings')
-        .update({ 
-          value: date ? date.toISOString() : null,
-          updated_at: new Date().toISOString()
-        })
-        .eq('key', 'last_played_date');
-
-      if (error) throw error;
-    } catch (error) {
-      console.error('Error updating last played date:', error);
-      toast({
-        title: "Viga kuupäeva uuendamisel",
-        variant: "destructive"
-      });
+  const addPlayDate = async (day: string) => {
+    const { error } = await supabase
+      .from('play_sessions')
+      .upsert({ played_on: day }, { onConflict: 'played_on', ignoreDuplicates: true });
+    if (error) {
+      console.error('Error saving play date:', error);
+      toast({ title: "Viga kuupäeva salvestamisel", variant: "destructive" });
+      return;
     }
+    await loadPlayDates();
+  };
+
+  const removePlayDate = async (day: string) => {
+    const { error } = await supabase.from('play_sessions').delete().eq('played_on', day);
+    if (error) {
+      console.error('Error removing play date:', error);
+      toast({ title: "Viga kuupäeva eemaldamisel", variant: "destructive" });
+      return;
+    }
+    await loadPlayDates();
   };
 
   const loadGames = async () => {
@@ -209,7 +207,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       try {
         await loadGames();
         await loadSujefaResults();
-        await loadLastPlayedDate();
+        await loadPlayDates();
       } catch (error) {
         console.error('Error initializing data:', error);
         toast({ title: "Viga andmete laadimisel", variant: "destructive" });
@@ -237,15 +235,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => {
         loadGames(); // Reload to pick up color changes
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
-        if (payload.new && (payload.new as any).key === 'last_played_date') {
-          const value = (payload.new as any).value;
-          if (value) {
-            setLastPlayedDateState(new Date(value as string));
-          } else {
-            setLastPlayedDateState(null);
-          }
-        }
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'play_sessions' }, () => {
+        loadPlayDates();
       })
       .subscribe();
 
@@ -324,6 +315,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .insert(scoreInserts);
 
       if (error) throw error;
+      await addPlayDate(currentSessionDay());
       await loadGames();
     } catch (error) {
       console.error('Error adding scores:', error);
@@ -473,6 +465,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .insert({ player_id: player.id });
 
       if (error) throw error;
+      await addPlayDate(currentSessionDay());
 
       await loadSujefaResults();
 
@@ -596,7 +589,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, [toast]);
 
   return (
-    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, addSujefaWin, updateSujefaWins, lastPlayedDate, setLastPlayedDate, loading, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
+    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
 
       {children}
     </GamesContext.Provider>

@@ -1,3 +1,5 @@
+import { et } from "date-fns/locale";
+import { toDayKey } from "@/lib/sessionDate";
 import StandingsCard from "@/components/StandingsCard";
 import SeasonFilter from "@/components/SeasonFilter";
 import ColorPicker from "@/components/ColorPicker";
@@ -21,8 +23,9 @@ const Standings = () => {
     games,
     loading,
     updateSujefaWins,
-    lastPlayedDate,
-    setLastPlayedDate,
+    playDates,
+    addPlayDate,
+    removePlayDate,
     selectedSeason
   } = useGames();
   
@@ -30,6 +33,19 @@ const Standings = () => {
   const [editValue, setEditValue] = useState<string>("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [dayToRemove, setDayToRemove] = useState<Date | null>(null);
+  const lastPlayedDate = playDates[0];
+
+  // Tap an empty day to add it, a marked day to remove it (after confirming).
+  const handleDayClick = (day: Date, modifiers: { played?: boolean; disabled?: boolean }) => {
+    if (modifiers.disabled) return;
+    if (modifiers.played) {
+      setCalendarOpen(false);
+      setDayToRemove(day);
+    } else {
+      addPlayDate(toDayKey(day));
+    }
+  };
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
 
   const handleEditClick = (playerName: string, currentWins: number) => {
@@ -65,12 +81,12 @@ const Standings = () => {
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
-                    mode="single"
-                    selected={lastPlayedDate || undefined}
-                    onSelect={date => {
-                      setLastPlayedDate(date || null);
-                      setCalendarOpen(false);
-                    }}
+                    defaultMonth={lastPlayedDate}
+                    modifiers={{ played: playDates }}
+                    modifiersClassNames={{ played: "!bg-emerald-600 !text-white font-semibold" }}
+                    locale={et}
+                    onDayClick={handleDayClick}
+                    disabled={{ after: new Date() }}
                     weekStartsOn={1}
                     initialFocus
                     className="pointer-events-auto"
@@ -155,6 +171,32 @@ const Standings = () => {
           <div className="p-4 pb-8 max-h-[70vh] overflow-y-auto">
             <ColorPicker />
           </div>
+        </DrawerContent>
+      </Drawer>
+
+      <Drawer open={dayToRemove !== null} onOpenChange={(open) => !open && setDayToRemove(null)}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Eemalda mängupäev</DrawerTitle>
+          </DrawerHeader>
+          <p className="p-4 text-sm text-muted-foreground text-center">
+            Kas eemaldada {dayToRemove && formatEstonianDate(dayToRemove)}? Tulemused jäävad alles.
+          </p>
+          <DrawerFooter className="flex flex-row gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setDayToRemove(null)}>
+              Tühista
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              onClick={() => {
+                if (dayToRemove) removePlayDate(toDayKey(dayToRemove));
+                setDayToRemove(null);
+              }}
+            >
+              Eemalda
+            </Button>
+          </DrawerFooter>
         </DrawerContent>
       </Drawer>
     </div>

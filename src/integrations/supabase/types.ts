@@ -190,6 +190,12 @@ export type Database = {
         }
         Relationships: []
       }
+      play_sessions: {
+        Row: { played_on: string; created_at: string }
+        Insert: { played_on: string; created_at?: string }
+        Update: { played_on?: string; created_at?: string }
+        Relationships: []
+      }
       players: {
         Row: {
           color: string | null
