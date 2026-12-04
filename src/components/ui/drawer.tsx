@@ -21,7 +21,8 @@ const DrawerOverlay = React.forwardRef<
   <DrawerPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-[10000] bg-foreground/10 backdrop-blur-md",
+      // fades in from the top, so there is no hard edge under the phone's status bar
+      "fixed inset-0 z-[10000] bg-foreground/10 backdrop-blur-md [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_96px)] [mask-image:linear-gradient(to_bottom,transparent,black_96px)]",
       className
     )}
     {...props}

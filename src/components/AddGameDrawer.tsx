@@ -22,17 +22,31 @@ const AddGameDrawer = ({ open, onOpenChange, games, onAdd }: Props) => {
   const input = useRef<HTMLInputElement>(null);
   const { height, keyboard } = useVisibleViewport();
 
+  // iOS can ignore a focus made while the sheet is still moving, so we ask again once it
+  // has settled, and keep the stand-in keyboard until the name field really has focus.
+  const focusName = () => {
+    input.current?.focus({ preventScroll: true });
+    if (input.current && document.activeElement === input.current) releaseKeyboard();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const timers = [100, 550].map((delay) => window.setTimeout(focusName, delay));
+    return () => timers.forEach(window.clearTimeout);
+  }, [open]);
+
   return (
     // we place the sheet above the keyboard ourselves, vaul's own handling jumps around on iOS
     <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <DrawerContent
-        className="inset-x-0 rounded-b-none rounded-t-[32px] [transition:bottom_0.25s_ease-out]"
-        style={{ background: "hsl(var(--background))", bottom: keyboard, maxHeight: height - 8 }}
+        // the sheet reaches the very bottom and pads itself, so nothing shows through
+        // around the keyboard and the bar iOS floats above it
+        className="inset-x-0 bottom-0 rounded-b-none rounded-t-[32px] [transition:padding_0.25s_ease-out]"
+        style={{ background: "hsl(var(--background))", paddingBottom: keyboard, maxHeight: height - 8 + keyboard }}
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
-          input.current?.focus({ preventScroll: true });
-          releaseKeyboard();
+          focusName();
         }}
       >
         {/* mounted only while open, so the form starts empty every time */}
@@ -101,9 +115,11 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
           </DrawerTitle>
 
           {/* the new box is the input: you write straight onto it */}
+          {/* no fade-in: iOS may not give a caret to something invisible */}
           <motion.div
-            initial={reducedMotion ? false : { y: -90, rotate: -5, opacity: 0 }}
-            animate={{ y: 0, rotate: 0, opacity: 1 }}
+            className="py-8"
+            initial={reducedMotion ? false : { y: -90, rotate: -5 }}
+            animate={{ y: 0, rotate: 0 }}
             transition={{ delay: 0.15, type: "spring", stiffness: 340, damping: 18 }}
           >
             <motion.div animate={hop}>
@@ -119,12 +135,11 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
                   ref={inputRef}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Mängu nimi"
                   aria-label="Mängu nimi"
                   autoComplete="off"
                   autoCapitalize="words"
                   enterKeyHint="done"
-                  className="relative w-full min-w-0 border-0 bg-transparent px-8 text-center font-heading text-2xl font-bold outline-none placeholder:text-current placeholder:opacity-50"
+                  className="relative w-full min-w-0 border-0 bg-transparent px-8 text-center font-heading text-2xl font-bold outline-none"
                   style={{ color: ink, caretColor: ink }}
                 />
                 {isSmallGame && (
