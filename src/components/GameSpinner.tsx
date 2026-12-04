@@ -31,26 +31,38 @@ const COPIES = 5;
 /** How long the picked box stays pulled out before the result takes over. */
 const PULL_MS = 650;
 
-/** A box rolling past in the picker. It sways like the stack on the games page. */
-const RollingBox = ({ game, sleeve, sway, pulled, dimmed }: {
-  game: Game; sleeve: Sleeve; sway: MotionValue<number>; pulled: boolean; dimmed: boolean;
+/** A box rolling past in the picker. Whichever is in the middle slot stands out. */
+const RollingBox = ({ game, sleeve, sway, y, offset, pulled }: {
+  game: Game; sleeve: Sleeve; sway: MotionValue<number>;
+  /** scroll position of the pile */
+  y: MotionValue<number>;
+  /** where `y` has to be for this box to sit in the middle */
+  offset: number;
+  pulled: boolean;
 }) => {
   const { side, shift, tilt, width, wobble } = boxLie(game.name);
   const x = useTransform(sway, (v) => v * side * wobble * 2);
   const rotate = useTransform(sway, (v) => tilt + v * side * 1.2);
+  // exactly one box is lit at a time, so the highlight ticks from box to box
+  const focus = useTransform(y, (v) => (Math.abs(v - offset) <= STEP / 2 ? 1 : 0));
+  const scale = useTransform(focus, [0, 1], [0.94, 1.07]);
+  const opacity = useTransform(focus, [0, 1], [0.38, 1]);
   return (
     <motion.div className="mx-auto" style={{ x, rotate, width: `${width}%`, height: STEP, position: "relative", left: shift }}>
-      <motion.div
-        className={boxClass}
-        style={{ height: BOX_HEIGHT, background: sleeve.fill, color: sleeve.ink }}
-        animate={{ x: pulled ? side * 14 : 0, scale: pulled ? 1.04 : 1, opacity: dimmed ? 0.35 : 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 18 }}
-      >
-        <BoxFace game={game} />
+      <motion.div style={{ scale, opacity }}>
+        <motion.div
+          className={boxClass}
+          style={{ height: BOX_HEIGHT, background: sleeve.fill, color: sleeve.ink }}
+          animate={{ x: pulled ? side * 12 : 0, scale: pulled ? 1.03 : 1 }}
+          transition={{ type: "spring", stiffness: 300, damping: 18 }}
+        >
+          <BoxFace game={game} />
+        </motion.div>
       </motion.div>
     </motion.div>
   );
 };
+
 const GameSpinner = ({ open, onOpenChange, games, covers }: Props) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
     <DrawerContent
@@ -168,6 +180,11 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
             aria-hidden
             className="relative min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]"
           >
+            {/* the slot that does the picking */}
+            <div
+              className="absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-[18px] border-2 border-foreground/15 bg-foreground/[0.05]"
+              style={{ height: BOX_HEIGHT + 18 }}
+            />
             <motion.div className="absolute inset-x-4 top-0" style={{ y }}>
               {boxes.map((b, i) => (
                 <RollingBox
@@ -175,8 +192,9 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
                   game={b.game}
                   sleeve={b.sleeve}
                   sway={sway}
+                  y={y}
+                  offset={height / 2 - (i * STEP + BOX_HEIGHT / 2)}
                   pulled={landed === i}
-                  dimmed={landed !== null && landed !== i}
                 />
               ))}
             </motion.div>
