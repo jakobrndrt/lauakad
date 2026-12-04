@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import AddGameDrawer from "@/components/AddGameDrawer";
 import GameBox from "@/components/GameBox";
 import GameDetail from "@/components/GameDetail";
 import { useGameCovers } from "@/hooks/useGameCovers";
@@ -8,9 +9,7 @@ import SeasonFilter from "@/components/SeasonFilter";
 
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useGames } from "@/contexts/GamesContext";
 import { useToast } from "@/hooks/use-toast";
@@ -46,9 +45,6 @@ const Games = () => {
   const covers = useGameCovers();
   const [unplayedOpen, setUnplayedOpen] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
-  const [gameName, setGameName] = useState("");
-  const [countedInTotal, setCountedInTotal] = useState(false);
-  const [isSmallGame, setIsSmallGame] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
 
   const openDetail = (id: string) => {
@@ -164,17 +160,8 @@ const Games = () => {
     updateScoreForRound(gameId, roundIndex, scores);
   };
 
-  const resetNewGameForm = () => {
-    setGameName("");
-    setCountedInTotal(false);
-    setIsSmallGame(false);
-  };
-
-  const handleSaveGame = async () => {
-    const finalName = gameName.trim();
-    if (!finalName) return;
-    const created = await addGame(finalName, countedInTotal, isSmallGame);
-    resetNewGameForm();
+  const handleSaveGame = async (name: string, countedInTotal: boolean, isSmallGame: boolean) => {
+    const created = await addGame(name, countedInTotal, isSmallGame);
     setNewGameOpen(false);
 
     // Auto-open the newly created game so the user can immediately see/use it.
@@ -192,7 +179,7 @@ const Games = () => {
         <div>
           <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-between min-h-[100px]">
             <div className="text-left min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground/80 mb-1">
+              <p className="text-xs text-muted-foreground mb-1">
                 Mängitud
               </p>
               <p className="font-heading text-base text-foreground">
@@ -305,7 +292,7 @@ const Games = () => {
                           {showDivider && <div className="h-4" aria-hidden="true" />}
                           {sortBy === "date" && isNewDateGroup && (
                             <div className={cn("px-1 pb-2 pt-1", index > 0 ? "pt-2" : "pt-0")}>
-                              <p className="text-[11px] uppercase tracking-wider text-muted-foreground/80 font-medium">
+                              <p className="text-xs text-muted-foreground font-medium">
                                 {dateLabel}
                               </p>
                             </div>
@@ -395,67 +382,7 @@ const Games = () => {
         </DrawerContent>
       </Drawer>
 
-      <Drawer
-        open={newGameOpen}
-        onOpenChange={(open) => {
-          setNewGameOpen(open);
-          if (!open) resetNewGameForm();
-        }}
-      >
-        <DrawerContent className="max-h-[90vh]">
-          <DrawerHeader className="flex-shrink-0">
-            <DrawerTitle>Lisa uus mäng
-            </DrawerTitle>
-          </DrawerHeader>
-          <div className="overflow-y-auto overscroll-contain flex-1 min-h-0">
-              <div className="space-y-4 p-4 pb-6">
-                <div className="space-y-2">
-                  <Input
-                    value={gameName}
-                    onChange={(e) => setGameName(e.target.value)}
-                    placeholder="Mängu nimi"
-                    autoFocus
-                  />
-                </div>
-                <div className="px-3 divide-y divide-border/60">
-                  <label
-                    htmlFor="manualCountedInTotal"
-                    className="flex items-center justify-between gap-3 py-3 cursor-pointer"
-                  >
-                    <span className="text-sm font-normal flex-1">Arvesta koondskooris</span>
-                    <Switch
-                      id="manualCountedInTotal"
-                      checked={countedInTotal}
-                      onCheckedChange={(checked) => setCountedInTotal(checked as boolean)}
-                    />
-                  </label>
-                  <label
-                    htmlFor="manualIsSmallGame"
-                    className="flex items-center justify-between gap-3 py-3 cursor-pointer"
-                  >
-                    <span className="text-sm font-normal flex-1">Ühe punkti mäng</span>
-                    <Switch
-                      id="manualIsSmallGame"
-                      checked={isSmallGame}
-                      onCheckedChange={(checked) => setIsSmallGame(checked as boolean)}
-                    />
-                  </label>
-                </div>
-                <div className="flex gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant="success"
-                    className="flex-1"
-                    onClick={handleSaveGame}
-                    disabled={!gameName.trim()}
-                  >
-                    Salvesta
-                  </Button>
-                </div>
-              </div>
-          </div>
-        </DrawerContent>
-      </Drawer>
+      <AddGameDrawer open={newGameOpen} onOpenChange={setNewGameOpen} games={games} onAdd={handleSaveGame} />
 
       {/* Floating "spin the wheel" button — mirrors the TabBar on the left */}
       {!loading && games.length > 0 && (

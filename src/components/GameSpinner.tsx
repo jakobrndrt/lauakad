@@ -54,7 +54,7 @@ const RollingBox = ({ game, sleeve, sway, pulled, dimmed }: {
 const GameSpinner = ({ open, onOpenChange, games, covers }: Props) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
     <DrawerContent
-      className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px] [&>div:first-child]:hidden"
+      className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px]"
       style={{ background: "hsl(var(--background))" }}
       aria-describedby={undefined}
     >
@@ -148,7 +148,6 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
 
   return (
     <>
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-2 z-20 h-[5px] w-10 -translate-x-1/2 rounded-full bg-white/70 shadow" />
       <button
         type="button"
         onClick={onClose}
@@ -160,7 +159,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
 
       {!picked && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <DrawerTitle className="px-16 pb-4 pt-[26px] text-center text-xs font-semibold uppercase tracking-wider opacity-70">
+          <DrawerTitle className="px-16 pb-4 pt-[26px] text-center text-sm font-semibold opacity-70">
             Mida järgmisena mängime?
           </DrawerTitle>
           <div
@@ -191,7 +190,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
           )}
 
-          <DrawerTitle className="px-16 pt-[26px] text-center text-xs font-semibold uppercase tracking-wider opacity-70">
+          <DrawerTitle className="px-16 pt-[26px] text-center text-sm font-semibold opacity-70">
             Mida järgmisena mängime?
           </DrawerTitle>
 

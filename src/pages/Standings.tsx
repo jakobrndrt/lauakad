@@ -70,7 +70,7 @@ const Standings = () => {
         <div>
           <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-between gap-3 min-h-[100px]">
             <div className="text-left min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground/80 mb-1">
+              <p className="text-xs text-muted-foreground mb-1">
                 Viimati mängisime
               </p>
               <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>

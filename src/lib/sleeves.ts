@@ -6,6 +6,14 @@ const SLEEVES: [string, string][] = [
 
 export const hashName = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** A game keeps its colour however the list is sorted. */
-export const getSleeve = (gameId: string, games: { id: string }[]) =>
-  SLEEVES[Math.max(0, games.findIndex((g) => g.id === gameId)) % SLEEVES.length];
+/**
+ * A game keeps its colour however the list is sorted. `games` is newest first, so
+ * colours are counted from the oldest game and adding one leaves the others alone.
+ */
+export const getSleeve = (gameId: string, games: { id: string }[]) => {
+  const index = games.findIndex((g) => g.id === gameId);
+  return SLEEVES[(index < 0 ? 0 : games.length - 1 - index) % SLEEVES.length];
+};
+
+/** The colour the next game to be added will get. */
+export const newSleeve = (games: unknown[]) => SLEEVES[games.length % SLEEVES.length];

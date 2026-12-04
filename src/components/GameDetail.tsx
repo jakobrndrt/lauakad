@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { BookOpen, Calculator, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
-import { Label } from "./ui/label";
+import ScoreDrawer from "./ScoreDrawer";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "./ui/drawer";
 import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
@@ -71,27 +71,20 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
     return current;
   };
 
-  const handleScoreButtonClick = (playerName: string, value: number) => {
-    setScores((prev) => {
-      let updated = { ...prev, [playerName]: value.toString() };
-      // For small games: selecting 1 auto-fills others with 0
-      if (game.isSmallGame && value === 1) {
-        for (const p of game.players) {
-          if (p.name !== playerName) {
-            updated[p.name] = "0";
-          }
-        }
+  const pickScore = (current: Record<string, string>, playerName: string, value: number) => {
+    const updated = { ...current, [playerName]: value.toString() };
+    // For small games: selecting 1 auto-fills others with 0
+    if (game.isSmallGame && value === 1) {
+      for (const p of game.players) {
+        if (p.name !== playerName) updated[p.name] = "0";
       }
-      updated = autoFillRanked(updated, game.players.map((p) => p.name));
-      return updated;
-    });
+    }
+    return autoFillRanked(updated, game.players.map((p) => p.name));
   };
-
-  const getScoreOptionClassName = (selectedValue: string | undefined, optionValue: number) => {
-    if (!selectedValue) return "flex-1 btn-bounce";
-    if (selectedValue === optionValue.toString()) return "flex-1 btn-bounce";
-    return "flex-1 btn-bounce text-muted-foreground hover:text-muted-foreground";
-  };
+  const handleScoreButtonClick = (playerName: string, value: number) =>
+    setScores((prev) => pickScore(prev, playerName, value));
+  const handleEditScoreClick = (playerName: string, value: number) =>
+    setEditScores((prev) => pickScore(prev, playerName, value));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,11 +184,10 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
     <>
       <Drawer open={detailOpen} onOpenChange={onOpenChange}>
         <DrawerContent
-          className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px] [&>div:first-child]:hidden"
+          className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px]"
           aria-describedby={undefined}
           style={{ background: "hsl(var(--background))" }}
         >
-          <div aria-hidden className="pointer-events-none absolute left-1/2 top-2 z-20 h-[5px] w-10 -translate-x-1/2 rounded-full bg-white/70 shadow" />
           <button
             type="button"
             onClick={() => onOpenChange(false)}
@@ -386,102 +378,30 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
         </DrawerContent>
       </Drawer>
 
-      {/* Edit Round Drawer */}
-      <Drawer open={editDrawerOpen} onOpenChange={setEditDrawerOpen}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>{game.name} tulemused</DrawerTitle>
-          </DrawerHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-4 p-4 pb-4">
-            {game.players.map((player) => (
-              <div key={player.name} className="flex items-center gap-3">
-                <Label
-                  htmlFor={`edit-${player.name}`}
-                  className={cn("w-24 shrink-0 font-heading text-base truncate", getPlayerTextColor(player.name))}
-                >
-                  {getDisplayName(player.name)}
-                </Label>
-                <div className="flex gap-2 flex-1">
-                  {(game.isSmallGame ? [0, 1] : [1, 2, 3, 4]).map((value) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      variant={editScores[player.name] === value.toString() ? "default" : "outline"}
-                      className={getScoreOptionClassName(editScores[player.name], value)}
-                      onClick={() => {
-                        setEditScores(prev => {
-                          let updated = { ...prev, [player.name]: value.toString() };
-                          if (game.isSmallGame && value === 1) {
-                            for (const p of game.players) {
-                              if (p.name !== player.name) updated[p.name] = "0";
-                            }
-                          }
-                          updated = autoFillRanked(updated, game.players.map((p) => p.name));
-                          return updated;
-                        });
-                      }}
-                    >
-                      {value}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <div className="flex gap-2 pt-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:border-destructive/30 shrink-0"
-                onClick={handleDeleteRound}
-                aria-label="Kustuta voor"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-              <Button type="submit" variant="success" className="flex-1">
-                Salvesta muudatused
-              </Button>
-            </div>
-          </form>
-        </DrawerContent>
-      </Drawer>
+      <ScoreDrawer
+        open={editDrawerOpen}
+        onOpenChange={setEditDrawerOpen}
+        title="Muuda tulemusi"
+        submitLabel="Salvesta muudatused"
+        game={game}
+        sleeve={sleeve}
+        scores={editScores}
+        onPick={handleEditScoreClick}
+        onSubmit={handleEditSubmit}
+        onDelete={handleDeleteRound}
+      />
 
-      {/* Add Score Drawer */}
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>{game.name} tulemused</DrawerTitle>
-          </DrawerHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 p-4 pb-8">
-            {game.players.map((player) => (
-              <div key={player.name} className="flex items-center gap-3">
-                <Label
-                  htmlFor={player.name}
-                  className={cn("w-24 shrink-0 font-heading text-base truncate", getPlayerTextColor(player.name))}
-                >
-                  {getDisplayName(player.name)}
-                </Label>
-                <div className="flex gap-2 flex-1">
-                  {(game.isSmallGame ? [0, 1] : [1, 2, 3, 4]).map((value) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      variant={scores[player.name] === value.toString() ? "default" : "outline"}
-                      className={getScoreOptionClassName(scores[player.name], value)}
-                      onClick={() => handleScoreButtonClick(player.name, value)}
-                    >
-                      {value}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <Button type="submit" variant="success" className="w-full">
-              Lisa tulemused
-            </Button>
-          </form>
-        </DrawerContent>
-      </Drawer>
+      <ScoreDrawer
+        open={open}
+        onOpenChange={setOpen}
+        title="Lisa tulemused"
+        submitLabel="Lisa tulemused"
+        game={game}
+        sleeve={sleeve}
+        scores={scores}
+        onPick={handleScoreButtonClick}
+        onSubmit={handleSubmit}
+      />
 
       {/* Delete Round Confirmation */}
       <Drawer open={deleteRoundDialogOpen} onOpenChange={setDeleteRoundDialogOpen}>
