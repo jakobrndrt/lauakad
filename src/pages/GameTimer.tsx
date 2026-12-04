@@ -1,3 +1,4 @@
+import { gameQuestionLinks } from "@/lib/askClaude";
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Hand, BookOpen, Lightbulb, Calculator } from "lucide-react";
@@ -265,33 +266,17 @@ const GameTimerPage = () => {
               </div>
               {selectedGame && (
                 <div className="flex items-center justify-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11 flex-1"
-                    onClick={() => window.open(`https://www.perplexity.ai/search?q=${encodeURIComponent(`Millised on reeglid lauamängus ${selectedGame.name}? Selgita lihtsalt.`)}`, '_blank')}
-                    title="Reeglid"
-                  >
-                    <BookOpen className="w-5 h-5" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11 flex-1"
-                    onClick={() => window.open(`https://www.perplexity.ai/search?q=${encodeURIComponent(`Millised on head strateegiad võitmiseks lauamängus ${selectedGame.name}?`)}`, '_blank')}
-                    title="Strateegia"
-                  >
-                    <Lightbulb className="w-5 h-5" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11 flex-1"
-                    onClick={() => window.open(`https://www.perplexity.ai/search?q=${encodeURIComponent(`Kuidas töötab punktide kogumine lauamängus ${selectedGame.name}?`)}`, '_blank')}
-                    title="Punktiarvestus"
-                  >
-                    <Calculator className="w-5 h-5" />
-                  </Button>
+                  {[
+                    { title: "Reeglid", Icon: BookOpen, href: gameQuestionLinks(selectedGame.name).rules },
+                    { title: "Strateegia", Icon: Lightbulb, href: gameQuestionLinks(selectedGame.name).strategy },
+                    { title: "Punktiarvestus", Icon: Calculator, href: gameQuestionLinks(selectedGame.name).scoring },
+                  ].map(({ title, Icon, href }) => (
+                    <Button key={title} asChild variant="outline" size="icon" className="h-11 w-11 flex-1">
+                      <a href={href} target="_blank" rel="noopener noreferrer" title={title} aria-label={title}>
+                        <Icon className="w-5 h-5" />
+                      </a>
+                    </Button>
+                  ))}
                 </div>
               )}
             </motion.div>

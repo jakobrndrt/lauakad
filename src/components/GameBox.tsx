@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { motion, useAnimationControls, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
+import { grainStyle } from "@/lib/grain";
 import { getDisplayName } from "@/lib/playerNames";
 import { hashName } from "@/lib/sleeves";
 
@@ -82,6 +83,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
           <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/15" />
           <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/15" />
           <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/20 via-white/10 to-black/20" />
+          <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
           {icon ? <img src={icon} alt="" draggable={false} className="relative ml-1 h-9 w-9 shrink-0 object-contain drop-shadow" /> : <span className="h-9 w-9 shrink-0" />}
           <span className="relative min-w-0 flex-1 truncate font-heading text-base font-bold">
             {game.name}

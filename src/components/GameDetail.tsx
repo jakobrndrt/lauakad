@@ -1,14 +1,16 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Calculator, Dices, ImagePlus, Lightbulb, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Calculator, Dices, ImagePlus, Lightbulb, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
-import { Switch } from "./ui/switch";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "./ui/drawer";
 import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
+import { grainStyle } from "@/lib/grain";
+import { gameQuestionLinks } from "@/lib/askClaude";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { getPlayerTextColor, getPlayerGradientStyle } from "@/lib/playerColors";
@@ -177,9 +179,6 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
   };
   const stats = getGameStats(game);
   const icon = getGameIcon(game.name, game.iconUrl);
-  const search = (question: string) =>
-    window.open(`https://www.perplexity.ai/search?q=${encodeURIComponent(question)}`, "_blank");
-
   const handleFile = async (file?: File) => {
     if (!file) return;
     setUploading(true);
@@ -194,16 +193,22 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
 
   // A see-through tint of the header's text colour, so it works on light and dark boxes.
   const glass = { background: `${sleeve[1]}29`, color: sleeve[1] };
+  // Normal links (not window.open) give iOS the best chance to hand them to the Claude app.
+  const links = gameQuestionLinks(game.name);
   const actions = [
-    { label: "Reeglid", Icon: BookOpen, onClick: () => search(`Millised on reeglid lauamängus ${game.name}? Selgita lihtsalt.`) },
-    { label: "Strateegia", Icon: Lightbulb, onClick: () => search(`Millised on head strateegiad võitmiseks lauamängus ${game.name}?`) },
-    { label: "Punktid", Icon: Calculator, onClick: () => search(`Kuidas töötab punktide kogumine lauamängus ${game.name}?`) },
+    { label: "Reeglid", Icon: BookOpen, href: links.rules },
+    { label: "Strateegia", Icon: Lightbulb, href: links.strategy },
+    { label: "Punktid", Icon: Calculator, href: links.scoring },
     {
       label: uploading ? "Laen üles…" : coverUrl ? "Muuda pilti" : "Lisa pilt",
       Icon: ImagePlus,
+      href: undefined,
       onClick: () => !uploading && fileRef.current?.click(),
     },
   ];
+
+  // Below the header the box colour fades into a pale tint of itself.
+  const tint = (percent: number) => `color-mix(in srgb, ${sleeve[0]} ${percent}%, hsl(var(--background)))`;
 
   return (
     <>
@@ -211,6 +216,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
         <DrawerContent
           className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px] [&>div:first-child]:hidden"
           aria-describedby={undefined}
+          style={{ background: "hsl(var(--background))" }}
         >
           <div aria-hidden className="pointer-events-none absolute left-1/2 top-2 z-20 h-[5px] w-10 -translate-x-1/2 rounded-full bg-white/70 shadow" />
           <button
@@ -221,10 +227,36 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
           >
             <X className="h-5 w-5" />
           </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Mängu seaded"
+              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="z-[10001] w-64 rounded-2xl p-1.5">
+              <DropdownMenuCheckboxItem
+                className="rounded-xl py-3 pl-9 text-[15px]"
+                checked={game.countedInTotal}
+                onCheckedChange={() => onToggleCountedInTotal()}
+              >
+                Arvesta koondskooris
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="rounded-xl py-3 pl-9 text-[15px] text-destructive focus:bg-destructive/10 focus:text-destructive"
+                onSelect={onDelete}
+              >
+                <Trash2 className="absolute left-3 h-4 w-4" />
+                Kustuta mäng
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {/* Header: the box art bleeds to the edges and its colour carries down behind the actions */}
-            <header className="relative" style={{ background: sleeve[0], color: sleeve[1] }}>
+            <header className="relative isolate" style={{ background: sleeve[0], color: sleeve[1] }}>
+              <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
               {coverUrl ? (
                 <div className="relative aspect-square max-h-[52dvh] w-full overflow-hidden">
                   <img src={coverUrl} alt="" className="h-full w-full object-cover" />
@@ -271,19 +303,26 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                 </Button>
 
                 <div className="mt-4 grid grid-cols-4">
-                  {actions.map(({ label, Icon, onClick }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={onClick}
-                      className="flex flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90"
-                    >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full" style={glass}>
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      {label}
-                    </button>
-                  ))}
+                  {actions.map(({ label, Icon, href, onClick }) => {
+                    const className = "flex flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
+                    const content = (
+                      <>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full" style={glass}>
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        {label}
+                      </>
+                    );
+                    return href ? (
+                      <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={className}>
+                        {content}
+                      </a>
+                    ) : (
+                      <button key="cover" type="button" onClick={onClick} className={className}>
+                        {content}
+                      </button>
+                    );
+                  })}
                 </div>
                 <input
                   ref={fileRef}
@@ -298,15 +337,18 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
               </div>
             </header>
 
-            <div className="space-y-4 px-4 pb-10 pt-4">
+            <div
+              className="min-h-[260px] px-4 pb-10 pt-1"
+              style={{ background: `linear-gradient(to bottom, ${sleeve[0]}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
+            >
               {roundCount > 0 && (
-                <section className="rounded-2xl bg-card p-2 shadow-sm">
+                <section className="rounded-[28px] bg-card/90 p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">
                 {roundCount > 0 && (
                   <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                    className="rounded-lg border border-white/20 overflow-hidden"
+                    className="overflow-hidden rounded-[22px]"
                   >
                     <div
                       className="grid"
@@ -320,13 +362,12 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                             key={player.name}
                             className={cn(
                               "flex flex-col",
-                              !isLastCol && "border-r border-white/20",
-                              isHero && "rounded-r-lg overflow-hidden"
+                                                            isHero && "overflow-hidden rounded-[22px]"
                             )}
                             style={isHero ? getPlayerGradientStyle(player.name) : undefined}
                           >
                             {/* Header: total + name */}
-                            <div className="flex flex-col items-center gap-1 py-3 px-1 border-b border-white/20">
+                            <div className="flex flex-col items-center gap-1 py-3 px-1">
                               <span className={cn("font-score tabular-nums text-4xl leading-none", getPlayerTextColor(player.name))}>
                                 {player.total}
                               </span>
@@ -382,20 +423,6 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                 </section>
               )}
 
-              <section className="divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-sm">
-                <label className="flex cursor-pointer items-center justify-between px-4 py-3 text-[15px]">
-                  <span>Arvesta koondskooris</span>
-                  <Switch checked={game.countedInTotal} onCheckedChange={() => onToggleCountedInTotal()} />
-                </label>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  className="flex w-full items-center justify-between px-4 py-3.5 text-[15px] text-destructive active:bg-destructive/10"
-                >
-                  Kustuta mäng
-                  <Trash2 className="h-[18px] w-[18px]" />
-                </button>
-              </section>
             </div>
           </div>
         </DrawerContent>
