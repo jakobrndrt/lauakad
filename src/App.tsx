@@ -1,0 +1,89 @@
+import { useState, useEffect } from "react";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { GamesProvider } from "./contexts/GamesContext";
+import { TimerProvider } from "./contexts/TimerContext";
+import PinLogin from "./components/PinLogin";
+import Standings from "./pages/Standings";
+import Games from "./pages/Games";
+import GameTimer from "./pages/GameTimer";
+import NotFound from "./pages/NotFound";
+import TabBar from "./components/TabBar";
+import AnimatedBackground from "./components/AnimatedBackground";
+import { supabase } from "./integrations/supabase/client";
+import { loadPlayers } from "./lib/loadPlayers";
+
+const queryClient = new QueryClient();
+
+const App = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [playersReady, setPlayersReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    // Set up auth listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session);
+    });
+    // THEN check existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAuthenticated(!!session);
+      setAuthChecked(true);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setLoadFailed(false);
+    loadPlayers()
+      .then(() => setPlayersReady(true))
+      .catch((error) => {
+        console.error("Error loading players:", error);
+        setLoadFailed(true);
+      });
+  }, [isAuthenticated]);
+
+  if (!authChecked) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return <PinLogin onSuccess={() => setIsAuthenticated(true)} />;
+  }
+
+  if (loadFailed) {
+    return <p className="p-6 text-center">Viga andmete laadimisel</p>;
+  }
+
+  if (!playersReady) {
+    return null;
+  }
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <AnimatedBackground />
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <GamesProvider>
+            <TimerProvider>
+              <Routes>
+                <Route path="/" element={<Standings />} />
+                <Route path="/games" element={<Games />} />
+                <Route path="/timer" element={<GameTimer />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+              <TabBar />
+            </TimerProvider>
+          </GamesProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
+
+export default App;

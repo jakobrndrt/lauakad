@@ -1,0 +1,164 @@
+import StandingsCard from "@/components/StandingsCard";
+import SeasonFilter from "@/components/SeasonFilter";
+import ColorPicker from "@/components/ColorPicker";
+import { getDisplayName } from "@/lib/playerNames";
+
+import { useGames } from "@/contexts/GamesContext";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import characterC from "@/assets/character-c.png";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { formatEstonianDate } from "@/lib/estonianDate";
+import { Settings } from "lucide-react";
+
+const Standings = () => {
+  const {
+    totalStandings,
+    sujefaStandings,
+    games,
+    loading,
+    updateSujefaWins,
+    lastPlayedDate,
+    setLastPlayedDate,
+    selectedSeason
+  } = useGames();
+  
+  const [editingPlayer, setEditingPlayer] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState<string>("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
+
+  const handleEditClick = (playerName: string, currentWins: number) => {
+    setEditingPlayer(playerName);
+    setEditValue(currentWins.toString());
+    setDrawerOpen(true);
+  };
+
+  const handleSave = () => {
+    if (editingPlayer) {
+      const newWins = parseInt(editValue) || 0;
+      updateSujefaWins(editingPlayer, newWins);
+      setDrawerOpen(false);
+      setEditingPlayer(null);
+      setEditValue("");
+    }
+  };
+
+  return (
+    <div className="h-screen flex flex-col relative overflow-hidden animate-fade-in">
+      <div className="flex-shrink-0 z-20">
+        <div>
+          <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-between gap-3 min-h-[100px]">
+            <div className="text-left min-w-0">
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground/80 mb-1">
+                Viimati mängisime
+              </p>
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <button className="font-heading text-base text-foreground hover:opacity-70 transition-opacity">
+                    {lastPlayedDate ? formatEstonianDate(lastPlayedDate) : "..."}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={lastPlayedDate || undefined}
+                    onSelect={date => {
+                      setLastPlayedDate(date || null);
+                      setCalendarOpen(false);
+                    }}
+                    weekStartsOn={1}
+                    initialFocus
+                    className="pointer-events-auto"
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+           <div className="flex items-center gap-2">
+             <button
+               onClick={() => setColorPickerOpen(true)}
+               className="p-2 rounded-full hover:bg-secondary transition-colors"
+             >
+               <Settings className="w-5 h-5 text-muted-foreground" />
+             </button>
+             <SeasonFilter />
+           </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto relative z-10 pb-20 mx-2 mb-2 shadow-lg">
+        <div className="max-w-lg mx-auto p-4 pt-6">
+          {loading ? (
+            <div className="p-6 text-center text-muted-foreground animate-pulse">
+              Laadimine...
+            </div>
+          ) : (
+            <div className="animate-fade-in">
+              <StandingsCard 
+                standings={totalStandings} 
+                games={games} 
+                sujefaStandings={sujefaStandings} 
+                onEditSujefa={handleEditClick}
+                selectedSeason={selectedSeason}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="fixed bottom-20 right-0 w-[700px] max-w-[75vw] opacity-[0.08] pointer-events-none z-0 grayscale">
+        <img src={characterC} alt="" className="w-full h-auto" />
+      </div>
+      
+      
+      
+      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Muuda Sujefa tulemust</DrawerTitle>
+          </DrawerHeader>
+          <div className="p-4 space-y-4">
+            <div>
+              <label className="text-sm font-medium mb-2 block">{getDisplayName(editingPlayer)}</label>
+              <Input 
+                type="number" 
+                value={editValue} 
+                onChange={e => setEditValue(e.target.value)} 
+                placeholder="Võitude arv" 
+                min="0" 
+                autoFocus 
+              />
+            </div>
+          </div>
+          <DrawerFooter className="flex flex-row gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setDrawerOpen(false)}>
+              Tühista
+            </Button>
+            <Button variant="success" className="flex-1" onClick={handleSave}>
+              Salvesta
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+
+      {/* Color Picker Drawer */}
+      <Drawer open={colorPickerOpen} onOpenChange={setColorPickerOpen}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Mängijate värvid</DrawerTitle>
+          </DrawerHeader>
+          <div className="p-4 pb-8 max-h-[70vh] overflow-y-auto">
+            <ColorPicker />
+          </div>
+        </DrawerContent>
+      </Drawer>
+    </div>
+  );
+};
+
+export default Standings;
