@@ -6,6 +6,7 @@ import { useGames } from "@/contexts/GamesContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { players } from "@/data/gamesData";
 import { getPlayerTextColor, getPlayerGradientStyle } from "@/lib/playerColors";
+import { holdKeyboard } from "@/lib/keyboard";
 import { firePlayerConfetti } from "@/lib/confetti";
 import { motion } from "motion/react";
 
@@ -115,7 +116,10 @@ const TabBar = () => {
 
         {showAddGameButton && (
           <button
-            onClick={() => navigate("/games?new=1")}
+            onClick={() => {
+              holdKeyboard();
+              navigate("/games?new=1");
+            }}
             className="relative flex items-center justify-center p-2.5 transition-all rounded-full hover:bg-primary/10 active:bg-primary/10 group min-w-[44px] min-h-[44px] btn-press"
             aria-label="Lisa mäng"
           >

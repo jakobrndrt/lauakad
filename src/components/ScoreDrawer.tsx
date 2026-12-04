@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { BOX_HEIGHT, BoxFace, boxClass } from "@/components/GameBox";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -19,7 +19,7 @@ interface Props {
   scores: Record<string, string>;
   onPick: (playerName: string, value: number) => void;
   onSubmit: (e: FormEvent) => void;
-  /** Shows a delete button next to the submit button. */
+  /** Shows a "Kustuta" button next to the submit button, both the same width. */
   onDelete?: () => void;
 }
 
@@ -89,8 +89,8 @@ const ScoreDrawer = ({ open, onOpenChange, title, submitLabel, game, sleeve: [pa
 
             <div className="flex gap-2 pt-4">
               {onDelete && (
-                <Button type="button" variant="outline" size="icon" className="h-[52px] w-[52px] shrink-0 text-destructive" onClick={onDelete} aria-label="Kustuta voor">
-                  <Trash2 className="h-5 w-5" />
+                <Button type="button" variant="ghost" size="lg" className="flex-1 bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive" onClick={onDelete}>
+                  Kustuta
                 </Button>
               )}
               <Button type="submit" size="lg" className="flex-1">
