@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { BookOpen, Calculator, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
+import { headerFill, type Sleeve } from "@/lib/sleeves";
 import ScoreDrawer from "./ScoreDrawer";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "./ui/drawer";
 import type { Game } from "@/data/gamesData";
@@ -19,7 +20,7 @@ import { fireWinConfetti } from "@/lib/confetti";
 
 interface GameDetailProps {
   game: Game;
-  sleeve: [string, string];
+  sleeve: Sleeve;
   coverUrl?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -171,14 +172,14 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
   const icon = getGameIcon(game.name, game.iconUrl);
 
   // A see-through tint of the header's text colour, so it works on light and dark boxes.
-  const glass = { background: `${sleeve[1]}29`, color: sleeve[1] };
+  const glass = { background: `${sleeve.ink}1f`, color: sleeve.ink };
   // Normal links (not window.open) give iOS the best chance to hand them to the Claude app.
   const links = gameQuestionLinks(game.name);
   const actionClass = "flex w-20 flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
   const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   // Below the header the box colour fades into a pale tint of itself.
-  const tint = (percent: number) => `color-mix(in srgb, ${sleeve[0]} ${percent}%, hsl(var(--background)))`;
+  const tint = (percent: number) => `color-mix(in srgb, ${sleeve.paper} ${percent}%, hsl(var(--background)))`;
 
   return (
     <>
@@ -224,12 +225,12 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {/* Header: the box art bleeds to the edges and its colour carries down behind the actions */}
-            <header className="relative isolate" style={{ background: sleeve[0], color: sleeve[1] }}>
+            <header className="relative isolate" style={{ background: headerFill(sleeve), color: sleeve.ink }}>
               <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
               {coverUrl ? (
                 <div className="relative aspect-square max-h-[52dvh] w-full overflow-hidden">
                   <img src={coverUrl} alt="" className="h-full w-full object-cover" />
-                  <div className="absolute inset-x-0 bottom-0 h-2/5" style={{ background: `linear-gradient(to bottom, transparent, ${sleeve[0]})` }} />
+                  <div className="absolute inset-x-0 bottom-0 h-2/5" style={{ background: `linear-gradient(to bottom, transparent, ${sleeve.paper})` }} />
                 </div>
               ) : (
                 <div className="flex h-[300px] items-center justify-center bg-[radial-gradient(circle_at_50%_55%,rgba(255,255,255,0.28),transparent_62%)] pt-6">
@@ -257,7 +258,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                 <Button
                   size="lg"
                   className="mt-4 w-full hover:opacity-90"
-                  style={{ background: sleeve[1], color: sleeve[0] }}
+                  style={{ background: sleeve.ink, color: sleeve.paper }}
                   onClick={() => {
                     onOpenChange(false);
                     navigate(`/timer?game=${encodeURIComponent(game.id)}`);
@@ -289,7 +290,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
 
             <div
               className="min-h-[260px] px-4 pb-10 pt-1"
-              style={{ background: `linear-gradient(to bottom, ${sleeve[0]}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
+              style={{ background: `linear-gradient(to bottom, ${sleeve.paper}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
             >
               {roundCount > 0 && (
                 <section className="rounded-[28px] bg-card/90 p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">

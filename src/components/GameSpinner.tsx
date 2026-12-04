@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { getGameIcon } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
 import { getDisplayName } from "@/lib/playerNames";
-import { getSleeve } from "@/lib/sleeves";
+import { getSleeve, headerFill, type Sleeve } from "@/lib/sleeves";
 
 interface Props {
   open: boolean;
@@ -33,7 +33,7 @@ const PULL_MS = 650;
 
 /** A box rolling past in the picker. It sways like the stack on the games page. */
 const RollingBox = ({ game, sleeve, sway, pulled, dimmed }: {
-  game: Game; sleeve: [string, string]; sway: MotionValue<number>; pulled: boolean; dimmed: boolean;
+  game: Game; sleeve: Sleeve; sway: MotionValue<number>; pulled: boolean; dimmed: boolean;
 }) => {
   const { side, shift, tilt, width, wobble } = boxLie(game.name);
   const x = useTransform(sway, (v) => v * side * wobble * 2);
@@ -42,7 +42,7 @@ const RollingBox = ({ game, sleeve, sway, pulled, dimmed }: {
     <motion.div className="mx-auto" style={{ x, rotate, width: `${width}%`, height: STEP, position: "relative", left: shift }}>
       <motion.div
         className={boxClass}
-        style={{ height: BOX_HEIGHT, background: sleeve[0], color: sleeve[1] }}
+        style={{ height: BOX_HEIGHT, background: sleeve.fill, color: sleeve.ink }}
         animate={{ x: pulled ? side * 14 : 0, scale: pulled ? 1.04 : 1, opacity: dimmed ? 0.35 : 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 18 }}
       >
@@ -139,9 +139,9 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
   const stats = picked ? getGameStats(picked.game) : null;
   const links = picked ? gameQuestionLinks(picked.game.name) : null;
 
-  const ink = sleeve?.[1] ?? "hsl(var(--foreground))";
-  const paper = sleeve?.[0] ?? "hsl(var(--background))";
-  const glass = { background: sleeve ? `${sleeve[1]}29` : "transparent", color: ink };
+  const ink = sleeve?.ink ?? "hsl(var(--foreground))";
+  const paper = sleeve?.paper ?? "hsl(var(--background))";
+  const glass = { background: sleeve ? `${sleeve.ink}1f` : "transparent", color: ink };
   const tint = (percent: number) => `color-mix(in srgb, ${paper} ${percent}%, hsl(var(--background)))`;
   const actionClass = "flex w-20 flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
   const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
@@ -185,7 +185,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
 
       {picked && (
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <header className="relative isolate transition-colors duration-500" style={{ background: paper, color: ink }}>
+        <header className="relative isolate transition-colors duration-500" style={{ background: sleeve ? headerFill(sleeve) : paper, color: ink }}>
           {sleeve && (
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
           )}

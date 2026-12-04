@@ -7,6 +7,7 @@ import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { grainStyle } from "@/lib/grain";
 import { getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
+import { headerFill, type Sleeve } from "@/lib/sleeves";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
   title: string;
   submitLabel: string;
   game: Game;
-  sleeve: [string, string];
+  sleeve: Sleeve;
   scores: Record<string, string>;
   onPick: (playerName: string, value: number) => void;
   onSubmit: (e: FormEvent) => void;
@@ -24,7 +25,8 @@ interface Props {
 }
 
 /** Sheet for entering one round's scores, as tall as its content. */
-const ScoreDrawer = ({ open, onOpenChange, title, submitLabel, game, sleeve: [paper, ink], scores, onPick, onSubmit, onDelete }: Props) => {
+const ScoreDrawer = ({ open, onOpenChange, title, submitLabel, game, sleeve, scores, onPick, onSubmit, onDelete }: Props) => {
+  const { paper, ink, fill } = sleeve;
   const tint = (percent: number) => `color-mix(in srgb, ${paper} ${percent}%, hsl(var(--background)))`;
 
   return (
@@ -44,10 +46,10 @@ const ScoreDrawer = ({ open, onOpenChange, title, submitLabel, game, sleeve: [pa
         </button>
 
         <form onSubmit={onSubmit} className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
-          <header className="relative isolate px-5 pb-5" style={{ background: paper, color: ink }}>
+          <header className="relative isolate px-5 pb-5" style={{ background: headerFill(sleeve), color: ink }}>
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
             <DrawerTitle className="flex h-[72px] items-center justify-center text-base font-semibold">{title}</DrawerTitle>
-            <div aria-hidden className={boxClass} style={{ height: BOX_HEIGHT + 8, background: paper, color: ink }}>
+            <div aria-hidden className={boxClass} style={{ height: BOX_HEIGHT + 8, background: fill, color: ink }}>
               <BoxFace game={game} />
             </div>
           </header>

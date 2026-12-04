@@ -4,11 +4,11 @@ import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
 import { getDisplayName } from "@/lib/playerNames";
-import { hashName } from "@/lib/sleeves";
+import { hashName, type Sleeve } from "@/lib/sleeves";
 
 interface Props {
   game: Game;
-  sleeve: [string, string];
+  sleeve: Sleeve;
   sway: MotionValue<number>;
   delay?: number;
   onOpen: () => void;
@@ -18,7 +18,7 @@ const PULL_TO_OPEN = 60;
 
 export const BOX_HEIGHT = 56;
 export const boxClass =
-  "relative flex w-full items-center gap-3 overflow-hidden rounded-[6px] px-3 text-left shadow-[0_5px_7px_-3px_rgba(0,0,0,0.4),inset_0_-5px_0_rgba(0,0,0,0.2),inset_0_3px_0_rgba(255,255,255,0.25)]";
+  "relative flex w-full items-center gap-3 overflow-hidden rounded-[6px] px-3 text-left shadow-[0_5px_8px_-3px_rgba(60,40,20,0.28),inset_0_-4px_0_rgba(0,0,0,0.07),inset_0_2px_0_rgba(255,255,255,0.7)]";
 
 /** How a box lies in a stack: small differences, always the same for a given game. */
 export const boxLie = (name: string) => {
@@ -42,9 +42,9 @@ export const BoxFace = ({ game }: { game: Game }) => {
   return (
     <>
       {/* edges of the lid */}
-      <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/15" />
-      <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/15" />
-      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/20 via-white/10 to-black/20" />
+      <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/[0.07]" />
+      <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/[0.07]" />
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]" />
       <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
       {icon ? <img src={icon} alt="" draggable={false} className="relative ml-1 h-9 w-9 shrink-0 object-contain drop-shadow" /> : <span className="h-9 w-9 shrink-0" />}
       <span className="relative min-w-0 flex-1 truncate font-heading text-base font-bold">
@@ -56,7 +56,7 @@ export const BoxFace = ({ game }: { game: Game }) => {
         <span
           role="img"
           aria-label={`Juhib ${getDisplayName(leader.name)}`}
-          className="relative mr-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white"
+          className="relative mr-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white shadow-sm"
           style={{ background: `hsl(var(--p-${getPlayerSlot(leader.name)}-main))` }}
         />
       ) : (
@@ -119,7 +119,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
             if (!dragged.current) pullOut(side);
           }}
           className={boxClass}
-          style={{ height: BOX_HEIGHT, background: sleeve[0], color: sleeve[1] }}
+          style={{ height: BOX_HEIGHT, background: sleeve.fill, color: sleeve.ink }}
         >
           <BoxFace game={game} />
         </motion.button>

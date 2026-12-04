@@ -9,7 +9,7 @@ import type { Game } from "@/data/gamesData";
 import { grainStyle } from "@/lib/grain";
 import { useVisibleViewport } from "@/hooks/useVisibleViewport";
 import { releaseKeyboard } from "@/lib/keyboard";
-import { newSleeve } from "@/lib/sleeves";
+import { headerFill, newSleeve } from "@/lib/sleeves";
 
 interface Props {
   open: boolean;
@@ -59,7 +59,8 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
   const hop = useAnimationControls();
 
   // Fixed for as long as the form is open, even once the new game arrives in the list.
-  const [[paper, ink]] = useState(() => newSleeve(games));
+  const [sleeve] = useState(() => newSleeve(games));
+  const { paper, ink, fill } = sleeve;
 
   const trimmed = name.trim();
   const exists = !saving && games.some((g) => g.name.toLowerCase() === trimmed.toLowerCase());
@@ -93,7 +94,7 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
       </button>
 
       <form onSubmit={submit} className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
-        <header className="relative isolate px-5 pb-5" style={{ background: paper, color: ink }}>
+        <header className="relative isolate px-5 pb-5" style={{ background: headerFill(sleeve), color: ink }}>
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
           <DrawerTitle className="flex h-[72px] items-center justify-center text-base font-semibold">
             Lisa uus mäng
@@ -108,11 +109,11 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
             <motion.div animate={hop}>
               <label
                 className={`${boxClass} cursor-text justify-center`}
-                style={{ height: 76, background: paper, color: ink, boxShadow: "0 16px 26px -8px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.28), inset 0 -6px 0 rgba(0,0,0,0.2), inset 0 3px 0 rgba(255,255,255,0.35)" }}
+                style={{ height: 76, background: fill, color: ink, boxShadow: "0 14px 24px -8px rgba(60,40,20,0.35), inset 0 -5px 0 rgba(0,0,0,0.07), inset 0 2px 0 rgba(255,255,255,0.7)" }}
               >
-                <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/15" />
-                <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/15" />
-                <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/20 via-white/10 to-black/20" />
+                <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/[0.07]" />
+                <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/[0.07]" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]" />
                 <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
                 <input
                   ref={inputRef}
