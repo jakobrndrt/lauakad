@@ -1,7 +1,7 @@
 import { et } from "date-fns/locale";
 import { toDayKey } from "@/lib/sessionDate";
 import PlayerSheet from "@/components/PlayerSheet";
-import StandingsRace from "@/components/StandingsRace";
+import StandingsRace, { type StandingsView } from "@/components/StandingsRace";
 import SeasonFilter from "@/components/SeasonFilter";
 import ColorPicker from "@/components/ColorPicker";
 import { getDisplayName } from "@/lib/playerNames";
@@ -48,6 +48,7 @@ const Standings = () => {
     }
   };
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const [view, setView] = useState<StandingsView>("race");
   const [openPlayer, setOpenPlayer] = useState("");
   const [playerOpen, setPlayerOpen] = useState(false);
 
@@ -120,6 +121,8 @@ const Standings = () => {
             <div className="animate-fade-in">
               <StandingsRace
                 key={selectedSeason ?? "all"}
+                view={view}
+                onViewChange={setView}
                 games={games}
                 standings={totalStandings}
                 sujefaStandings={sujefaStandings}
