@@ -43,7 +43,7 @@ const Games = () => {
   const [roundsDirection, setRoundsDirection] = useState<"desc" | "asc">("desc");
   const [openGameId, setOpenGameId] = useState<string>("");
   const [detailOpen, setDetailOpen] = useState(false);
-  const { covers, uploadCover } = useGameCovers();
+  const covers = useGameCovers();
   const [unplayedOpen, setUnplayedOpen] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
   const [gameName, setGameName] = useState("");
@@ -363,7 +363,6 @@ const Games = () => {
           coverUrl={covers[openGame.id]}
           open={detailOpen}
           onOpenChange={setDetailOpen}
-          onUploadCover={(file) => uploadCover(openGame.id, file)}
           onDelete={() => {
             setDetailOpen(false);
             handleDeleteClick(openGame.id);
@@ -474,7 +473,7 @@ const Games = () => {
         </motion.button>
       )}
 
-      <GameSpinner open={spinOpen} onOpenChange={setSpinOpen} games={games} />
+      <GameSpinner open={spinOpen} onOpenChange={setSpinOpen} games={games} covers={covers} />
     </div>
   );
 };

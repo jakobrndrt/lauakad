@@ -1,226 +1,291 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { Dices, RotateCw, Sparkles } from "lucide-react";
+import {
+  animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity, type MotionValue,
+} from "motion/react";
+import { BOX_HEIGHT, BoxFace, boxClass, boxLie } from "@/components/GameBox";
+import { BookOpen, Calculator, RotateCw, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { getPlayerSlot, type Game } from "@/data/gamesData";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import type { Game } from "@/data/gamesData";
+import { gameQuestionLinks } from "@/lib/askClaude";
+import { grainStyle } from "@/lib/grain";
+import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
+import { cn } from "@/lib/utils";
 import { getGameIcon } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
 import { getDisplayName } from "@/lib/playerNames";
-import { getSleeve, hashName } from "@/lib/sleeves";
+import { getSleeve } from "@/lib/sleeves";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   games: Game[];
+  covers: Record<string, string>;
 }
 
 const SPIN_SECONDS = 4.2;
-const GAP = 3;
-const COPIES = 7;
-const GameSpinner = ({ open, onOpenChange, games }: Props) => (
+const STEP = BOX_HEIGHT + 2;
+const COPIES = 5;
+/** How long the picked box stays pulled out before the result takes over. */
+const PULL_MS = 650;
+
+/** A box rolling past in the picker. It sways like the stack on the games page. */
+const RollingBox = ({ game, sleeve, sway, pulled, dimmed }: {
+  game: Game; sleeve: [string, string]; sway: MotionValue<number>; pulled: boolean; dimmed: boolean;
+}) => {
+  const { side, shift, tilt, width, wobble } = boxLie(game.name);
+  const x = useTransform(sway, (v) => v * side * wobble * 2);
+  const rotate = useTransform(sway, (v) => tilt + v * side * 1.2);
+  return (
+    <motion.div className="mx-auto" style={{ x, rotate, width: `${width}%`, height: STEP, position: "relative", left: shift }}>
+      <motion.div
+        className={boxClass}
+        style={{ height: BOX_HEIGHT, background: sleeve[0], color: sleeve[1] }}
+        animate={{ x: pulled ? side * 14 : 0, scale: pulled ? 1.04 : 1, opacity: dimmed ? 0.35 : 1 }}
+        transition={{ type: "spring", stiffness: 300, damping: 18 }}
+      >
+        <BoxFace game={game} />
+      </motion.div>
+    </motion.div>
+  );
+};
+const GameSpinner = ({ open, onOpenChange, games, covers }: Props) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
-    <DrawerContent className="h-[94dvh]" aria-describedby={undefined}>
-      <DrawerHeader className="pb-2">
-        <DrawerTitle className="flex items-center justify-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          Mida järgmisena mängime?
-        </DrawerTitle>
-      </DrawerHeader>
-      <Shelf games={games} onClose={() => onOpenChange(false)} />
+    <DrawerContent
+      className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px] [&>div:first-child]:hidden"
+      style={{ background: "hsl(var(--background))" }}
+      aria-describedby={undefined}
+    >
+      <Picker games={games} covers={covers} onClose={() => onOpenChange(false)} />
     </DrawerContent>
   </Drawer>
 );
 
-const Shelf = ({ games, onClose }: { games: Game[]; onClose: () => void }) => {
+const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<string, string>; onClose: () => void }) => {
   const [picked, setPicked] = useState<{ game: Game; index: number } | null>(null);
-  const [width, setWidth] = useState(0);
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const x = useMotionValue(0);
+  const [landed, setLanded] = useState<number | null>(null);
+  const [height, setHeight] = useState(0);
+  const y = useMotionValue(0);
   const stopRef = useRef<() => void>();
   const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
+  const speed = useVelocity(y);
+  const sway = useSpring(useTransform(speed, [-2200, 0, 2200], reducedMotion ? [0, 0, 0] : [-1, 0, 1]), {
+    stiffness: 260,
+    damping: 9,
+  });
 
   const setViewport = useCallback((node: HTMLDivElement | null) => {
-    viewportRef.current = node;
-    if (node) setWidth(node.clientWidth);
+    if (node) setHeight(node.clientHeight);
   }, []);
 
-  // The collection, repeated so there is plenty to scroll past.
-  const spines = useMemo(() => {
-    let left = 0;
-    return Array.from({ length: games.length * COPIES }, (_, i) => {
-      const game = games[i % games.length];
-      const h = hashName(game.name);
-      const spine = {
-        game,
-        left,
-        width: 38 + (h % 5) * 4,
-        height: 144 + ((h >> 3) % 4) * 6,
-        sleeve: getSleeve(game.id, games),
-      };
-      left += spine.width + GAP;
-      return spine;
-    });
-  }, [games]);
+  // The collection, repeated so there is plenty to roll past.
+  const boxes = useMemo(
+    () =>
+      Array.from({ length: games.length * COPIES }, (_, i) => {
+        const game = games[i % games.length];
+        return { game, sleeve: getSleeve(game.id, games) };
+      }),
+    [games],
+  );
 
   const spin = useCallback(() => {
-    if (!games.length || !width) return;
+    if (!games.length || !height) return;
     stopRef.current?.();
     setPicked(null);
+    setLanded(null);
     const n = games.length;
     const target = Math.floor(Math.random() * n);
-    const index = n * (COPIES - 2) + target;
-    const centre = (i: number) => width / 2 - (spines[i].left + spines[i].width / 2);
+    const index = n + target;
+    const centre = (i: number) => height / 2 - (i * STEP + BOX_HEIGHT / 2);
+    let timer: number | undefined;
 
-    x.set(centre(n + Math.floor(Math.random() * n)));
-    const controls = animate(x, centre(index), {
+    const reveal = () => {
+      setPicked({ game: games[target], index });
+      confetti({
+        particleCount: 90, spread: 80, origin: { y: 0.3 }, ticks: 140,
+        zIndex: 10001, disableForReducedMotion: true,
+      });
+    };
+
+    // Starts further down the pile, so the boxes drop past from above.
+    y.set(centre(n * (COPIES - 2) + Math.floor(Math.random() * n)));
+    const controls = animate(y, centre(index), {
       duration: reducedMotion ? 0 : SPIN_SECONDS,
       ease: [0.12, 0.72, 0.14, 1],
       onComplete: () => {
-        setPicked({ game: games[target], index });
-        confetti({
-          particleCount: 90, spread: 80, origin: { y: 0.35 }, ticks: 140,
-          zIndex: 10001, disableForReducedMotion: true,
-        });
+        setLanded(index);
+        timer = window.setTimeout(reveal, reducedMotion ? 0 : PULL_MS);
       },
     });
-    stopRef.current = () => controls.stop();
-  }, [games, spines, width, x, reducedMotion]);
+    stopRef.current = () => {
+      controls.stop();
+      window.clearTimeout(timer);
+    };
+  }, [games, height, y, reducedMotion]);
 
   useEffect(() => {
     spin();
     return () => stopRef.current?.();
     // Spin once when opened; a data refresh must not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width]);
+  }, [height]);
 
-  const sleeve = picked ? spines[picked.index].sleeve : getSleeve("", games);
+  const sleeve = picked ? boxes[picked.index].sleeve : null;
+  const coverUrl = picked ? covers[picked.game.id] : undefined;
   const icon = picked ? getGameIcon(picked.game.name, picked.game.iconUrl) : undefined;
   const stats = picked ? getGameStats(picked.game) : null;
-  const top = stats?.points[0]?.total || 1;
+  const links = picked ? gameQuestionLinks(picked.game.name) : null;
+
+  const ink = sleeve?.[1] ?? "hsl(var(--foreground))";
+  const paper = sleeve?.[0] ?? "hsl(var(--background))";
+  const glass = { background: sleeve ? `${sleeve[1]}29` : "transparent", color: ink };
+  const tint = (percent: number) => `color-mix(in srgb, ${paper} ${percent}%, hsl(var(--background)))`;
+  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
+  const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
-      {/* Pulled-out cover */}
-      <div className="flex h-[188px] items-end justify-center [perspective:900px]">
-        {picked ? (
-          <motion.div
-            key={picked.index}
-            className="flex h-[180px] w-[180px] flex-col items-center justify-between rounded-lg p-4 shadow-xl"
-            style={{ background: sleeve[0], color: sleeve[1] }}
-            initial={reducedMotion ? false : { y: 160, rotateY: 88, scale: 0.55 }}
-            animate={{ y: 0, rotateY: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 90, damping: 15 }}
-          >
-            <div className="flex flex-1 items-center">
-              {icon && <img src={icon} alt="" className="h-24 w-24 object-contain drop-shadow-lg" />}
-            </div>
-            <p className="w-full break-words text-center font-heading text-lg font-bold leading-tight">
-              {picked.game.name}
-            </p>
-          </motion.div>
-        ) : (
-          <p className="mb-16 animate-pulse text-sm text-muted-foreground">Sobran riiulis…</p>
-        )}
-      </div>
+    <>
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-2 z-20 h-[5px] w-10 -translate-x-1/2 rounded-full bg-white/70 shadow" />
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Sulge"
+        className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+      >
+        <X className="h-5 w-5" />
+      </button>
 
-      {/* Shelf of spines */}
-      <div ref={setViewport} aria-hidden className="relative -mx-4 mt-2 h-[174px] overflow-hidden">
-        <motion.div className="absolute bottom-3 left-0 flex items-end" style={{ x, gap: GAP }}>
-          {spines.map((s, i) => {
-            const spineIcon = getGameIcon(s.game.name, s.game.iconUrl);
-            return (
-              <div
-                key={i}
-                className="flex shrink-0 flex-col items-center justify-between rounded-[3px] py-2 shadow-[inset_-3px_0_6px_rgba(0,0,0,0.3),inset_2px_0_2px_rgba(255,255,255,0.2)] transition-opacity"
-                style={{
-                  width: s.width, height: s.height, background: s.sleeve[0], color: s.sleeve[1],
-                  opacity: picked?.index === i ? 0 : 1,
+      {!picked && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <DrawerTitle className="px-16 pb-4 pt-[26px] text-center text-xs font-semibold uppercase tracking-wider opacity-70">
+            Mida järgmisena mängime?
+          </DrawerTitle>
+          <div
+            ref={setViewport}
+            aria-hidden
+            className="relative min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]"
+          >
+            <motion.div className="absolute inset-x-4 top-0" style={{ y }}>
+              {boxes.map((b, i) => (
+                <RollingBox
+                  key={i}
+                  game={b.game}
+                  sleeve={b.sleeve}
+                  sway={sway}
+                  pulled={landed === i}
+                  dimmed={landed !== null && landed !== i}
+                />
+              ))}
+            </motion.div>
+          </div>
+        </div>
+      )}
+
+      {picked && (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <header className="relative isolate transition-colors duration-500" style={{ background: paper, color: ink }}>
+          {sleeve && (
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
+          )}
+
+          <DrawerTitle className="px-16 pt-[26px] text-center text-xs font-semibold uppercase tracking-wider opacity-70">
+            Mida järgmisena mängime?
+          </DrawerTitle>
+
+          <div className="relative h-[270px] [perspective:900px]">
+            {picked && (
+              <motion.div
+                key={picked.index}
+                className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_55%,rgba(255,255,255,0.28),transparent_62%)]"
+                initial={reducedMotion ? false : { rotateY: 90, scale: 0.5, y: 80 }}
+                animate={{ rotateY: 0, scale: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 90, damping: 15 }}
+              >
+                {coverUrl ? (
+                  <img src={coverUrl} alt="" className="h-52 w-52 rounded-2xl object-cover shadow-xl" />
+                ) : (
+                  icon && <img src={icon} alt="" className="h-52 w-52 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.35)]" />
+                )}
+              </motion.div>
+            )}
+          </div>
+
+          <div className="relative px-5 pb-5 text-center">
+            <div>
+              <p className="font-heading text-[26px] font-bold leading-snug">{picked?.game.name ?? "\u00a0"}</p>
+              <p className="mt-1 text-sm opacity-80">
+                {!stats || stats.rounds === 0
+                  ? "Pole veel tulemusi"
+                  : `Mängitud ${stats.rounds}× · viimati ${stats.lastLabel === "Ammu" ? "enne okt 2025" : stats.lastLabel}`}
+              </p>
+
+              <Button
+                size="lg"
+                className="mt-4 w-full hover:opacity-90"
+                style={{ background: ink, color: paper }}
+                onClick={() => {
+                  if (!picked) return;
+                  onClose();
+                  // Same route as "Alusta mängu" in the game view.
+                  navigate(`/timer?game=${encodeURIComponent(picked.game.id)}`);
                 }}
               >
-                <span className="max-h-[80%] overflow-hidden whitespace-nowrap text-[11px] font-semibold [writing-mode:vertical-rl]">
-                  {s.game.name}
-                </span>
-                {spineIcon && <img src={spineIcon} alt="" className="h-6 w-6 object-contain" />}
-              </div>
-            );
-          })}
-        </motion.div>
-        <div className="absolute inset-x-4 bottom-1 h-2 rounded-full bg-muted" />
-        <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-background to-transparent" />
-        <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-background to-transparent" />
-      </div>
+                Alusta mängu
+              </Button>
 
-      {/* Stats */}
-      <div className="mt-3 pb-2">
-        {stats && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-2xl border border-border bg-card px-4 py-2.5">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Mängitud</p>
-                <p className="font-heading text-2xl font-bold">{stats.rounds}×</p>
-              </div>
-              <div className="rounded-2xl border border-border bg-card px-4 py-2.5">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Viimati</p>
-                <p className="font-heading text-base font-bold leading-6">{stats.lastLabel}</p>
-                <p className="text-[11px] text-muted-foreground">{stats.agoLabel}</p>
-              </div>
-            </div>
-            {stats.rounds > 0 && (
-              <div className="mt-2 space-y-1 rounded-2xl border border-border bg-card px-4 py-2.5">
-                {stats.points.map((p, i) => (
-                  <div key={p.name} className="flex items-center gap-3 text-sm">
-                    <span className="w-16 truncate">{getDisplayName(p.name)}</span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ background: `hsl(var(--p-${getPlayerSlot(p.name)}-main))` }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${(p.total / top) * 100}%` }}
-                        transition={{ delay: 0.6 + i * 0.08, duration: 0.6 }}
-                      />
-                    </div>
-                    <span className="w-7 text-right font-semibold tabular-nums">{p.total}</span>
-                  </div>
+              <div className="mt-4 flex justify-center gap-6">
+                <button type="button" onClick={spin} className={actionClass}>
+                  <span className={actionIcon} style={glass}>
+                    <RotateCw className="h-5 w-5" />
+                  </span>
+                  Uuesti
+                </button>
+                {[
+                  { label: "Reeglid", Icon: BookOpen, href: links?.rules },
+                  { label: "Punktid", Icon: Calculator, href: links?.scoring },
+                ].map(({ label, Icon, href }) => (
+                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={actionClass}>
+                    <span className={actionIcon} style={glass}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    {label}
+                  </a>
                 ))}
               </div>
-            )}
-          </motion.div>
+            </div>
+          </div>
+        </header>
+
+        {picked && stats && stats.rounds > 0 && (
+          <div
+            className="min-h-[200px] px-4 pb-10 pt-1"
+            style={{ background: `linear-gradient(to bottom, ${paper}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
+          >
+            <motion.section
+              className="grid grid-cols-4 rounded-[28px] bg-card/90 p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              {stats.points.map((p, i) => (
+                <div
+                  key={p.name}
+                  className={cn("flex flex-col items-center gap-1 py-3", i === 0 && p.total > (stats.points[1]?.total ?? 0) && "overflow-hidden rounded-[22px]")}
+                  style={i === 0 && p.total > (stats.points[1]?.total ?? 0) ? getPlayerGradientStyle(p.name) : undefined}
+                >
+                  <span className={cn("font-score text-4xl leading-none tabular-nums", getPlayerTextColor(p.name))}>{p.total}</span>
+                  <span className={cn("max-w-full truncate text-xs font-semibold", getPlayerTextColor(p.name))}>{getDisplayName(p.name)}</span>
+                </div>
+              ))}
+            </motion.section>
+          </div>
         )}
       </div>
-
-      </div>
-
-      <div className="space-y-2 p-4">
-        <Button
-          variant="success"
-          className="w-full"
-          disabled={!picked}
-          onClick={() => {
-            if (!picked) return;
-            onClose();
-            // Same route as "Alusta mängu" on a game card.
-            navigate(`/timer?game=${encodeURIComponent(picked.game.id)}`);
-          }}
-        >
-          <Dices className="mr-1.5 h-4 w-4" />
-          Alusta mängu
-        </Button>
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1" onClick={onClose}>
-            Sulge
-          </Button>
-          <Button variant="outline" className="flex-1" onClick={spin} disabled={!picked}>
-            <RotateCw className="mr-1.5 h-4 w-4" />
-            Keeruta uuesti
-          </Button>
-        </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 };
 

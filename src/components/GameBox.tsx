@@ -16,23 +16,65 @@ interface Props {
 
 const PULL_TO_OPEN = 60;
 
-/** One board game box lying in the stack. Tap it, or pull it out sideways. */
-const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
-  const hash = hashName(game.name);
+export const BOX_HEIGHT = 56;
+export const boxClass =
+  "relative flex w-full items-center gap-3 overflow-hidden rounded-[6px] px-3 text-left shadow-[0_5px_7px_-3px_rgba(0,0,0,0.4),inset_0_-5px_0_rgba(0,0,0,0.2),inset_0_3px_0_rgba(255,255,255,0.25)]";
+
+/** How a box lies in a stack: small differences, always the same for a given game. */
+export const boxLie = (name: string) => {
+  const hash = hashName(name);
+  return {
+    side: hash % 2 ? 1 : -1,
+    shift: ((hash >> 4) % 7) - 3,
+    tilt: (((hash >> 7) % 3) - 1) * 0.15,
+    width: 92 + (hash % 3) * 2,
+    wobble: 4 + (hash % 5),
+  };
+};
+
+/** What is printed on the side of a box. */
+export const BoxFace = ({ game }: { game: Game }) => {
   const rounds = game.players[0]?.scores.length || 0;
   const ranked = [...game.players].sort((a, b) => b.total - a.total);
   const leader = rounds > 0 && ranked[0]?.total > (ranked[1]?.total ?? -1) ? ranked[0] : null;
   const icon = getGameIcon(game.name, game.iconUrl);
 
+  return (
+    <>
+      {/* edges of the lid */}
+      <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/15" />
+      <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/15" />
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/20 via-white/10 to-black/20" />
+      <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
+      {icon ? <img src={icon} alt="" draggable={false} className="relative ml-1 h-9 w-9 shrink-0 object-contain drop-shadow" /> : <span className="h-9 w-9 shrink-0" />}
+      <span className="relative min-w-0 flex-1 truncate font-heading text-base font-bold">
+        {game.name}
+        {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
+      </span>
+      <span className="relative shrink-0 text-sm font-semibold tabular-nums">{rounds}×</span>
+      {leader ? (
+        <span
+          role="img"
+          aria-label={`Juhib ${getDisplayName(leader.name)}`}
+          className="relative mr-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white"
+          style={{ background: `hsl(var(--p-${getPlayerSlot(leader.name)}-main))` }}
+        />
+      ) : (
+        <span className="mr-1 h-3.5 w-3.5 shrink-0" />
+      )}
+    </>
+  );
+};
+
+/** One board game box lying in the stack. Tap it, or pull it out sideways. */
+const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
+  const hash = hashName(game.name);
+
   // Small differences keep it looking like a stack, and each box always sits the same way.
-  const side = hash % 2 ? 1 : -1;
-  const shift = ((hash >> 4) % 7) - 3;
-  const tilt = (((hash >> 7) % 3) - 1) * 0.15;
-  const height = 56;
-  const width = 92 + (hash % 3) * 2;
+  const { side, shift, tilt, width } = boxLie(game.name);
 
   const reducedMotion = useReducedMotion();
-  const wobble = useTransform(sway, (v) => (reducedMotion ? 0 : v * side * (4 + (hash % 5))));
+  const wobble = useTransform(sway, (v) => (reducedMotion ? 0 : v * side * boxLie(game.name).wobble));
   const controls = useAnimationControls();
   const dragged = useRef(false);
   const busy = useRef(false);
@@ -76,30 +118,10 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
           onClick={() => {
             if (!dragged.current) pullOut(side);
           }}
-          className="relative flex w-full items-center gap-3 overflow-hidden rounded-[6px] px-3 text-left shadow-[0_5px_7px_-3px_rgba(0,0,0,0.4),inset_0_-5px_0_rgba(0,0,0,0.2),inset_0_3px_0_rgba(255,255,255,0.25)]"
-          style={{ height, background: sleeve[0], color: sleeve[1] }}
+          className={boxClass}
+          style={{ height: BOX_HEIGHT, background: sleeve[0], color: sleeve[1] }}
         >
-          {/* edges of the lid */}
-          <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/15" />
-          <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/15" />
-          <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/20 via-white/10 to-black/20" />
-          <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
-          {icon ? <img src={icon} alt="" draggable={false} className="relative ml-1 h-9 w-9 shrink-0 object-contain drop-shadow" /> : <span className="h-9 w-9 shrink-0" />}
-          <span className="relative min-w-0 flex-1 truncate font-heading text-base font-bold">
-            {game.name}
-            {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
-          </span>
-          <span className="relative shrink-0 text-sm font-semibold tabular-nums">{rounds}×</span>
-          {leader ? (
-            <span
-              role="img"
-              aria-label={`Juhib ${getDisplayName(leader.name)}`}
-              className="relative mr-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white"
-              style={{ background: `hsl(var(--p-${getPlayerSlot(leader.name)}-main))` }}
-            />
-          ) : (
-            <span className="mr-1 h-3.5 w-3.5 shrink-0" />
-          )}
+          <BoxFace game={game} />
         </motion.button>
       </motion.div>
     </motion.div>

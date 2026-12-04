@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Calculator, Dices, ImagePlus, Lightbulb, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Calculator, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
@@ -23,7 +23,6 @@ interface GameDetailProps {
   coverUrl?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUploadCover: (file: File) => Promise<void>;
   onDelete: () => void;
   onToggleCountedInTotal: () => void;
   onAddScores: (scores: Record<string, number>) => void;
@@ -35,11 +34,9 @@ const getOriginalRoundNumber = (game: Game, displayIndex: number): number => {
   return game.players[0]?.originalRoundIndices?.[displayIndex] ?? displayIndex;
 };
 
-const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, onUploadCover, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
+const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
   const [open, setOpen] = useState(false);
   const [scores, setScores] = useState<Record<string, string>>({});
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
@@ -179,33 +176,13 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
   };
   const stats = getGameStats(game);
   const icon = getGameIcon(game.name, game.iconUrl);
-  const handleFile = async (file?: File) => {
-    if (!file) return;
-    setUploading(true);
-    try {
-      await onUploadCover(file);
-    } catch {
-      toast({ title: "Pildi lisamine ebaõnnestus", variant: "destructive" });
-    } finally {
-      setUploading(false);
-    }
-  };
 
   // A see-through tint of the header's text colour, so it works on light and dark boxes.
   const glass = { background: `${sleeve[1]}29`, color: sleeve[1] };
   // Normal links (not window.open) give iOS the best chance to hand them to the Claude app.
   const links = gameQuestionLinks(game.name);
-  const actions = [
-    { label: "Reeglid", Icon: BookOpen, href: links.rules },
-    { label: "Strateegia", Icon: Lightbulb, href: links.strategy },
-    { label: "Punktid", Icon: Calculator, href: links.scoring },
-    {
-      label: uploading ? "Laen üles…" : coverUrl ? "Muuda pilti" : "Lisa pilt",
-      Icon: ImagePlus,
-      href: undefined,
-      onClick: () => !uploading && fileRef.current?.click(),
-    },
-  ];
+  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
+  const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   // Below the header the box colour fades into a pale tint of itself.
   const tint = (percent: number) => `color-mix(in srgb, ${sleeve[0]} ${percent}%, hsl(var(--background)))`;
@@ -294,46 +271,27 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                     navigate(`/timer?game=${encodeURIComponent(game.id)}`);
                   }}
                 >
-                  <Dices />
                   Alusta mängu
                 </Button>
-                <Button className="mt-2 w-full" style={glass} onClick={() => setOpen(true)}>
-                  <Plus />
-                  Lisa tulemus
-                </Button>
-
-                <div className="mt-4 grid grid-cols-4">
-                  {actions.map(({ label, Icon, href, onClick }) => {
-                    const className = "flex flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
-                    const content = (
-                      <>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full" style={glass}>
-                          <Icon className="h-5 w-5" />
-                        </span>
-                        {label}
-                      </>
-                    );
-                    return href ? (
-                      <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={className}>
-                        {content}
-                      </a>
-                    ) : (
-                      <button key="cover" type="button" onClick={onClick} className={className}>
-                        {content}
-                      </button>
-                    );
-                  })}
+                <div className="mt-4 flex justify-center gap-6">
+                  <button type="button" onClick={() => setOpen(true)} className={actionClass}>
+                    <span className={actionIcon} style={glass}>
+                      <Plus className="h-5 w-5" />
+                    </span>
+                    Lisa tulemus
+                  </button>
+                  {[
+                    { label: "Reeglid", Icon: BookOpen, href: links.rules },
+                    { label: "Punktid", Icon: Calculator, href: links.scoring },
+                  ].map(({ label, Icon, href }) => (
+                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={actionClass}>
+                      <span className={actionIcon} style={glass}>
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      {label}
+                    </a>
+                  ))}
                 </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    handleFile(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
               </div>
             </header>
 

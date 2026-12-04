@@ -3,6 +3,5 @@ const claudeLink = (question: string) => `https://claude.ai/new?q=${encodeURICom
 
 export const gameQuestionLinks = (game: string) => ({
   rules: claudeLink(`Millised on reeglid lauamängus ${game}? Selgita lihtsalt.`),
-  strategy: claudeLink(`Millised on head strateegiad võitmiseks lauamängus ${game}?`),
   scoring: claudeLink(`Kuidas töötab punktide kogumine lauamängus ${game}?`),
 });

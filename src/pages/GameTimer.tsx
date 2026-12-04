@@ -1,7 +1,7 @@
 import { gameQuestionLinks } from "@/lib/askClaude";
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Hand, BookOpen, Lightbulb, Calculator } from "lucide-react";
+import { Hand, BookOpen, Calculator } from "lucide-react";
 import { useGames } from "@/contexts/GamesContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { players } from "@/data/gamesData";
@@ -268,7 +268,6 @@ const GameTimerPage = () => {
                 <div className="flex items-center justify-center gap-2">
                   {[
                     { title: "Reeglid", Icon: BookOpen, href: gameQuestionLinks(selectedGame.name).rules },
-                    { title: "Strateegia", Icon: Lightbulb, href: gameQuestionLinks(selectedGame.name).strategy },
                     { title: "Punktiarvestus", Icon: Calculator, href: gameQuestionLinks(selectedGame.name).scoring },
                   ].map(({ title, Icon, href }) => (
                     <Button key={title} asChild variant="outline" size="icon" className="h-11 w-11 flex-1">
