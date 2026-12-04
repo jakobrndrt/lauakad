@@ -54,7 +54,7 @@ const RollingBox = ({ game, sleeve, sway, pulled, dimmed }: {
 const GameSpinner = ({ open, onOpenChange, games, covers }: Props) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
     <DrawerContent
-      className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px]"
+      className="inset-x-0 bottom-0 max-h-[96dvh] rounded-b-none rounded-t-[32px]"
       style={{ background: "hsl(var(--background))" }}
       aria-describedby={undefined}
     >
@@ -158,7 +158,8 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
       </button>
 
       {!picked && (
-        <div className="flex min-h-0 flex-1 flex-col">
+        // as tall as a result, so the sheet does not jump when the pick lands
+        <div className="flex h-[min(678px,96dvh)] flex-col">
           <DrawerTitle className="px-16 pb-4 pt-[26px] text-center text-sm font-semibold opacity-70">
             Mida järgmisena mängime?
           </DrawerTitle>
@@ -184,7 +185,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
       )}
 
       {picked && (
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
         <header className="relative isolate transition-colors duration-500" style={{ background: sleeve ? headerFill(sleeve) : paper, color: ink }}>
           {sleeve && (
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
@@ -212,7 +213,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
             )}
           </div>
 
-          <div className="relative px-5 pb-5 text-center">
+          <div className={cn("relative px-5 text-center", stats?.rounds ? "pb-5" : "pb-10")}>
             <div>
               <p className="font-heading text-[26px] font-bold leading-snug">{picked?.game.name ?? "\u00a0"}</p>
               <p className="mt-1 text-sm opacity-80">
@@ -260,7 +261,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
 
         {picked && stats && stats.rounds > 0 && (
           <div
-            className="min-h-[200px] px-4 pb-10 pt-1"
+            className="px-4 pb-8 pt-1"
             style={{ background: `linear-gradient(to bottom, ${paper}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
           >
             <motion.section
