@@ -1,7 +1,7 @@
 import { et } from "date-fns/locale";
 import { toDayKey } from "@/lib/sessionDate";
 import PlayerSheet from "@/components/PlayerSheet";
-import MonthRace from "@/components/MonthRace";
+import NightRace from "@/components/NightRace";
 import ScoreMosaic from "@/components/ScoreMosaic";
 import ViewSwitch, { type StandingsView } from "@/components/ViewSwitch";
 import SeasonFilter from "@/components/SeasonFilter";
@@ -129,7 +129,7 @@ const Standings = () => {
               <>
                 <ViewSwitch view={view} onChange={setView} />
                 {view === "race" ? (
-                  <MonthRace
+                  <NightRace
                     key={selectedSeason ?? "all"}
                     games={games}
                     standings={totalStandings}
