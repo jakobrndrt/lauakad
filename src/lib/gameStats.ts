@@ -1,8 +1,7 @@
 import type { Game } from "@/data/gamesData";
 import { formatEstonianDate } from "@/lib/estonianDate";
+import { BULK_LOAD_END } from "@/lib/season";
 
-// Rounds dated up to this day were bulk-loaded, so their real date is unknown.
-const BULK_LOAD_END = new Date(2025, 9, 13);
 
 export function getGameStats(game: Game) {
   const rounds = game.players[0]?.scores.length ?? 0;

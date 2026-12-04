@@ -1,6 +1,7 @@
 import { et } from "date-fns/locale";
 import { toDayKey } from "@/lib/sessionDate";
-import StandingsCard from "@/components/StandingsCard";
+import PlayerSheet from "@/components/PlayerSheet";
+import StandingsRace from "@/components/StandingsRace";
 import SeasonFilter from "@/components/SeasonFilter";
 import ColorPicker from "@/components/ColorPicker";
 import { getDisplayName } from "@/lib/playerNames";
@@ -47,6 +48,8 @@ const Standings = () => {
     }
   };
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const [openPlayer, setOpenPlayer] = useState("");
+  const [playerOpen, setPlayerOpen] = useState(false);
 
   const handleEditClick = (playerName: string, currentWins: number) => {
     setEditingPlayer(playerName);
@@ -108,19 +111,24 @@ const Standings = () => {
       </div>
 
       <div className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto relative z-10 pb-20 mx-2 mb-2 shadow-lg">
-        <div className="max-w-lg mx-auto p-4 pt-6">
+        <div className="max-w-lg mx-auto">
           {loading ? (
             <div className="p-6 text-center text-muted-foreground animate-pulse">
               Laadimine...
             </div>
           ) : (
             <div className="animate-fade-in">
-              <StandingsCard 
-                standings={totalStandings} 
-                games={games} 
-                sujefaStandings={sujefaStandings} 
+              <StandingsRace
+                key={selectedSeason ?? "all"}
+                games={games}
+                standings={totalStandings}
+                sujefaStandings={sujefaStandings}
+                season={selectedSeason}
                 onEditSujefa={handleEditClick}
-                selectedSeason={selectedSeason}
+                onOpenPlayer={(name) => {
+                  setOpenPlayer(name);
+                  setPlayerOpen(true);
+                }}
               />
             </div>
           )}
@@ -133,6 +141,16 @@ const Standings = () => {
       
       
       
+      <PlayerSheet
+        player={openPlayer}
+        open={playerOpen}
+        onOpenChange={setPlayerOpen}
+        games={games}
+        standings={totalStandings}
+        sujefaStandings={sujefaStandings}
+        season={selectedSeason}
+      />
+
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DrawerContent>
           <DrawerHeader>

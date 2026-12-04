@@ -1,0 +1,60 @@
+import { subHours } from "date-fns";
+import type { Game } from "@/data/gamesData";
+import { toDayKey } from "@/lib/sessionDate";
+
+// Rounds dated up to this day were bulk-loaded, so their real date is unknown.
+export const BULK_LOAD_END = new Date(2025, 9, 13);
+
+export type Points = Record<string, number>;
+
+export interface Evening {
+  date: Date;
+  /** points scored that evening */
+  points: Points;
+  /** season totals after that evening */
+  totals: Points;
+}
+
+/**
+ * The season evening by evening, from the games that count towards the total.
+ * Rounds without a real date make up the `baseline` everyone starts from.
+ */
+export const getSeason = (games: Game[], season: number | null, names: string[]) => {
+  const zero = (): Points => Object.fromEntries(names.map((n) => [n, 0]));
+  const baseline = zero();
+  const byDay = new Map<string, Points>();
+
+  for (const game of games.filter((g) => g.countedInTotal)) {
+    for (const player of game.players) {
+      player.scores.forEach((score, i) => {
+        const raw = player.scoreDates?.[i];
+        const date = raw ? new Date(raw) : null;
+        if (season !== null && date?.getFullYear() !== season) return;
+        if (!date || date < BULK_LOAD_END) {
+          baseline[player.name] += score;
+          return;
+        }
+        const key = toDayKey(subHours(date, 6));
+        if (!byDay.has(key)) byDay.set(key, zero());
+        byDay.get(key)![player.name] += score;
+      });
+    }
+  }
+
+  let totals = baseline;
+  const evenings: Evening[] = [...byDay.keys()].sort().map((key) => {
+    const points = byDay.get(key)!;
+    totals = Object.fromEntries(names.map((n) => [n, totals[n] + points[n]]));
+    const [y, m, d] = key.split("-").map(Number);
+    return { date: new Date(y, m - 1, d), points, totals };
+  });
+
+  return { baseline, evenings };
+};
+
+/** How far through the year a date is, from 1 January (0) to the end of 31 December (1). */
+export const yearFraction = (date: Date, year: number) => {
+  const start = new Date(year, 0, 1).getTime();
+  const end = new Date(year + 1, 0, 1).getTime();
+  return Math.min(1, Math.max(0, (date.getTime() - start) / (end - start)));
+};

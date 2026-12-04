@@ -1,0 +1,134 @@
+import { X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { getPlayerSlot, type Game } from "@/data/gamesData";
+import { getGameIcon } from "@/lib/gameIcons";
+import { grainStyle } from "@/lib/grain";
+import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
+import { getDisplayName } from "@/lib/playerNames";
+import { getSeason } from "@/lib/season";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  /** kept while the sheet closes, so the content does not vanish */
+  player: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  games: Game[];
+  standings: { name: string; score: number }[];
+  sujefaStandings: { name: string; wins: number }[];
+  season: number | null;
+}
+
+/** A player's season: where they stand and how they do in each game that counts. */
+const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStandings, season }: Props) => {
+  const navigate = useNavigate();
+  const names = standings.map((s) => s.name);
+  const total = standings.find((s) => s.name === player)?.score ?? 0;
+  const rank = 1 + standings.filter((s) => s.score > total).length;
+  const others = standings.filter((s) => s.name !== player).map((s) => s.score);
+  const margin = total - Math.max(0, ...others);
+  const wins = sujefaStandings.find((s) => s.name === player)?.wins ?? 0;
+  const lastEvening = getSeason(games, season, names).evenings.at(-1);
+
+  const rows = games
+    .filter((game) => game.countedInTotal)
+    .flatMap((game) => {
+      const inSeason = (date?: string) => season === null || (!!date && new Date(date).getFullYear() === season);
+      const totals = game.players.map((p) => {
+        const rounds = p.scores.filter((_, i) => inSeason(p.scoreDates?.[i]));
+        return { name: p.name, rounds: rounds.length, total: rounds.reduce((a, b) => a + b, 0) };
+      });
+      const mine = totals.find((t) => t.name === player);
+      if (!mine || mine.rounds === 0) return [];
+      const best = Math.max(...totals.map((t) => t.total));
+      const diff = mine.total - Math.max(0, ...totals.filter((t) => t.name !== player).map((t) => t.total));
+      return [{ game, score: mine.total, share: best > 0 ? mine.total / best : 0, diff }];
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const color = `hsl(var(--p-${getPlayerSlot(player)}-main))`;
+  const stats = [
+    { value: rows.filter((r) => r.diff > 0).length, label: "mängu liider" },
+    { value: wins, label: "sujefat" },
+    ...(lastEvening ? [{ value: `+${lastEvening.points[player] ?? 0}`, label: "viimane õhtu" }] : []),
+  ];
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent
+        className="inset-x-0 bottom-0 max-h-[96dvh] rounded-b-none rounded-t-[32px]"
+        style={{ background: "hsl(var(--background))" }}
+        aria-describedby={undefined}
+      >
+        <button
+          type="button"
+          onClick={() => onOpenChange(false)}
+          aria-label="Sulge"
+          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
+          <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={getPlayerGradientStyle(player)}>
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay" style={grainStyle} />
+            <p className="font-score text-[120px] leading-none tabular-nums">{total}</p>
+            <DrawerTitle className="mt-1 text-[26px] font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
+            <p className="mt-1 text-sm">
+              {rank}. koht · {margin > 0 ? `${margin} p ees` : margin === 0 ? "viigis" : `${-margin} p liidrist maas`}
+            </p>
+            <div className="mt-4 flex justify-center gap-8">
+              {stats.map(({ value, label }) => (
+                <div key={label}>
+                  <p className="font-score text-2xl tabular-nums">{value}</p>
+                  <p className="text-[11px] font-semibold">{label}</p>
+                </div>
+              ))}
+            </div>
+          </header>
+
+          {rows.length > 0 && (
+            <div className="px-4 pb-8 pt-3">
+              <div className="rounded-[28px] bg-card px-4 py-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)]">
+                {rows.map(({ game, score, share, diff }) => {
+                  const icon = getGameIcon(game.name, game.iconUrl);
+                  return (
+                    <button
+                      key={game.id}
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false);
+                        navigate(`/games?game=${encodeURIComponent(game.name)}`);
+                      }}
+                      className="flex w-full items-center gap-3 py-2 text-left transition-transform active:scale-[0.98]"
+                    >
+                      {icon ? <img src={icon} alt="" className="h-8 w-8 shrink-0 object-contain" /> : <span className="h-8 w-8 shrink-0" />}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex justify-between gap-2 text-[13px] font-semibold">
+                          <span className="truncate">
+                            {game.name}
+                            {game.isSmallGame && <span className="ml-1 text-muted-foreground">*</span>}
+                          </span>
+                          <span className={cn("shrink-0 text-xs", diff > 0 ? getPlayerTextColor(player) : "text-muted-foreground")}>
+                            {diff > 0 ? `juhib +${diff}` : diff === 0 ? "viigis" : diff}
+                          </span>
+                        </span>
+                        <span className="mt-1.5 block h-2 rounded-full bg-foreground/[0.06]">
+                          <span className="block h-2 rounded-full" style={{ width: `${share * 100}%`, background: color }} />
+                        </span>
+                      </span>
+                      <span className={cn("w-8 shrink-0 text-right font-score text-2xl tabular-nums", getPlayerTextColor(player))}>{score}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+};
+
+export default PlayerSheet;
