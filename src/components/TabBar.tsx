@@ -1,6 +1,7 @@
 import { ArrowLeft, Timer, Pause, Play, Flag, Check } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import NavButton from "@/components/NavButton";
+import SetupButton from "@/components/SetupButton";
 import { useGames } from "@/contexts/GamesContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { firePlayerConfetti } from "@/lib/confetti";
@@ -17,6 +18,7 @@ const TabBar = () => {
   if (!isOnTimerPage) {
     return (
       <>
+        <SetupButton />
         <NavButton />
         {/* a running game stays one tap away, above the navigation */}
         {timer.isTimerRunning && (

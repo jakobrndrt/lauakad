@@ -6,7 +6,7 @@ import { GrainGradient } from "@paper-design/shaders-react";
  * Sits fixed behind everything (z-[-1]) so all rounded card areas reveal it.
  * It holds still while pages change, and renders at modest resolution, to leave the phone frames to spare.
  */
-const AnimatedBackground = ({ scene }: { scene?: string }) => {
+const AnimatedBackground = ({ scene, calm }: { scene?: string; calm?: boolean }) => {
   const [moving, setMoving] = useState(true);
 
   useEffect(() => {
@@ -37,6 +37,8 @@ const AnimatedBackground = ({ scene }: { scene?: string }) => {
         minPixelRatio={1}
         maxPixelCount={700_000}
       />
+      {/* content lies straight on the background, so it is kept quiet */}
+      {calm && <div className="absolute inset-0 bg-background/70" />}
     </div>
   );
 };

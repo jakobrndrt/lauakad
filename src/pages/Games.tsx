@@ -5,17 +5,17 @@ import GameDetail from "@/components/GameDetail";
 import { useGameCovers } from "@/hooks/useGameCovers";
 import { getSleeve } from "@/lib/sleeves";
 import AnimatedNumber from "@/components/AnimatedNumber";
-import SeasonFilter from "@/components/SeasonFilter";
 
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { useGames } from "@/contexts/GamesContext";
+import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { holdKeyboard } from "@/lib/keyboard";
 import { useToast } from "@/hooks/use-toast";
 import { useSearchParams } from "react-router-dom";
-import { ListOrdered, Users, CalendarDays, ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import GameSpinner from "@/components/GameSpinner";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
@@ -39,8 +39,7 @@ const Games = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [gameToDelete, setGameToDelete] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<string>("rounds");
-  const [roundsDirection, setRoundsDirection] = useState<"desc" | "asc">("desc");
+  const { sortBy, roundsDirection } = useViewSettings();
   const [openGameId, setOpenGameId] = useState<string>("");
   const [detailOpen, setDetailOpen] = useState(false);
   const covers = useGameCovers();
@@ -179,76 +178,17 @@ const Games = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden">
-      {/* Fixed-position toolbar */}
-      <div className="flex-shrink-0 z-20">
-        <div>
-          <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-between min-h-[100px]">
-            <div className="text-left min-w-0">
-              <p className="text-xs text-muted-foreground mb-1">
-                Mängitud
-              </p>
-              <p className="font-heading text-base text-foreground">
-                <span className="mr-1.5 inline-block font-bold">
-                  <AnimatedNumber value={totalRoundCount} duration={0.35} />
-                </span>
-                {totalRoundCount === 1 ? "mäng" : "mängu"}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {!loading && games.length > 0 && (
-                <div className="flex items-center rounded-full bg-foreground/[0.07] p-1">
-                  {[
-                    {
-                      key: "rounds",
-                      Icon: ListOrdered,
-                      label: roundsDirection === "asc" ? "Sort by rounds (least to most)" : "Sort by rounds (most to least)",
-                    },
-                    { key: "winner", Icon: Users, label: "Sort by winner" },
-                    { key: "date", Icon: CalendarDays, label: "Sort by date played" },
-                  ].map(({ key, Icon, label }) => (
-                    <button
-                      key={key}
-                      aria-label={label}
-                      aria-pressed={sortBy === key}
-                      onClick={() => {
-                        if (key === "rounds" && sortBy === "rounds") {
-                          setRoundsDirection((prev) => (prev === "desc" ? "asc" : "desc"));
-                          return;
-                        }
-                        if (key === "rounds") setRoundsDirection("desc");
-                        setSortBy(key);
-                      }}
-                      className={cn(
-                        "relative flex h-8 w-10 items-center justify-center rounded-full",
-                        sortBy === key ? "text-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      {sortBy === key && (
-                        <motion.span
-                          layoutId="sort-thumb"
-                          className="absolute inset-0 rounded-full bg-white shadow-sm"
-                          transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                        />
-                      )}
-                      <Icon
-                        className={cn(
-                          "relative h-4 w-4 transition-transform",
-                          key === "rounds" && sortBy === "rounds" && roundsDirection === "asc" && "rotate-180",
-                        )}
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-              <SeasonFilter />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* White content area */}
-      <div ref={scrollRef} className="bg-card rounded-3xl flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-24 relative z-10 mx-2 mb-2 shadow-lg">
-        <div className="max-w-2xl mx-auto p-4 pt-6 space-y-3">
+      <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24">
+        <header className="mx-auto max-w-2xl px-5 pt-4">
+          <h1 className="text-2xl font-bold leading-[1.5]">
+            <span className="mr-2 inline-block">
+              <AnimatedNumber value={totalRoundCount} duration={0.35} />
+            </span>
+            {totalRoundCount === 1 ? "mäng" : "mängu"}
+          </h1>
+          <p className="text-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
+        </header>
+        <div className="max-w-2xl mx-auto p-4 pt-5 space-y-3">
           {loading ? (
             <div className="p-6 text-center text-muted-foreground animate-pulse">Laadimine...</div>
           ) : seasonFilteredGames.length === 0 ? (

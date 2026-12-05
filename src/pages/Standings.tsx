@@ -1,56 +1,26 @@
-import { et } from "date-fns/locale";
-import { toDayKey } from "@/lib/sessionDate";
 import PlayerSheet from "@/components/PlayerSheet";
 import NightRace from "@/components/NightRace";
 import ScoreMosaic from "@/components/ScoreMosaic";
 import SujefaSheet from "@/components/SujefaSheet";
-import ViewSwitch, { type StandingsView } from "@/components/ViewSwitch";
-import SeasonFilter from "@/components/SeasonFilter";
-import ColorPicker from "@/components/ColorPicker";
-
 import { useGames } from "@/contexts/GamesContext";
+import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { firePlayerConfetti } from "@/lib/confetti";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import characterC from "@/assets/character-c.png";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { formatEstonianDate } from "@/lib/estonianDate";
-import { Settings } from "lucide-react";
 
 const Standings = () => {
+  const { view } = useViewSettings();
   const {
     totalStandings,
     sujefaStandings,
     games,
     loading,
     updateSujefaWins,
-    playDates,
-    addPlayDate,
-    removePlayDate,
     selectedSeason
   } = useGames();
   
   // kept after closing, so the sheet does not blank out while it slides away
   const [editingPlayer, setEditingPlayer] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [dayToRemove, setDayToRemove] = useState<Date | null>(null);
-  const lastPlayedDate = playDates[0];
-
-  // Tap an empty day to add it, a marked day to remove it (after confirming).
-  const handleDayClick = (day: Date, modifiers: { played?: boolean; disabled?: boolean }) => {
-    if (modifiers.disabled) return;
-    if (modifiers.played) {
-      setCalendarOpen(false);
-      setDayToRemove(day);
-    } else {
-      addPlayDate(toDayKey(day));
-    }
-  };
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const [view, setView] = useState<StandingsView>("race");
   const [openPlayer, setOpenPlayer] = useState("");
   const [playerOpen, setPlayerOpen] = useState(false);
   const showPlayer = (name: string) => {
@@ -65,48 +35,7 @@ const Standings = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden animate-fade-in">
-      <div className="flex-shrink-0 z-20">
-        <div>
-          <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-between gap-3 min-h-[100px]">
-            <div className="text-left min-w-0">
-              <p className="text-xs text-muted-foreground mb-1">
-                Viimati mängisime
-              </p>
-              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <button className="font-heading text-base text-foreground hover:opacity-70 transition-opacity">
-                    {lastPlayedDate ? formatEstonianDate(lastPlayedDate) : "..."}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    defaultMonth={lastPlayedDate}
-                    modifiers={{ played: playDates }}
-                    modifiersClassNames={{ played: "!bg-emerald-600 !text-white font-semibold" }}
-                    locale={et}
-                    onDayClick={handleDayClick}
-                    disabled={{ after: new Date() }}
-                    weekStartsOn={1}
-                    initialFocus
-                    className="pointer-events-auto"
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-           <div className="flex items-center gap-2">
-             <button
-               onClick={() => setColorPickerOpen(true)}
-               className="p-2 rounded-full hover:bg-secondary transition-colors"
-             >
-               <Settings className="w-5 h-5 text-muted-foreground" />
-             </button>
-             <SeasonFilter />
-           </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-card rounded-3xl flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain relative z-10 pb-24 mx-2 mb-2 shadow-lg">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-24 pt-4">
         {/* the views share out the height there is, so nothing needs to scroll */}
         <div className="flex w-full max-w-lg min-h-0 flex-1 flex-col mx-auto">
           {loading ? (
@@ -116,7 +45,12 @@ const Standings = () => {
           ) : (
             <div className="flex min-h-0 flex-1 flex-col animate-fade-in">
               <>
-                <ViewSwitch view={view} onChange={setView} />
+                {view === "overall" && (
+                  <header className="shrink-0 px-5 pb-4">
+                    <h1 className="text-2xl font-bold leading-[1.5]">Üldseis</h1>
+                    <p className="text-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
+                  </header>
+                )}
                 {view === "race" ? (
                   <NightRace
                     key={selectedSeason ?? "all"}
@@ -139,12 +73,6 @@ const Standings = () => {
           )}
         </div>
       </div>
-      
-      <div className="fixed bottom-20 right-0 w-[700px] max-w-[75vw] opacity-[0.08] pointer-events-none z-0 grayscale">
-        <img src={characterC} alt="" className="w-full h-auto" />
-      </div>
-      
-      
       
       <PlayerSheet
         player={openPlayer}
@@ -169,43 +97,6 @@ const Standings = () => {
         }}
       />
 
-      {/* Color Picker Drawer */}
-      <Drawer open={colorPickerOpen} onOpenChange={setColorPickerOpen}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Mängijate värvid</DrawerTitle>
-          </DrawerHeader>
-          <div className="p-4 pb-8 max-h-[70vh] overflow-y-auto">
-            <ColorPicker />
-          </div>
-        </DrawerContent>
-      </Drawer>
-
-      <Drawer open={dayToRemove !== null} onOpenChange={(open) => !open && setDayToRemove(null)}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Eemalda mängupäev</DrawerTitle>
-          </DrawerHeader>
-          <p className="p-4 text-sm text-muted-foreground text-center">
-            Kas eemaldada {dayToRemove && formatEstonianDate(dayToRemove)}? Tulemused jäävad alles.
-          </p>
-          <DrawerFooter className="flex flex-row gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setDayToRemove(null)}>
-              Tühista
-            </Button>
-            <Button
-              variant="destructive"
-              className="flex-1"
-              onClick={() => {
-                if (dayToRemove) removePlayDate(toDayKey(dayToRemove));
-                setDayToRemove(null);
-              }}
-            >
-              Eemalda
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
     </div>
   );
 };

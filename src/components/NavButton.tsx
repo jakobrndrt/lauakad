@@ -172,7 +172,7 @@ const NavButton = () => {
             onClick={(event) => event.detail === 0 && (open ? close() : flip())}
             onContextMenu={(event) => event.preventDefault()}
             whileTap={{ scale: 0.92 }}
-            className={cn("pointer-events-auto relative flex h-16 w-16 flex-col items-center justify-center gap-0.5 rounded-full text-foreground", glass)}
+            className="pointer-events-auto relative flex h-16 w-16 flex-col items-center justify-center gap-0.5 rounded-full bg-foreground text-background shadow-[0_10px_28px_-12px_rgba(60,35,15,0.6)]"
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span

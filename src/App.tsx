@@ -10,6 +10,7 @@ import Pages from "./components/Pages";
 import GameTimer from "./pages/GameTimer";
 import NotFound from "./pages/NotFound";
 import TabBar from "./components/TabBar";
+import { ViewSettingsProvider } from "./contexts/ViewSettingsContext";
 import AnimatedBackground from "./components/AnimatedBackground";
 import { supabase } from "./integrations/supabase/client";
 import { loadPlayers, restorePlayers } from "./lib/loadPlayers";
@@ -18,7 +19,7 @@ import { clearCache } from "./lib/cache";
 const queryClient = new QueryClient();
 
 // the background is told which page is up, so it can rest while pages change
-const Backdrop = () => <AnimatedBackground scene={useLocation().pathname} />;
+const Backdrop = () => <AnimatedBackground scene={useLocation().pathname} calm />;
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -76,6 +77,7 @@ const App = () => {
           <Backdrop />
           <GamesProvider>
             <TimerProvider>
+              <ViewSettingsProvider>
               <Routes>
                 {/* one shared element for both, so the pages can slide past each other */}
                 <Route element={<Pages />}>
@@ -86,6 +88,7 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <TabBar />
+              </ViewSettingsProvider>
             </TimerProvider>
           </GamesProvider>
         </BrowserRouter>
