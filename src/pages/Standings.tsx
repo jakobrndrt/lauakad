@@ -5,6 +5,8 @@ import SujefaSheet from "@/components/SujefaSheet";
 import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { firePlayerConfetti } from "@/lib/confetti";
+import { ConnectionError, EmptySeason, LoadingShapes } from "@/components/StateScreens";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 const Standings = () => {
@@ -15,6 +17,8 @@ const Standings = () => {
     sujefaResults,
     games,
     loading,
+    loadFailed,
+    refreshGames,
     updateSujefaWins,
     selectedSeason
   } = useGames();
@@ -29,6 +33,9 @@ const Standings = () => {
     setPlayerOpen(true);
   };
 
+  const navigate = useNavigate();
+  const empty = totalStandings.every((s) => s.score === 0);
+
   const handleEditClick = (playerName: string) => {
     setEditingPlayer(playerName);
     setDrawerOpen(true);
@@ -40,9 +47,11 @@ const Standings = () => {
         {/* the views share out the height there is, so nothing needs to scroll */}
         <div className="flex w-full max-w-lg min-h-0 flex-1 flex-col mx-auto">
           {loading ? (
-            <div className="p-6 text-center text-muted-foreground animate-pulse">
-              Laadimine...
-            </div>
+            <LoadingShapes shape="bars" />
+          ) : loadFailed && games.length === 0 ? (
+            <ConnectionError onRetry={refreshGames} />
+          ) : empty ? (
+            <EmptySeason season={selectedSeason} games={games} onPick={() => navigate("/games")} />
           ) : (
             <div className="flex min-h-0 flex-1 flex-col animate-fade-in">
               <>

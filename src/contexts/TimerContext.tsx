@@ -1,254 +1,126 @@
-import { createContext, useContext, useState, useRef, useCallback, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { players } from "@/data/gamesData";
 import { supabase } from "@/integrations/supabase/client";
 import { useGames } from "@/contexts/GamesContext";
 import { firePlayerConfetti } from "@/lib/confetti";
+import { elapsedSeconds, readSession, writeSession, type TimerSession } from "@/lib/timerSession";
 
-type Phase = "select-game" | "select-sujefa" | "select-player" | "countdown" | "running" | "paused" | "finished" | "idle";
-
-interface PlayerTime {
-  name: string;
-  accumulated: number;
-  turns: number;
-}
+const COUNTDOWN_MS = 3000;
 
 interface TimerContextType {
-  phase: Phase;
-  selectedGameId: string | null;
-  activePlayer: string | null;
-  playerTimes: PlayerTime[];
-  totalElapsed: number;
-  currentTurnElapsed: number;
-  countdownValue: number;
-  scores: Record<string, number>;
-  timerId: string | null;
-
-  startNewSession: (gameId?: string) => void;
-  handleSelectGame: (gameId: string) => void;
-  handleSujefaWin: (playerName: string) => void;
-  handleSelectStartingPlayer: (playerName: string) => Promise<void>;
-  switchPlayer: (newPlayer: string) => void;
-  handlePause: () => void;
-  handleResume: () => void;
-  handleFinish: () => Promise<void>;
-  handleScoreSelect: (playerName: string, score: number) => void;
-  handleSaveScores: () => void;
-  resetTimer: () => void;
-  isTimerRunning: boolean;
-  isTimerActive: boolean;
+  session: TimerSession | null;
+  /** seconds played, pauses left out */
+  elapsed: number;
+  /** 3, 2, 1 before the clock starts, then 0 */
+  countdown: number;
+  /** picks the game; the clock starts with `begin` */
+  start: (gameId: string) => void;
+  /** starts the countdown; `starter` won sujefa, `null` when it was skipped */
+  begin: (starter: string | null) => void;
+  pause: () => void;
+  resume: () => void;
+  finish: () => void;
+  /** back from the results to the (paused) game */
+  unfinish: () => void;
+  setScores: (scores: Record<string, number>) => void;
+  reset: () => void;
 }
 
 const TimerContext = createContext<TimerContextType | undefined>(undefined);
 
 export const TimerProvider = ({ children }: { children: ReactNode }) => {
-  const { addScoresToGame, addSujefaWin: ctxAddSujefaWin } = useGames();
+  const { addSujefaWin } = useGames();
+  const [session, setSession] = useState<TimerSession | null>(readSession);
+  const [now, setNow] = useState(Date.now);
 
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
-  const [countdownValue, setCountdownValue] = useState(3);
-  const [activePlayer, setActivePlayer] = useState<string | null>(null);
-  const [playerTimes, setPlayerTimes] = useState<PlayerTime[]>(
-    players.map((name) => ({ name, accumulated: 0, turns: 0 }))
-  );
-  const [totalElapsed, setTotalElapsed] = useState(0);
-  const [turnStart, setTurnStart] = useState<number>(0);
-  const [currentTurnElapsed, setCurrentTurnElapsed] = useState(0);
-  const [scores, setScores] = useState<Record<string, number>>({});
-  const [timerId, setTimerId] = useState<string | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const gameStartRef = useRef<number>(0);
-  const pausedTotalRef = useRef<number>(0);
-  const pausedTurnRef = useRef<number>(0);
+  useEffect(() => writeSession(session), [session]);
 
-  const isTimerRunning = phase === "running" || phase === "paused" || phase === "countdown";
-  const isTimerActive = isTimerRunning || phase === "select-sujefa" || phase === "select-player";
-
+  // the clock is only redrawn here; the time itself comes from the timestamps
+  const ticking = session?.phase === "running";
   useEffect(() => {
+    if (!ticking) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const interval = window.setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
     };
+  }, [ticking]);
+
+  const start = useCallback((gameId: string) => {
+    setSession({ gameId, phase: "sujefa", startedAt: 0, pausedAt: null, pausedMs: 0, starter: null, timerId: null, scores: {} });
   }, []);
 
-  const resetTimer = useCallback(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    setPhase("idle");
-    setSelectedGameId(null);
-    setActivePlayer(null);
-    setPlayerTimes(players.map((name) => ({ name, accumulated: 0, turns: 0 })));
-    setTotalElapsed(0);
-    setTurnStart(0);
-    setCurrentTurnElapsed(0);
-    setScores({});
-    setTimerId(null);
-    gameStartRef.current = 0;
-    pausedTotalRef.current = 0;
-    pausedTurnRef.current = 0;
-  }, []);
-
-  const startNewSession = useCallback((gameId?: string) => {
-    resetTimer();
-    if (gameId) {
-      setSelectedGameId(gameId);
-      setPhase("select-sujefa");
-    } else {
-      setPhase("select-game");
-    }
-  }, [resetTimer]);
-
-  const handleSelectGame = useCallback((gameId: string) => {
-    setSelectedGameId(gameId);
-    setPhase("select-sujefa");
-  }, []);
-
-  const handleSelectStartingPlayer = useCallback(async (playerName: string) => {
-    setActivePlayer(playerName);
-    setPhase("countdown");
-    setCountdownValue(3);
-    const { data } = await supabase
-      .from("game_timers")
-      .insert({ game_id: selectedGameId })
-      .select()
-      .single();
-    if (data) setTimerId(data.id);
-  }, [selectedGameId]);
-
-  const handleSujefaWin = useCallback((playerName: string) => {
-    ctxAddSujefaWin(playerName);
-    firePlayerConfetti(playerName);
-    void handleSelectStartingPlayer(playerName);
-  }, [ctxAddSujefaWin, handleSelectStartingPlayer]);
-
-  // Countdown
-  useEffect(() => {
-    if (phase !== "countdown") return;
-    if (countdownValue <= 0) {
-      const now = Date.now();
-      gameStartRef.current = now;
-      setTurnStart(now);
-      setPlayerTimes((prev) =>
-        prev.map((pt) =>
-          pt.name === activePlayer ? { ...pt, turns: pt.turns + 1 } : pt
-        )
-      );
-      setPhase("running");
-      return;
-    }
-    const timeout = setTimeout(() => setCountdownValue((v) => v - 1), 1000);
-    return () => clearTimeout(timeout);
-  }, [phase, countdownValue, activePlayer]);
-
-  // Running interval
-  useEffect(() => {
-    if (phase === "running") {
-      intervalRef.current = setInterval(() => {
-        const now = Date.now();
-        setTotalElapsed(Math.floor((now - gameStartRef.current) / 1000) + pausedTotalRef.current);
-        setCurrentTurnElapsed(Math.floor((now - turnStart) / 1000) + pausedTurnRef.current);
-      }, 100);
-      return () => {
-        if (intervalRef.current) clearInterval(intervalRef.current);
-      };
-    }
-  }, [phase, turnStart]);
-
-  const switchPlayer = useCallback(
-    (newPlayer: string) => {
-      if (!activePlayer || newPlayer === activePlayer || phase !== "running") return;
-      const now = Date.now();
-      const turnSeconds = Math.floor((now - turnStart) / 1000) + pausedTurnRef.current;
-      setPlayerTimes((prev) =>
-        prev.map((pt) => {
-          if (pt.name === activePlayer) return { ...pt, accumulated: pt.accumulated + turnSeconds };
-          if (pt.name === newPlayer) return { ...pt, turns: pt.turns + 1 };
-          return pt;
-        })
-      );
-      setActivePlayer(newPlayer);
-      setTurnStart(now);
-      pausedTurnRef.current = 0;
-      setCurrentTurnElapsed(0);
+  const begin = useCallback(
+    (starter: string | null) => {
+      if (session?.phase !== "sujefa") return;
+      if (starter) {
+        addSujefaWin(starter);
+        firePlayerConfetti(starter);
+      }
+      const startedAt = Date.now() + COUNTDOWN_MS;
+      setNow(Date.now());
+      setSession({ ...session, phase: "running", starter, startedAt });
+      void supabase
+        .from("game_timers")
+        .insert({ game_id: session.gameId })
+        .select()
+        .single()
+        .then(({ data }) => {
+          if (data) setSession((s) => (s?.startedAt === startedAt ? { ...s, timerId: data.id } : s));
+        });
     },
-    [activePlayer, turnStart, phase]
+    [session, addSujefaWin],
   );
 
-  const handlePause = useCallback(() => {
-    if (phase === "running") {
-      const now = Date.now();
-      pausedTotalRef.current = totalElapsed;
-      pausedTurnRef.current = Math.floor((now - turnStart) / 1000) + pausedTurnRef.current;
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      setPhase("paused");
-    }
-  }, [phase, turnStart, totalElapsed]);
-
-  const handleResume = useCallback(() => {
-    if (phase === "paused") {
-      const now = Date.now();
-      gameStartRef.current = now;
-      setTurnStart(now);
-      setPhase("running");
-    }
-  }, [phase]);
-
-  const handleFinish = useCallback(async () => {
-    const now = Date.now();
-    const finalTurnSeconds = phase === "running" && activePlayer
-      ? Math.floor((now - turnStart) / 1000) + pausedTurnRef.current : 0;
-    if (phase === "running" && activePlayer) {
-      setPlayerTimes((prev) =>
-        prev.map((pt) =>
-          pt.name === activePlayer ? { ...pt, accumulated: pt.accumulated + finalTurnSeconds } : pt
-        )
-      );
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    }
-    const finalPlayerTimes: Record<string, number> = {};
-    playerTimes.forEach((pt) => {
-      finalPlayerTimes[pt.name] =
-        pt.accumulated + (pt.name === activePlayer && phase === "running" ? finalTurnSeconds : 0);
-    });
-    if (timerId) {
-      await supabase
-        .from("game_timers")
-        .update({
-          ended_at: new Date().toISOString(),
-          duration_seconds: totalElapsed,
-          game_id: selectedGameId,
-          player_times: finalPlayerTimes,
-        })
-        .eq("id", timerId);
-    }
-    setPhase("finished");
-  }, [phase, activePlayer, turnStart, playerTimes, timerId, totalElapsed, selectedGameId]);
-
-  const handleScoreSelect = useCallback((playerName: string, score: number) => {
-    setScores((prev) => {
-      if (prev[playerName] === score) {
-        const next = { ...prev };
-        delete next[playerName];
-        return next;
-      }
-      return { ...prev, [playerName]: score };
-    });
+  const pause = useCallback(() => {
+    setSession((s) => (s?.phase === "running" ? { ...s, phase: "paused", pausedAt: Date.now() } : s));
   }, []);
 
-  const handleSaveScores = useCallback(() => {
-    if (selectedGameId && Object.keys(scores).length > 0) {
-      addScoresToGame(selectedGameId, scores);
-    }
-    resetTimer();
-  }, [selectedGameId, scores, addScoresToGame, resetTimer]);
+  const resume = useCallback(() => {
+    const at = Date.now();
+    setNow(at);
+    setSession((s) =>
+      s?.phase === "paused" ? { ...s, phase: "running", pausedAt: null, pausedMs: s.pausedMs + at - (s.pausedAt ?? at) } : s,
+    );
+  }, []);
+
+  const finish = useCallback(() => {
+    if (!session || (session.phase !== "running" && session.phase !== "paused")) return;
+    const next: TimerSession = { ...session, phase: "finished", pausedAt: session.pausedAt ?? Date.now() };
+    setSession(next);
+    if (!next.timerId) return;
+    const seconds = elapsedSeconds(next, Date.now());
+    // not waited for: the results can be entered while this is still on its way
+    void supabase
+      .from("game_timers")
+      .update({
+        ended_at: new Date(next.pausedAt!).toISOString(),
+        duration_seconds: seconds,
+        game_id: next.gameId,
+        player_times: Object.fromEntries(players.map((name) => [name, name === next.starter ? seconds : 0])),
+      })
+      .eq("id", next.timerId)
+      .then(({ error }) => error && console.error("Error saving game time:", error));
+  }, [session]);
+
+  const unfinish = useCallback(() => {
+    setSession((s) => (s?.phase === "finished" ? { ...s, phase: "paused" } : s));
+  }, []);
+
+  const setScores = useCallback((scores: Record<string, number>) => {
+    setSession((s) => (s ? { ...s, scores } : s));
+  }, []);
+
+  const reset = useCallback(() => setSession(null), []);
+
+  const elapsed = session ? elapsedSeconds(session, now) : 0;
+  const countdown = session?.phase === "running" ? Math.max(0, Math.ceil((session.startedAt - now) / 1000)) : 0;
 
   return (
-    <TimerContext.Provider
-      value={{
-        phase, selectedGameId, activePlayer, playerTimes, totalElapsed,
-        currentTurnElapsed, countdownValue, scores, timerId, isTimerRunning, isTimerActive,
-        startNewSession, handleSelectGame, handleSujefaWin,
-        handleSelectStartingPlayer, switchPlayer, handlePause, handleResume,
-        handleFinish, handleScoreSelect, handleSaveScores, resetTimer,
-      }}
-    >
+    <TimerContext.Provider value={{ session, elapsed, countdown, start, begin, pause, resume, finish, unfinish, setScores, reset }}>
       {children}
     </TimerContext.Provider>
   );

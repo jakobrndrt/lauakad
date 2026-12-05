@@ -1,310 +1,263 @@
-import { gameQuestionLinks } from "@/lib/askClaude";
-import { useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { Hand, BookOpen, Calculator } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { BookOpen, Calculator, ChevronDown, Flag, MoreHorizontal, Pause, Play, Trash2, X } from "lucide-react";
+import ConfirmSheet from "@/components/ConfirmSheet";
+import ResultPicker, { resultReady } from "@/components/ResultPicker";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { players } from "@/data/gamesData";
 import { useGames } from "@/contexts/GamesContext";
 import { useTimer } from "@/contexts/TimerContext";
-import { players } from "@/data/gamesData";
-import { cn } from "@/lib/utils";
+import { gameQuestionLinks } from "@/lib/askClaude";
+import { firePlayerConfetti } from "@/lib/confetti";
+import { formatDuration } from "@/lib/formatDuration";
+import { getGameIcon } from "@/lib/gameIcons";
+import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
-import { getGameIcon } from "@/lib/gameIcons";
-import { formatDuration } from "@/hooks/useGameTimer";
-import { Button } from "@/components/ui/button";
+import { getSleeve } from "@/lib/sleeves";
+import { cn } from "@/lib/utils";
 
-import { motion, AnimatePresence } from "motion/react";
+const fabClass =
+  "flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90";
 
-const noiseOverlayStyle = {
-  backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E")`,
-  backgroundSize: "200px 200px",
-};
+const clock = (at: number) => new Date(at).toLocaleTimeString("et-EE", { hour: "2-digit", minute: "2-digit" });
 
-const StyledPlayerButton = ({
-  name, onClick, delay = 0,
-}: { name: string; onClick: () => void; delay?: number }) => (
-  <motion.button
-    initial={{ opacity: 0, scale: 0.8, y: 14 }}
-    animate={{ opacity: 1, scale: 1, y: 0 }}
-    transition={{ delay, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-    whileTap={{ scale: 0.93 }}
-    className="relative rounded-xl overflow-hidden h-20 flex items-center justify-center btn-press"
-    style={getPlayerGradientStyle(name)}
-    onClick={onClick}
-  >
-    <div className="absolute inset-0 pointer-events-none opacity-[0.55] mix-blend-multiply" style={noiseOverlayStyle} />
-    <span className={`font-heading font-semibold text-base relative z-10 ${getPlayerTextColor(name)}`}>{getDisplayName(name)}</span>
-  </motion.button>
-);
-
+/** The running game, full screen in the colour of its box. */
 const GameTimerPage = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { games } = useGames();
-  const timer = useTimer();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { games, loading, addScoresToGame } = useGames();
+  const { session, elapsed, countdown, start, begin, pause, resume, finish, unfinish, setScores, reset } = useTimer();
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const preselectedGameId = searchParams.get("game");
+  const wanted = searchParams.get("game");
+  const game = games.find((g) => g.id === session?.gameId);
 
-  // Initialize session if arriving with a game param and timer is idle
   useEffect(() => {
-    if (preselectedGameId && timer.phase === "idle") {
-      timer.startNewSession(preselectedGameId);
-    }
-  }, [preselectedGameId]);
+    if (!wanted) return;
+    if (!session) start(wanted);
+    // dropped from the address, so closing the game does not start it again
+    setSearchParams({}, { replace: true });
+  }, [wanted, session, start, setSearchParams]);
 
-  // Keep screen awake while a game is actively running so the phone doesn't auto-lock
+  // the game was deleted meanwhile
   useEffect(() => {
-    if (timer.phase !== "running") return;
-    let lock: any = null;
-    const nav: any = navigator;
-    const acquire = () => {
-      if (nav.wakeLock?.request) {
-        nav.wakeLock.request("screen").then((l: any) => { lock = l; }).catch(() => {});
-      }
-    };
-    acquire();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") acquire();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      if (lock?.release) lock.release().catch(() => {});
-    };
-  }, [timer.phase]);
+    if (session && !loading && games.length && !game) reset();
+  }, [session, loading, games.length, game, reset]);
 
-  const selectedGame = games.find((g) => g.id === timer.selectedGameId);
+  if (!session && !wanted) return <Navigate to="/games" replace />;
+  if (!session || !game) return null;
 
-  const handleSaveAndNavigate = () => {
-    timer.handleSaveScores();
-    navigate("/games");
+  const sleeve = getSleeve(game.id, games);
+  const { ink, paper, fill } = sleeve;
+  const icon = getGameIcon(game.name, game.iconUrl);
+  const links = gameQuestionLinks(game.name);
+  const { phase, scores, starter } = session;
+  const paused = phase === "paused";
+  const glass = { background: `${ink}1f`, color: ink };
+  const soft = "bg-white/65 hover:bg-white/80";
+
+  const leave = () => {
+    reset();
+    navigate("/games", { replace: true });
   };
 
-  const isSmallGame = !!selectedGame?.isSmallGame;
-  const scoreOptions = isSmallGame ? [0, 1] : [1, 2, 3, 4];
-
-  const handleFinishedScoreClick = (name: string, score: number) => {
-    // Apply selection (toggle) then auto-fill the remaining scores
-    const isToggleOff = timer.scores[name] === score;
-    timer.handleScoreSelect(name, score);
-
-    // Compute next state synchronously to decide on autofill
-    const next: Record<string, number> = { ...timer.scores };
-    if (isToggleOff) delete next[name];
-    else next[name] = score;
-
-    if (isSmallGame) {
-      // Small games: selecting 1 auto-fills others with 0
-      if (!isToggleOff && score === 1) {
-        for (const p of players) {
-          if (p !== name && next[p] === undefined) {
-            timer.handleScoreSelect(p, 0);
-          }
-        }
-      }
-      return;
-    }
-
-    // Standard 4-player ranked games: auto-fill the last missing rank
-    if (players.length !== 4) return;
-    const allValues = [1, 2, 3, 4];
-    const used = players.map((n) => next[n]).filter((v) => v !== undefined);
-    const uniqueUsed = new Set(used);
-    if (used.length !== 3 || uniqueUsed.size !== 3) return;
-    const missing = allValues.find((v) => !uniqueUsed.has(v));
-    const emptyPlayer = players.find((n) => next[n] === undefined);
-    if (missing !== undefined && emptyPlayer) {
-      timer.handleScoreSelect(emptyPlayer, missing);
-    }
-  };
-
-  const getFinishedScoreOptionClassName = (selectedScore: number | undefined, optionScore: number) => {
-    if (selectedScore === undefined) return "w-12 btn-bounce";
-    if (selectedScore === optionScore) return "w-12 btn-bounce";
-    return "w-12 btn-bounce text-muted-foreground hover:text-muted-foreground";
-  };
-
-  const FinishedPlayerRow = ({ name }: { name: string }) => {
-    const selectedScore = timer.scores[name];
-
-    return (
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 w-full">
-        <span className={cn("font-heading text-base font-semibold truncate", getPlayerTextColor(name))}>{getDisplayName(name)}</span>
-        <div className="flex gap-2 flex-shrink-0">
-          {scoreOptions.map((score) => (
-            <Button
-              key={score}
-              type="button"
-              variant={selectedScore === score ? "default" : "outline"}
-              className={getFinishedScoreOptionClassName(selectedScore, score)}
-              onClick={() => handleFinishedScoreClick(name, score)}
-            >
-              {score}
-            </Button>
-          ))}
-        </div>
-      </div>
-    );
+  const save = async () => {
+    setSaving(true);
+    const saved = await addScoresToGame(game.id, scores, { retryable: false });
+    setSaving(false);
+    // a failed save keeps the result here, ready to try again
+    if (!saved) return;
+    const best = Math.max(...Object.values(scores));
+    const winner = Object.keys(scores).find((n) => scores[n] === best);
+    reset();
+    if (winner) firePlayerConfetti(winner);
+    navigate(`/games?game=${encodeURIComponent(game.name)}`, { replace: true });
   };
 
   return (
-    <div className="min-h-screen flex flex-col relative animate-fade-in">
-      {/* Sticky header matching app style */}
-      <div className="sticky top-0 z-20 backdrop-blur-xl bg-background/60">
-        <div>
-          <div className="max-w-2xl mx-auto px-6 pt-6 pb-4 flex items-end justify-center gap-3 min-h-[100px]">
-            {selectedGame ? (
-              <div className="flex items-center gap-2 min-w-0 justify-center">
-                {(() => {
-                  const icon = getGameIcon(selectedGame.name, selectedGame.iconUrl);
-                  return icon ? (
-                    <img
-                      src={icon}
-                      alt=""
-                      className="w-9 h-9 flex-shrink-0 object-contain"
-                      loading="lazy"
-                    />
-                  ) : null;
-                })()}
-                <p className="font-heading text-lg font-semibold text-foreground truncate">{selectedGame.name}</p>
-              </div>
-            ) : (
-              <p className="font-heading text-lg text-foreground">Taimer</p>
-            )}
-          </div>
-        </div>
-      </div>
+    <div className="fixed inset-0 overflow-hidden animate-fade-in" style={{ background: paper, color: ink }}>
+      <div aria-hidden className={cn("absolute inset-0 transition-[filter,opacity] duration-500", paused && "opacity-40 grayscale")} style={{ background: fill }} />
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-40 mix-blend-overlay" style={grainStyle} />
 
-      {/* Content */}
-      <div className="flex-1 bg-card flex flex-col items-center justify-center p-6 pb-32 mx-2 mb-2 rounded-3xl relative z-10">
-        <AnimatePresence mode="wait">
-          {(timer.phase === "idle" || timer.phase === "select-game") && (
-            <motion.div
-              key="select-game"
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -30 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-sm space-y-3"
-            >
-              <h1 className="font-heading text-xl font-semibold text-center mb-6">Vali mäng</h1>
-              {games.map((game, i) => (
+      <div className="relative mx-auto flex h-full max-w-md flex-col px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-4">
+        <div className="flex shrink-0 justify-between">
+          {phase === "sujefa" && (
+            <button type="button" aria-label="Sulge" className={fabClass} onClick={leave}>
+              <X className="h-5 w-5" />
+            </button>
+          )}
+          {(phase === "running" || paused) && (
+            <>
+              <button type="button" aria-label="Peida taimer" className={fabClass} onClick={() => navigate("/games")}>
+                <ChevronDown className="h-5 w-5" />
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger aria-label="Taimeri seaded" className={fabClass}>
+                  <MoreHorizontal className="h-5 w-5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="z-[10001] w-56 rounded-2xl p-1.5">
+                  <DropdownMenuItem
+                    className="rounded-xl py-3 pl-9 text-[15px] text-destructive focus:bg-destructive/10 focus:text-destructive"
+                    onSelect={() => setConfirming(true)}
+                  >
+                    <Trash2 className="absolute left-3 h-4 w-4" />
+                    Katkesta mäng
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
+          {phase === "finished" && (
+            <button type="button" aria-label="Sulge" className={fabClass} onClick={() => setConfirming(true)}>
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {phase === "sujefa" && (
+          <div className="flex min-h-0 flex-1 flex-col justify-end">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
+              {icon && <img src={icon} alt="" className="min-h-0 w-32 flex-initial object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)]" />}
+              <h1 className="font-heading text-2xl font-bold leading-[1.6]">{game.name}</h1>
+            </div>
+            <h2 className="mb-4 mt-3 text-center text-xl font-bold">Kes võitis sujefa?</h2>
+            <div className="grid grid-cols-2 gap-3">
+              {players.map((name, i) => (
                 <motion.button
-                  key={game.id}
-                  initial={{ opacity: 0, y: 24 }}
+                  key={name}
+                  type="button"
+                  initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.035, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => timer.handleSelectGame(game.id)}
-                  className="w-full text-left px-5 py-4 rounded-2xl border border-border bg-background hover:bg-accent/50 transition-colors"
+                  transition={{ delay: i * 0.03 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => begin(name)}
+                  className={cn("flex h-[min(150px,20dvh)] items-center justify-center rounded-[30px] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)]", getPlayerTextColor(name))}
+                  style={getPlayerGradientStyle(name)}
                 >
-                  <span className="font-heading text-base font-semibold">{game.name}</span>
+                  <span className="max-w-full truncate px-3 font-heading text-xl font-bold leading-[1.6]">{getDisplayName(name)}</span>
                 </motion.button>
               ))}
-            </motion.div>
-          )}
+            </div>
+            <button type="button" onClick={() => begin(null)} className="mx-auto mt-3 h-11 px-6 text-[15px] font-semibold opacity-75">
+              Jäta vahele
+            </button>
+          </div>
+        )}
 
-          {timer.phase === "select-sujefa" && (
-            <motion.div
-              key="select-sujefa"
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -30 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-sm space-y-6"
-            >
-              <div className="text-center space-y-3">
-                <div className="flex justify-center">
-                  <Hand className="w-10 h-10 text-muted-foreground" strokeWidth={2.25} />
-                </div>
-                <h2 className="font-heading text-3xl font-bold">Kes võitis sujefa?</h2>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {players.map((name, i) => (
-                  <StyledPlayerButton key={name} name={name} onClick={() => timer.handleSujefaWin(name)} delay={i * 0.02} />
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-
-          {timer.phase === "countdown" && (
-            <motion.div
-              key="countdown"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="w-full max-w-sm"
-            >
-              <div className="text-center">
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={timer.countdownValue}
-                    initial={{ scale: 0.5, opacity: 0 }}
+        {(phase === "running" || paused) && (
+          <>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+              {icon && (
+                <img
+                  src={icon}
+                  alt=""
+                  className={cn("min-h-0 w-40 flex-initial object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)] transition-[filter,opacity] duration-500", paused && "opacity-60 grayscale")}
+                />
+              )}
+              <h1 className="mt-4 shrink-0 font-heading text-2xl font-bold leading-[1.6]">{game.name}</h1>
+              <div className="flex h-[132px] shrink-0 items-center justify-center">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.p
+                    key={countdown || "clock"}
+                    role="timer"
+                    initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 2.5, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                    className="font-score text-8xl text-foreground inline-block"
+                    exit={{ scale: 1.6, opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className={cn("font-score leading-none tabular-nums", elapsed >= 3600 ? "text-[88px]" : "text-[120px]", paused && "opacity-35")}
                   >
-                    {timer.countdownValue}
-                  </motion.span>
+                    {countdown || formatDuration(elapsed)}
+                  </motion.p>
                 </AnimatePresence>
               </div>
-            </motion.div>
-          )}
-
-          {(timer.phase === "running" || timer.phase === "paused") && (
-            <motion.div
-              key="running"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="w-full max-w-sm space-y-8"
-            >
-              <div className="text-center">
-                <span className="font-score text-8xl tabular-nums text-foreground">
-                  {formatDuration(timer.totalElapsed)}
-                </span>
-              </div>
-              {selectedGame && (
-                <div className="flex items-center justify-center gap-2">
-                  {[
-                    { title: "Reeglid", Icon: BookOpen, href: gameQuestionLinks(selectedGame.name).rules },
-                    { title: "Punktiarvestus", Icon: Calculator, href: gameQuestionLinks(selectedGame.name).scoring },
-                  ].map(({ title, Icon, href }) => (
-                    <Button key={title} asChild variant="outline" size="icon" className="h-11 w-11 flex-1">
-                      <a href={href} target="_blank" rel="noopener noreferrer" title={title} aria-label={title}>
-                        <Icon className="w-5 h-5" />
-                      </a>
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {timer.phase === "finished" && (
-            <motion.div
-              key="finished"
-              initial={{ opacity: 0, y: 36 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-sm space-y-6"
-            >
-              <div className="text-center">
-                <span className="font-score text-6xl tabular-nums text-foreground">
-                  {formatDuration(timer.totalElapsed)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-3">
-                {players.map((name) => (
-                  <FinishedPlayerRow key={name} name={name} />
+              <p className="shrink-0 text-[15px] font-bold">
+                {paused ? "Paus" : [starter && `Alustab ${getDisplayName(starter)}`, `algas kell ${clock(session.startedAt)}`].filter(Boolean).join(" · ")}
+              </p>
+              <div className="mt-6 flex shrink-0 justify-center gap-6">
+                {[
+                  { label: "Reeglid", Icon: BookOpen, href: links.rules },
+                  { label: "Punktid", Icon: Calculator, href: links.scoring },
+                ].map(({ label, Icon, href }) => (
+                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex w-20 flex-col items-center gap-1.5 text-[11px] font-semibold transition-transform active:scale-90">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full" style={glass}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    {label}
+                  </a>
                 ))}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+            <div className="mt-6 flex shrink-0 gap-2.5">
+              {paused ? (
+                <Button size="lg" className="h-[60px] flex-[1.3] gap-2 hover:opacity-90" style={{ background: ink, color: paper }} onClick={resume}>
+                  <Play className="h-5 w-5" /> Jätka
+                </Button>
+              ) : (
+                <Button size="lg" variant="ghost" className={cn("h-[60px] flex-1 gap-2", soft)} onClick={pause} disabled={countdown > 0}>
+                  <Pause className="h-5 w-5" /> Paus
+                </Button>
+              )}
+              <Button
+                size="lg"
+                variant={paused ? "ghost" : "default"}
+                className={cn("h-[60px] gap-2", paused ? cn("flex-1", soft) : "flex-[1.3] hover:opacity-90")}
+                style={paused ? undefined : { background: ink, color: paper }}
+                onClick={finish}
+                disabled={countdown > 0}
+              >
+                <Flag className="h-5 w-5" /> Lõpeta
+              </Button>
+            </div>
+          </>
+        )}
+
+        {phase === "finished" && (
+          <>
+            <div className="-mt-9 shrink-0 px-12 text-center">
+              <h1 className="text-lg font-bold">Kuidas läks?</h1>
+              <p className="text-sm tabular-nums opacity-75">
+                {game.name} · {formatDuration(elapsed)}
+              </p>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-5">
+              <ResultPicker
+                game={game}
+                scores={scores}
+                onChange={setScores}
+                ink={ink}
+                heading={(text) => <p className="mb-3 text-center text-[15px] font-semibold">{text}</p>}
+              />
+            </div>
+            <Button
+              size="lg"
+              className="h-[60px] w-full shrink-0 hover:opacity-90"
+              style={{ background: ink, color: paper }}
+              disabled={saving || !resultReady(game, scores)}
+              onClick={save}
+            >
+              {saving ? "Salvestan…" : "Salvesta"}
+            </Button>
+          </>
+        )}
       </div>
 
-      {/* Pause / Resume / Finish / Save controls live in the TabBar */}
+      <ConfirmSheet
+        open={confirming}
+        onOpenChange={setConfirming}
+        icon={icon}
+        sleeve={sleeve}
+        title={phase === "finished" ? "Jätta salvestamata?" : "Katkestada mäng?"}
+        confirmLabel={phase === "finished" ? "Jäta salvestamata" : "Katkesta mäng"}
+        onConfirm={leave}
+        cancelLabel="Tagasi mängu"
+        onCancel={unfinish}
+      >
+        Aega ja tulemust ei salvestata.
+      </ConfirmSheet>
     </div>
   );
 };

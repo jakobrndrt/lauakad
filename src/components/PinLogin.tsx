@@ -36,6 +36,7 @@ const POSITIONS: Omit<FloatingIcon, "src">[] = [
 const PinLogin = ({ onSuccess }: PinLoginProps) => {
   const [pin, setPin] = useState("");
   const [isShaking, setIsShaking] = useState(false);
+  const [problem, setProblem] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,6 +82,8 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
             setIsVerifying(false);
           }, 80);
         } else {
+          // no status means the request never got an answer
+          setProblem(error.status ? "Vale PIN. Proovi uuesti." : "Ei saanud ühendust. Proovi uuesti.");
           setIsShaking(true);
           setTimeout(() => {
             setIsShaking(false);
@@ -96,6 +99,7 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH);
     setPin(digits);
+    if (digits) setProblem("");
   };
 
   return (
@@ -187,7 +191,7 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
                 animate={{ scale: filled ? 1 : 0.96 }}
                 transition={{ type: "spring", stiffness: 500, damping: 25 }}
                 className={`ios-card w-12 h-16 flex items-center justify-center text-3xl font-heading text-foreground transition-all duration-200 ${
-                  active ? "ring-2 ring-foreground/40" : ""
+                  problem ? "ring-2 ring-destructive/50" : active ? "ring-2 ring-foreground/40" : ""
                 }`}
               >
                 {filled ? "•" : ""}
@@ -196,8 +200,12 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
           })}
         </motion.div>
 
+        <p role="alert" className="!mt-4 min-h-6 text-center text-[15px] font-bold text-destructive">
+          {problem}
+        </p>
+
         {/* Hint */}
-        <p className="text-center text-xs text-muted-foreground/70">
+        <p className="!mt-3 text-center text-xs text-muted-foreground/70">
           Küsi PIN-koodi mängijatelt
         </p>
       </motion.div>

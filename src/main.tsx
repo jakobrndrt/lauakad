@@ -1,13 +1,15 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { readSession } from "./lib/timerSession";
 
 // iOS only shows :active press states once something listens for touches
 document.addEventListener("touchstart", () => {}, { passive: true });
 
-// opening the app always starts from the results, wherever it was left
-if (window.location.pathname !== import.meta.env.BASE_URL) {
-  window.history.replaceState(null, "", import.meta.env.BASE_URL);
+// opening the app starts from the results, wherever it was left, unless a game is being timed
+const startAt = import.meta.env.BASE_URL + (readSession() ? "timer" : "");
+if (window.location.pathname !== startAt) {
+  window.history.replaceState(null, "", startAt);
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

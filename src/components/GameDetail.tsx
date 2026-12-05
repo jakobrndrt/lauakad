@@ -1,19 +1,22 @@
 import { useState } from "react";
 import { useSheetFlight } from "@/hooks/useSheetFlight";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Calculator, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Calculator, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
 import { headerFill, type Sleeve } from "@/lib/sleeves";
 import ScoreDrawer from "./ScoreDrawer";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "./ui/drawer";
+import ConfirmSheet from "./ConfirmSheet";
+import type { Scores } from "./ResultPicker";
+import { formatEstonianDate } from "@/lib/estonianDate";
+import { BULK_LOAD_END } from "@/lib/season";
+import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
 import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
 import { grainStyle } from "@/lib/grain";
 import { gameQuestionLinks } from "@/lib/askClaude";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { getPlayerTextColor, getPlayerGradientStyle } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
@@ -38,141 +41,69 @@ const getOriginalRoundNumber = (game: Game, displayIndex: number): number => {
   return game.players[0]?.originalRoundIndices?.[displayIndex] ?? displayIndex;
 };
 
+/** When a round was played; rounds loaded in bulk have no real date. */
+const roundDate = (game: Game, index: number) => {
+  const raw = game.players[0]?.scoreDates?.[index];
+  const date = raw ? new Date(raw) : null;
+  if (!date || date < BULK_LOAD_END) return "enne okt 2025";
+  const text = formatEstonianDate(date);
+  return date.getFullYear() === new Date().getFullYear() ? text.replace(/ \d{4}$/, "") : text;
+};
+
+const roundScores = (game: Game, index: number): Scores =>
+  Object.fromEntries(game.players.map((p) => [p.name, p.scores[index]]));
+
+const roundWinners = (game: Game, index: number) => {
+  const best = Math.max(...game.players.map((p) => p.scores[index]));
+  return game.players.filter((p) => p.scores[index] === best).map((p) => p.name);
+};
+
+const roundTitle = (game: Game, index: number) => {
+  const names = roundWinners(game, index).map(getDisplayName);
+  if (names.length === game.players.length) return "Viik";
+  if (names.length === 1) return `${names[0]} võitis`;
+  return `${names.slice(0, -1).join(", ")} ja ${names[names.length - 1]} võitsid`;
+};
+
 const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenChange, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
-  const { toast } = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [scores, setScores] = useState<Record<string, string>>({});
+  const [scores, setScores] = useState<Scores>({});
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
-  const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
-  const [editScores, setEditScores] = useState<Record<string, string>>({});
-  const [deleteRoundDialogOpen, setDeleteRoundDialogOpen] = useState(false);
-  const [roundToDelete, setRoundToDelete] = useState<number | null>(null);
+  // kept after closing, so the sheet does not blank out while it slides away
+  const [editing, setEditing] = useState<{ round: number; title: string; scores: Scores } | null>(null);
+  const [deleteRoundOpen, setDeleteRoundOpen] = useState(false);
 
   const sheet = useSheetFlight(detailOpen, `[data-game-box="${game.id}"]`, fromBox);
 
   const sortedPlayers = [...game.players].sort((a, b) => b.total - a.total);
-  const winner = sortedPlayers[0];
-  const roundCount = winner?.scores.length || 0;
-  const autoFillRanked = (
-    current: Record<string, string>,
-    playerNames: string[]
-  ): Record<string, string> => {
-    if (game.isSmallGame || playerNames.length !== 4) return current;
-    const allValues = [1, 2, 3, 4];
-    const usedValues = playerNames
-      .map((n) => current[n])
-      .filter((v) => v !== undefined && v !== "")
-      .map((v) => parseInt(v));
-    const filledCount = usedValues.length;
-    const uniqueUsed = new Set(usedValues);
-    if (filledCount !== 3 || uniqueUsed.size !== 3) return current;
-    const missing = allValues.find((v) => !uniqueUsed.has(v));
-    const emptyPlayer = playerNames.find(
-      (n) => current[n] === undefined || current[n] === ""
-    );
-    if (missing !== undefined && emptyPlayer) {
-      return { ...current, [emptyPlayer]: missing.toString() };
-    }
-    return current;
-  };
+  const roundCount = sortedPlayers[0]?.scores.length || 0;
+  const leads = roundCount > 0 && sortedPlayers[0].total > (sortedPlayers[1]?.total ?? 0);
 
-  const pickScore = (current: Record<string, string>, playerName: string, value: number) => {
-    const updated = { ...current, [playerName]: value.toString() };
-    // For small games: selecting 1 auto-fills others with 0
-    if (game.isSmallGame && value === 1) {
-      for (const p of game.players) {
-        if (p.name !== playerName) updated[p.name] = "0";
-      }
-    }
-    return autoFillRanked(updated, game.players.map((p) => p.name));
-  };
-  const handleScoreButtonClick = (playerName: string, value: number) =>
-    setScores((prev) => pickScore(prev, playerName, value));
-  const handleEditScoreClick = (playerName: string, value: number) =>
-    setEditScores((prev) => pickScore(prev, playerName, value));
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const numericScores: Record<string, number> = {};
-    for (const playerName of game.players.map((p) => p.name)) {
-      const score = parseInt(scores[playerName] || "0");
-      if (isNaN(score)) {
-        toast({
-          title: "Palun lisa numbrid",
-          variant: "destructive",
-        });
-        return;
-      }
-      numericScores[playerName] = score;
-    }
-    onAddScores?.(numericScores);
-    
-    // Find winner of this round and fire confetti
-    const maxScore = Math.max(...Object.values(numericScores));
-    const winner = Object.entries(numericScores).find(([_, s]) => s === maxScore);
-    if (winner && maxScore > 0) {
-      fireWinConfetti(winner[0]);
-    }
-    
-    // Success
+  const handleSubmit = () => {
+    onAddScores(scores);
+    const best = Math.max(...Object.values(scores));
+    const winner = Object.keys(scores).find((n) => scores[n] === best);
+    if (winner) fireWinConfetti(winner);
     setScores({});
     setOpen(false);
   };
-  const handleRoundClick = (displayIndex: number) => {
-    const originalRound = getOriginalRoundNumber(game, displayIndex);
-    setEditingRoundIndex(originalRound);
-    // Pre-fill edit scores with current values
-    const currentScores: Record<string, string> = {};
-    game.players.forEach(p => {
-      currentScores[p.name] = p.scores[displayIndex].toString();
+
+  const handleRoundClick = (index: number) => {
+    setEditing({
+      round: getOriginalRoundNumber(game, index),
+      title: `${roundDate(game, index)} · ${roundTitle(game, index)}`,
+      scores: roundScores(game, index),
     });
-    setEditScores(currentScores);
     setEditDrawerOpen(true);
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (editingRoundIndex === null) return;
-    const numericScores: Record<string, number> = {};
-    for (const player of game.players) {
-      const score = parseInt(editScores[player.name] || "0");
-      if (isNaN(score)) {
-        toast({ title: "Palun lisa numbrid", variant: "destructive" });
-        return;
-      }
-      numericScores[player.name] = score;
-    }
-    onUpdateRound?.(editingRoundIndex, numericScores);
+  const handleEditSubmit = () => {
+    if (!editing) return;
+    onUpdateRound(editing.round, editing.scores);
     setEditDrawerOpen(false);
-    setEditingRoundIndex(null);
-    setEditScores({});
   };
 
-  const handleDeleteRound = () => {
-    if (editingRoundIndex === null) return;
-    setEditDrawerOpen(false);
-    setRoundToDelete(editingRoundIndex);
-    setDeleteRoundDialogOpen(true);
-  };
-
-  const handleDeleteRoundConfirm = () => {
-    if (roundToDelete !== null) {
-      onDeleteRound?.(roundToDelete);
-      setRoundToDelete(null);
-    }
-    setDeleteRoundDialogOpen(false);
-  };
-
-  const isRoundWinner = (roundIndex: number, playerName: string): boolean => {
-    // Get all scores for this round
-    const roundScores = game.players.map(p => p.scores[roundIndex]);
-    const maxScore = Math.max(...roundScores);
-    
-    // Player is winner if they have the max score (even if tied with others)
-    const player = game.players.find(p => p.name === playerName);
-    return player ? player.scores[roundIndex] === maxScore : false;
-  };
   const stats = getGameStats(game);
   const icon = getGameIcon(game.name, game.iconUrl);
 
@@ -259,7 +190,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                 <p className="mt-1 text-sm opacity-80">
                   {roundCount === 0
                     ? "Pole veel tulemusi"
-                    : `Mängitud ${roundCount}× · viimati ${stats.lastLabel === "Ammu" ? "enne okt 2025" : stats.lastLabel}`}
+                    : `${roundCount} ${roundCount === 1 ? "kord" : "korda"} · viimati ${stats.lastLabel === "Ammu" ? "enne okt 2025" : stats.lastLabel}`}
                 </p>
 
                 <Button
@@ -300,85 +231,44 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
               style={{ background: `linear-gradient(to bottom, ${sleeve.paper}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
             >
               {roundCount > 0 && (
-                <section className="rounded-[28px] bg-card/90 p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">
-                {roundCount > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                    className="overflow-hidden rounded-[22px]"
-                  >
-                    <div
-                      className="grid"
-                      style={{ gridTemplateColumns: `repeat(${sortedPlayers.length}, minmax(0, 1fr))` }}
-                    >
-                      {sortedPlayers.map((player, playerIndex) => {
-                        const isHero = playerIndex === 0;
-                        const isLastCol = playerIndex === sortedPlayers.length - 1;
-                        return (
-                          <div
-                            key={player.name}
-                            className={cn(
-                              "flex flex-col",
-                                                            isHero && "overflow-hidden rounded-[22px]"
-                            )}
-                            style={isHero ? getPlayerGradientStyle(player.name) : undefined}
-                          >
-                            {/* Header: total + name */}
-                            <div className="flex flex-col items-center gap-1 py-3 px-1">
-                              <span className={cn("font-score tabular-nums text-4xl leading-none", getPlayerTextColor(player.name))}>
-                                {player.total}
-                              </span>
-                              <span className={cn("text-xs sm:text-sm font-semibold truncate max-w-full", getPlayerTextColor(player.name))}>
-                                {getDisplayName(player.name)}
-                              </span>
-                            </div>
+                <>
+                  <section className="grid grid-cols-4 rounded-[28px] bg-card/90 p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">
+                    {sortedPlayers.map((player, i) => (
+                      <div
+                        key={player.name}
+                        className={cn("flex flex-col items-center gap-1 px-1 py-3", i === 0 && leads && "overflow-hidden rounded-[22px]")}
+                        style={i === 0 && leads ? getPlayerGradientStyle(player.name) : undefined}
+                      >
+                        <span className={cn("font-score text-4xl leading-none tabular-nums", getPlayerTextColor(player.name))}>{player.total}</span>
+                        <span className={cn("max-w-full truncate text-xs font-semibold", getPlayerTextColor(player.name))}>{getDisplayName(player.name)}</span>
+                      </div>
+                    ))}
+                  </section>
 
-                            {/* Round cells */}
-                            {Array.from({ length: roundCount }).map((_, roundIndex) => {
-                              const score = player.scores[roundIndex];
-                              const roundWinner = isRoundWinner(roundIndex, player.name);
-                              const isLastRow = roundIndex === roundCount - 1;
-                              return (
-                                <div
-                                  key={roundIndex}
-                                  className={cn(
-                                    "flex items-center justify-center px-1 h-14",
-                                    !isLastRow && "border-b border-dashed border-border/60"
-                                  )}
-                                >
-                                  {roundWinner ? (
-                                    <button
-                                      onClick={() => handleRoundClick(roundIndex)}
-                                      className="relative inline-flex items-center justify-center w-9 h-9 hover:opacity-70 transition-opacity"
-                                      aria-label={`Vooru võitja: ${score}`}
-                                    >
-                                      <span
-                                        className="absolute inset-0 m-auto w-7 h-7 rotate-45 rounded-[8px] border border-border bg-white"
-                                        aria-hidden="true"
-                                      />
-                                      <span className="relative font-semibold tabular-nums text-sm text-foreground">
-                                        {score}
-                                      </span>
-                                    </button>
-                                  ) : (
-                                    <button
-                                      onClick={() => handleRoundClick(roundIndex)}
-                                      className="inline-flex items-center justify-center h-9 min-w-9 px-2 rounded-full transition-colors font-medium tabular-nums text-sm border border-border bg-white text-foreground hover:bg-muted"
-                                    >
-                                      {score}
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-                </section>
+                  <ul className="mt-4 space-y-2">
+                    {Array.from({ length: roundCount }, (_, i) => roundCount - 1 - i).map((index) => {
+                      const winners = roundWinners(game, index);
+                      const solo = winners.length === 1 ? winners[0] : null;
+                      return (
+                        <li key={getOriginalRoundNumber(game, index)}>
+                          <button
+                            type="button"
+                            onClick={() => handleRoundClick(index)}
+                            aria-label={`Muuda: ${roundDate(game, index)}, ${roundTitle(game, index)}`}
+                            className={cn("flex min-h-[60px] w-full items-center gap-3 rounded-[22px] px-5 py-2 text-left transition-transform active:scale-[0.97]", !solo && "bg-card/90")}
+                            style={solo ? getPlayerGradientStyle(solo) : undefined}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs text-foreground/55">{roundDate(game, index)}</span>
+                              <span className={cn("block truncate text-[17px] font-bold", solo && getPlayerTextColor(solo))}>{roundTitle(game, index)}</span>
+                            </span>
+                            <Pencil aria-hidden className="h-[18px] w-[18px] shrink-0 text-foreground/40" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
               )}
 
             </div>
@@ -386,54 +276,49 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
         </DrawerContent>
       </Drawer>
 
-      <ScoreDrawer
-        open={editDrawerOpen}
-        onOpenChange={setEditDrawerOpen}
-        title="Muuda tulemusi"
-        submitLabel="Salvesta"
-        game={game}
-        sleeve={sleeve}
-        scores={editScores}
-        onPick={handleEditScoreClick}
-        onSubmit={handleEditSubmit}
-        onDelete={handleDeleteRound}
-      />
+      {editing && (
+        <ScoreDrawer
+          key={editing.round}
+          open={editDrawerOpen}
+          onOpenChange={setEditDrawerOpen}
+          submitLabel="Salvesta"
+          game={game}
+          sleeve={sleeve}
+          scores={editing.scores}
+          onChange={(next) => setEditing({ ...editing, scores: next })}
+          onSubmit={handleEditSubmit}
+          onDelete={() => {
+            setEditDrawerOpen(false);
+            setDeleteRoundOpen(true);
+          }}
+        />
+      )}
 
       <ScoreDrawer
         open={open}
         onOpenChange={setOpen}
-        title="Lisa tulemused"
-        submitLabel="Lisa tulemused"
+        submitLabel="Lisa tulemus"
         game={game}
         sleeve={sleeve}
         scores={scores}
-        onPick={handleScoreButtonClick}
+        onChange={setScores}
         onSubmit={handleSubmit}
       />
 
-      {/* Delete Round Confirmation */}
-      <Drawer open={deleteRoundDialogOpen} onOpenChange={setDeleteRoundDialogOpen}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Kustuta voor</DrawerTitle>
-          </DrawerHeader>
-          <div className="p-4 pb-4">
-            <p className="text-sm text-muted-foreground mb-4">Vooru kustutamisel arvutatakse tulemused ümber.</p>
-          </div>
-          <DrawerFooter className="flex flex-row gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setDeleteRoundDialogOpen(false)}>
-              Ära kustuta
-            </Button>
-            <Button 
-              variant="destructive" 
-              className="flex-1"
-              onClick={handleDeleteRoundConfirm}
-            >
-              Kustuta
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+      <ConfirmSheet
+        open={deleteRoundOpen}
+        onOpenChange={setDeleteRoundOpen}
+        icon={icon}
+        sleeve={sleeve}
+        title="Kustutada tulemus?"
+        confirmLabel="Kustuta tulemus"
+        onConfirm={() => editing && onDeleteRound(editing.round)}
+        cancelLabel="Jäta alles"
+      >
+        {editing?.title}
+        <br />
+        Seis arvutatakse ümber.
+      </ConfirmSheet>
     </>
   );
 };

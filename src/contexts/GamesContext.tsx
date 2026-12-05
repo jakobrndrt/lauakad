@@ -6,13 +6,17 @@ import { parseISO } from 'date-fns';
 import { currentSessionDay } from '@/lib/sessionDate';
 import { readCache, writeCache } from '@/lib/cache';
 import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { ColorKey, setGlobalPlayerColorMap } from '@/lib/playerColors';
 import { setGlobalPlayerDisplayNameMap } from '@/lib/playerNames';
 
 interface GamesContextType {
   games: Game[];
   addGame: (name: string, countedInTotal?: boolean, isSmallGame?: boolean, extra?: { rulesSummary?: string; youtubeUrl?: string }) => Promise<{ id: string; name: string } | null>;
-  addScoresToGame: (gameId: string, scores: Record<string, number>) => void;
+  /** resolves to whether it was saved; `retryable: false` when the caller keeps the scores and offers the retry itself */
+  addScoresToGame: (gameId: string, scores: Record<string, number>, options?: { retryable?: boolean }) => Promise<boolean>;
+  /** nothing could be loaded and there is nothing saved from before */
+  loadFailed: boolean;
   deleteGame: (gameId: string) => void;
   deleteScoreFromGame: (gameId: string, roundIndex: number) => void;
   updateScoreForRound: (gameId: string, roundIndex: number, scores: Record<string, number>) => void;
@@ -64,6 +68,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   const [playDates, setPlayDates] = useState<Date[]>(() => toPlayDates(cached.days));
   const [selectedSeason, setSelectedSeason] = useState<number | null>(new Date().getFullYear());
   const [loading, setLoading] = useState(!cached.games);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [playerColorMap, setPlayerColorMap] = useState<Record<string, ColorKey>>(cached.maps.colors);
   const [playerDisplayNameMap, setPlayerDisplayNameMap] = useState<Record<string, string>>(cached.maps.names);
   const [pendingIconGameIds, setPendingIconGameIds] = useState<Set<string>>(new Set());
@@ -82,7 +87,20 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       return next;
     });
   }, []);
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  /** Stays on screen until swiped away or retried, so a lost change is not missed. */
+  const saveFailed = useCallback((retry?: () => void) => {
+    toast({
+      title: "Muudatus ei salvestunud",
+      // without a retry button the screen behind still has the scores, so the note may leave by itself
+      duration: retry ? 24 * 60 * 60 * 1000 : 6000,
+      action: retry && (
+        <ToastAction altText="Proovi uuesti" onClick={retry}>
+          Uuesti
+        </ToastAction>
+      ),
+    });
+  }, [toast]);
 
   // Game nights, newest first
   const loadPlayDates = async () => {
@@ -189,8 +207,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       });
 
       setGames(transformedGames);
+      setLoadFailed(false);
       writeCache('games', transformedGames);
     } catch (error) {
+      setLoadFailed(true);
       console.error('Error loading games:', error);
     }
   };
@@ -300,18 +320,19 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       return data ? { id: data.id, name: data.name } : null;
     } catch (error) {
       console.error('Error adding game:', error);
-      toast({
-        title: "Viga mängu lisamisel",
-        variant: "destructive"
-      });
+      saveFailed();
       return null;
     }
   };
 
-  const addScoresToGame = async (gameId: string, scores: Record<string, number>) => {
+  const addScoresToGame = async (gameId: string, scores: Record<string, number>, { retryable = true } = {}): Promise<boolean> => {
+    const before = games.find((g) => g.id === gameId);
+    // an earlier "not saved" note is about to be out of date
+    dismiss();
+    const restore = () => before && setGames((prev) => prev.map((g) => (g.id === gameId ? before : g)));
     try {
       const game = games.find(g => g.id === gameId);
-      if (!game) return;
+      if (!game) return false;
 
       // Use max existing round_number + 1 to avoid conflicts after deletions
       const existingRounds = game.players[0]?.originalRoundIndices || [];
@@ -352,18 +373,20 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .insert(scoreInserts);
 
       if (error) throw error;
-      await Promise.all([addPlayDate(currentSessionDay()), loadGames()]);
+      // the result is in; the rest may follow
+      void Promise.all([addPlayDate(currentSessionDay()), loadGames()]);
+      return true;
     } catch (error) {
+      restore();
       await loadGames();
       console.error('Error adding scores:', error);
-      toast({
-        title: "Viga tulemuste lisamisel",
-        variant: "destructive"
-      });
+      saveFailed(retryable ? () => void addScoresToGame(gameId, scores) : undefined);
+      return false;
     }
   };
 
   const deleteGame = async (gameId: string) => {
+    const before = games;
     setGames((prev) => prev.filter((g) => g.id !== gameId));
     try {
       const { error } = await supabase
@@ -374,12 +397,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       await loadGames();
     } catch (error) {
+      setGames(before);
       await loadGames();
       console.error('Error deleting game:', error);
-      toast({
-        title: "Viga mängu kustutamisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void deleteGame(gameId));
     }
   };
 
@@ -405,6 +426,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteScoreFromGame = async (gameId: string, roundIndex: number) => {
+    const before = games;
     patchRound(gameId, roundIndex, null);
     try {
       const { error } = await supabase
@@ -416,16 +438,15 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       await loadGames();
     } catch (error) {
+      setGames(before);
       await loadGames();
       console.error('Error deleting score:', error);
-      toast({
-        title: "Viga tulemuse kustutamisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void deleteScoreFromGame(gameId, roundIndex));
     }
   };
 
   const updateScoreForRound = async (gameId: string, roundIndex: number, scores: Record<string, number>) => {
+    const before = games;
     patchRound(gameId, roundIndex, scores);
     try {
       const { data: dbPlayers } = await supabase
@@ -447,16 +468,15 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       await loadGames();
     } catch (error) {
+      setGames(before);
       await loadGames();
       console.error('Error updating scores:', error);
-      toast({
-        title: "Viga tulemuste uuendamisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void updateScoreForRound(gameId, roundIndex, scores));
     }
   };
 
   const toggleCountedInTotal = async (gameId: string) => {
+    const before = games;
     try {
       const game = games.find(g => g.id === gameId);
       if (!game) return;
@@ -471,12 +491,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       await loadGames();
     } catch (error) {
+      setGames(before);
       await loadGames();
       console.error('Error toggling counted in total:', error);
-      toast({
-        title: "Viga seadete muutmisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void toggleCountedInTotal(gameId));
     }
   };
 
@@ -541,10 +559,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       await loadSujefaResults();
       console.error('Error adding sujefa win:', error);
-      toast({
-        title: "Viga tulemuse lisamisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void addSujefaWin(playerName));
     }
   };
 
@@ -628,10 +643,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       await loadSujefaResults();
       console.error('Error updating sujefa wins:', error);
-      toast({
-        title: "Viga tulemuste uuendamisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void updateSujefaWins(playerName, newWins));
     }
   };
 
@@ -651,12 +663,9 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       await loadGames();
       console.error('Error updating player color:', error);
-      toast({
-        title: "Viga värvi muutmisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void updatePlayerColor(playerName, colorKey));
     }
-  }, [toast]);
+  }, [saveFailed]);
 
   const updatePlayerDisplayName = useCallback(async (playerName: string, displayName: string) => {
     const trimmed = displayName.trim().slice(0, 40);
@@ -681,15 +690,12 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       });
     } catch (error) {
       console.error('Error updating player display name:', error);
-      toast({
-        title: "Viga nime muutmisel",
-        variant: "destructive"
-      });
+      saveFailed(() => void updatePlayerDisplayName(playerName, displayName));
     }
-  }, [toast]);
+  }, [saveFailed]);
 
   return (
-    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
+    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
 
       {children}
     </GamesContext.Provider>

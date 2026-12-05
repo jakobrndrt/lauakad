@@ -2,13 +2,13 @@ import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { GamesProvider } from "./contexts/GamesContext";
 import { TimerProvider } from "./contexts/TimerContext";
 import PinLogin from "./components/PinLogin";
 import Pages from "./components/Pages";
 import GameTimer from "./pages/GameTimer";
-import NotFound from "./pages/NotFound";
+import { ConnectionError, LoadingShapes } from "./components/StateScreens";
 import TabBar from "./components/TabBar";
 import { ViewSettingsProvider } from "./contexts/ViewSettingsContext";
 import AnimatedBackground from "./components/AnimatedBackground";
@@ -26,6 +26,7 @@ const App = () => {
   const [authChecked, setAuthChecked] = useState(false);
   const [playersReady, setPlayersReady] = useState(restorePlayers);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Set up auth listener FIRST
@@ -50,10 +51,10 @@ const App = () => {
         console.error("Error loading players:", error);
         setLoadFailed(true);
       });
-  }, [isAuthenticated]);
+  }, [isAuthenticated, attempt]);
 
   if (!authChecked) {
-    return null;
+    return <LoadingShapes shape="bars" />;
   }
 
   if (!isAuthenticated) {
@@ -62,11 +63,11 @@ const App = () => {
 
   // with players from the last visit, a failed refresh is not worth an error screen
   if (loadFailed && !playersReady) {
-    return <p className="p-6 text-center">Viga andmete laadimisel</p>;
+    return <ConnectionError onRetry={() => setAttempt((n) => n + 1)} />;
   }
 
   if (!playersReady) {
-    return null;
+    return <LoadingShapes shape="bars" />;
   }
 
   return (
@@ -85,7 +86,7 @@ const App = () => {
                   <Route path="/games" element={null} />
                 </Route>
                 <Route path="/timer" element={<GameTimer />} />
-                <Route path="*" element={<NotFound />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <TabBar />
               </ViewSettingsProvider>

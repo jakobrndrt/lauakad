@@ -6,14 +6,13 @@ import { useGameCovers } from "@/hooks/useGameCovers";
 import { getSleeve } from "@/lib/sleeves";
 import AnimatedNumber from "@/components/AnimatedNumber";
 
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ConnectionError, LoadingShapes } from "@/components/StateScreens";
+import ConfirmSheet from "@/components/ConfirmSheet";
+import { getGameIcon } from "@/lib/gameIcons";
 import { cn } from "@/lib/utils";
 import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { holdKeyboard } from "@/lib/keyboard";
-import { useToast } from "@/hooks/use-toast";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
 import GameSpinner from "@/components/GameSpinner";
@@ -21,7 +20,6 @@ import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
 import { motion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
-import { supabase } from "@/integrations/supabase/client";
 
 
 const Games = () => {
@@ -34,9 +32,10 @@ const Games = () => {
     deleteScoreFromGame,
     updateScoreForRound,
     loading,
+    loadFailed,
+    refreshGames,
     selectedSeason,
   } = useGames();
-  const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [gameToDelete, setGameToDelete] = useState<string | null>(null);
@@ -148,12 +147,12 @@ const Games = () => {
     setDeleteDialogOpen(true);
   };
   const handleDeleteConfirm = () => {
-    if (gameToDelete) {
-      deleteGame(gameToDelete);
-      setGameToDelete(null);
-    }
-    setDeleteDialogOpen(false);
+    setDetailOpen(false);
+    if (gameToDelete) deleteGame(gameToDelete);
   };
+  // every season's results go with the game, not only the ones on screen
+  const doomed = games.find((g) => g.id === gameToDelete);
+  const doomedRounds = doomed?.players[0]?.scores.length ?? 0;
   const handleToggleCountedInTotal = (gameId: string) => {
     toggleCountedInTotal(gameId);
   };
@@ -179,10 +178,13 @@ const Games = () => {
 
   const totalRoundCount = playedGames.reduce((sum, g) => sum + (g.players[0]?.scores.length || 0), 0);
 
+  if (loadFailed && !loading && games.length === 0) return <ConnectionError onRetry={refreshGames} />;
+
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden">
       <TopFade scrollY={scrollY} />
       <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24">
+        {!loading && (
         <header className="mx-auto max-w-2xl px-5 pt-4">
           <h1 className="text-2xl font-bold leading-[1.5]">
             <span className="mr-2 inline-block">
@@ -192,9 +194,10 @@ const Games = () => {
           </h1>
           <p className="text-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
         </header>
+        )}
         <div className="max-w-2xl mx-auto p-4 pt-5 space-y-3">
           {loading ? (
-            <div className="p-6 text-center text-muted-foreground animate-pulse">Laadimine...</div>
+            <LoadingShapes />
           ) : seasonFilteredGames.length === 0 ? (
             <motion.div
               initial={{ opacity: 0 }}
@@ -315,10 +318,7 @@ const Games = () => {
           fromBox={openedFromBox}
           open={detailOpen}
           onOpenChange={setDetailOpen}
-          onDelete={() => {
-            setDetailOpen(false);
-            handleDeleteClick(openGame.id);
-          }}
+          onDelete={() => handleDeleteClick(openGame.id)}
           onToggleCountedInTotal={() => handleToggleCountedInTotal(openGame.id)}
           onAddScores={(scores) => handleAddScores(openGame.id, scores)}
           onDeleteRound={(roundIndex) => handleDeleteRound(openGame.id, roundIndex)}
@@ -326,26 +326,30 @@ const Games = () => {
         />
       )}
 
-      <Drawer open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Kustuta mäng</DrawerTitle>
-          </DrawerHeader>
-          <div className="p-4 pb-4">
-            <p className="text-sm text-muted-foreground mb-4">
-              Kas oled kindel, et soovid mängu kustutada? Siis kustuvad ka tulemused.
-            </p>
-          </div>
-          <DrawerFooter className="flex flex-row gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setDeleteDialogOpen(false)}>
-              Ära kustuta
-            </Button>
-            <Button variant="destructive" className="flex-1" onClick={handleDeleteConfirm}>
-              Kustuta
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+      <ConfirmSheet
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        icon={doomed && getGameIcon(doomed.name, doomed.iconUrl)}
+        sleeve={doomed && getSleeve(doomed.id, games)}
+        title={`Kustutada ${doomed?.name ?? ""}?`}
+        confirmLabel="Kustuta mäng"
+        onConfirm={handleDeleteConfirm}
+        cancelLabel="Jäta alles"
+      >
+        {doomedRounds === 0 ? (
+          "Sellel mängul pole veel tulemusi."
+        ) : (
+          <>
+            Kaob ka {doomedRounds} {doomedRounds === 1 ? "tulemus" : "tulemust"}.
+            {doomed?.countedInTotal && (
+              <>
+                <br />
+                Üldseis arvutatakse ümber.
+              </>
+            )}
+          </>
+        )}
+      </ConfirmSheet>
 
       <AddGameDrawer open={newGameOpen} onOpenChange={setNewGameOpen} games={games} onAdd={handleSaveGame} />
 
