@@ -1,10 +1,20 @@
+import { useEffect, useState } from "react";
 import { GrainGradient } from "@paper-design/shaders-react";
 
 /**
  * Subtle animated pastel grain gradient used as the global app background.
  * Sits fixed behind everything (z-[-1]) so all rounded card areas reveal it.
+ * It holds still while pages change, and renders at modest resolution, to leave the phone frames to spare.
  */
-const AnimatedBackground = () => {
+const AnimatedBackground = ({ scene }: { scene?: string }) => {
+  const [moving, setMoving] = useState(true);
+
+  useEffect(() => {
+    setMoving(false);
+    const resume = window.setTimeout(() => setMoving(true), 450);
+    return () => window.clearTimeout(resume);
+  }, [scene]);
+
   return (
     <div
       aria-hidden="true"
@@ -23,7 +33,9 @@ const AnimatedBackground = () => {
         intensity={0.95}
         noise={0.35}
         shape="wave"
-        speed={1.6}
+        speed={moving ? 1.6 : 0}
+        minPixelRatio={1}
+        maxPixelCount={700_000}
       />
     </div>
   );

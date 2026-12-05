@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { GamesProvider } from "./contexts/GamesContext";
 import { TimerProvider } from "./contexts/TimerContext";
 import PinLogin from "./components/PinLogin";
@@ -16,6 +16,9 @@ import { loadPlayers, restorePlayers } from "./lib/loadPlayers";
 import { clearCache } from "./lib/cache";
 
 const queryClient = new QueryClient();
+
+// the background is told which page is up, so it can rest while pages change
+const Backdrop = () => <AnimatedBackground scene={useLocation().pathname} />;
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -69,8 +72,8 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <AnimatedBackground />
         <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <Backdrop />
           <GamesProvider>
             <TimerProvider>
               <Routes>

@@ -6,7 +6,7 @@ import { holdKeyboard } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
 
 const HOLD_MS = 250;
-const glass = "border border-black/[0.06] bg-white/80 shadow-[0_10px_28px_-12px_rgba(60,35,15,0.45)] backdrop-blur-xl";
+const glass = "border border-black/[0.06] bg-white/95 shadow-[0_10px_28px_-12px_rgba(60,35,15,0.45)]";
 const pop = { type: "spring", stiffness: 650, damping: 36 } as const;
 /** keeps iOS from selecting text or showing its callout while the button is held */
 const noCallout = "touch-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none]";
@@ -35,6 +35,7 @@ const NavButton = () => {
   const flip = () => navigate(other.path);
   const spin = () => navigate("/games?spin=1", { replace: true });
 
+  // no live blur on the button or veil: over a sliding page it costs frames
   // bottom to top
   const items: Item[] = [
     { id: "page", label: other.label, icon: other.icon, run: flip },
@@ -120,7 +121,7 @@ const NavButton = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={close}
-            className="fixed inset-0 z-[9998] touch-none bg-background/60 backdrop-blur-md"
+            className="fixed inset-0 z-[9998] touch-none bg-background/85"
           />
         )}
       </AnimatePresence>
