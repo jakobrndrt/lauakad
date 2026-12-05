@@ -46,8 +46,8 @@ export const BoxFace = ({ game }: { game: Game }) => {
       <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/[0.07]" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]" />
       <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
-      {icon ? <img src={icon} alt="" draggable={false} className="relative ml-1 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="h-11 w-11 shrink-0" />}
-      <span className="relative min-w-0 flex-1 truncate font-heading text-[17px] font-bold leading-[1.6]">
+      {icon ? <img data-flight="icon" src={icon} alt="" draggable={false} className="relative ml-1 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="h-11 w-11 shrink-0" />}
+      <span data-flight="title" className="relative min-w-0 flex-1 truncate font-heading text-[17px] font-bold leading-[1.6]">
         {game.name}
         {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
       </span>
@@ -102,6 +102,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
       <motion.div style={{ x: wobble }}>
         <motion.button
           type="button"
+          data-game-box={game.id}
           animate={controls}
           drag="x"
           dragSnapToOrigin

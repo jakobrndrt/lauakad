@@ -42,12 +42,14 @@ const Games = () => {
   const { sortBy, roundsDirection } = useViewSettings();
   const [openGameId, setOpenGameId] = useState<string>("");
   const [detailOpen, setDetailOpen] = useState(false);
+  const [openedFromBox, setOpenedFromBox] = useState(false);
   const covers = useGameCovers();
   const [unplayedOpen, setUnplayedOpen] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
 
-  const openDetail = (id: string) => {
+  const openDetail = (id: string, fromBox = false) => {
+    setOpenedFromBox(fromBox);
     setOpenGameId(id);
     setDetailOpen(true);
   };
@@ -247,7 +249,7 @@ const Games = () => {
                             sleeve={getSleeve(game.id, games)}
                             sway={sway}
                             delay={Math.max(0, Math.min(playedGames.length, 10) - 1 - index) * 0.022}
-                            onOpen={() => openDetail(game.id)}
+                            onOpen={() => openDetail(game.id, true)}
                           />
                         </div>
                       );
@@ -273,7 +275,7 @@ const Games = () => {
                               sleeve={getSleeve(game.id, games)}
                               sway={sway}
                               delay={Math.max(0, Math.min(unplayedGames.length, 10) - 1 - index) * 0.022}
-                              onOpen={() => openDetail(game.id)}
+                              onOpen={() => openDetail(game.id, true)}
                             />
                           ))}
                         </div>
@@ -308,6 +310,7 @@ const Games = () => {
           game={openGame}
           sleeve={getSleeve(openGame.id, games)}
           coverUrl={covers[openGame.id]}
+          fromBox={openedFromBox}
           open={detailOpen}
           onOpenChange={setDetailOpen}
           onDelete={() => {

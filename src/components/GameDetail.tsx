@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { boxFlight } from "@/lib/boxFlight";
 import { useNavigate } from "react-router-dom";
 import { BookOpen, Calculator, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -22,6 +23,8 @@ interface GameDetailProps {
   game: Game;
   sleeve: Sleeve;
   coverUrl?: string;
+  /** opened by tapping its box, whose icon and name then travel here */
+  fromBox?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDelete: () => void;
@@ -35,7 +38,7 @@ const getOriginalRoundNumber = (game: Game, displayIndex: number): number => {
   return game.players[0]?.originalRoundIndices?.[displayIndex] ?? displayIndex;
 };
 
-const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
+const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenChange, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -45,6 +48,30 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
   const [editScores, setEditScores] = useState<Record<string, string>>({});
   const [deleteRoundDialogOpen, setDeleteRoundDialogOpen] = useState(false);
   const [roundToDelete, setRoundToDelete] = useState<number | null>(null);
+
+  const sheet = useRef<HTMLDivElement>(null);
+  const endFlight = useRef<() => void>(() => {});
+  const wasOpen = useRef(false);
+
+  useLayoutEffect(() => {
+    if (detailOpen === wasOpen.current) return;
+    wasOpen.current = detailOpen;
+    const fly = (direction: "in" | "out") => {
+      endFlight.current();
+      if (sheet.current) endFlight.current = boxFlight(game.id, sheet.current, direction);
+    };
+    if (!detailOpen) {
+      fly("out");
+      return;
+    }
+    if (!fromBox) return;
+    // the sheet is only in the page a frame after it is asked for
+    const frame = requestAnimationFrame(() => fly("in"));
+    return () => cancelAnimationFrame(frame);
+  }, [detailOpen, fromBox, game.id]);
+
+  // if the sheet goes away mid-flight, the box gets its parts back
+  useLayoutEffect(() => () => endFlight.current(), []);
 
   const sortedPlayers = [...game.players].sort((a, b) => b.total - a.total);
   const winner = sortedPlayers[0];
@@ -185,6 +212,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
     <>
       <Drawer open={detailOpen} onOpenChange={onOpenChange}>
         <DrawerContent
+          ref={sheet}
           className="inset-x-0 bottom-0 h-[96dvh] rounded-b-none rounded-t-[32px]"
           aria-describedby={undefined}
           style={{ background: "hsl(var(--background))" }}
@@ -228,7 +256,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
             <header className="relative isolate" style={{ background: headerFill(sleeve), color: sleeve.ink }}>
               <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
               {coverUrl ? (
-                <div className="relative aspect-square max-h-[52dvh] w-full overflow-hidden">
+                <div data-flight-target="icon" className="relative aspect-square max-h-[52dvh] w-full overflow-hidden">
                   <img src={coverUrl} alt="" className="h-full w-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 h-2/5" style={{ background: `linear-gradient(to bottom, transparent, ${sleeve.paper})` }} />
                 </div>
@@ -236,10 +264,11 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                 <div className="flex h-[300px] items-center justify-center bg-[radial-gradient(circle_at_50%_55%,rgba(255,255,255,0.28),transparent_62%)] pt-6">
                   {icon && (
                     <motion.img
+                      data-flight-target="icon"
                       src={icon}
                       alt=""
                       className="h-52 w-52 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.35)]"
-                      initial={{ scale: 0.6, y: 30, opacity: 0 }}
+                      initial={fromBox ? false : { scale: 0.6, y: 30, opacity: 0 }}
                       animate={{ scale: 1, y: 0, opacity: 1 }}
                       transition={{ type: "spring", stiffness: 300, damping: 22 }}
                     />
@@ -248,7 +277,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
               )}
 
               <div className={cn("relative px-5 pb-5 text-center", coverUrl && "-mt-10")}>
-                <DrawerTitle className="font-heading text-[26px] leading-snug">{game.name}</DrawerTitle>
+                <DrawerTitle data-flight-target="title" className="font-heading text-[26px] leading-snug">{game.name}</DrawerTitle>
                 <p className="mt-1 text-sm opacity-80">
                   {roundCount === 0
                     ? "Pole veel tulemusi"
