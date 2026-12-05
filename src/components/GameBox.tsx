@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { motion, useAnimationControls, useReducedMotion, useTransform, type MotionValue } from "motion/react";
-import { getPlayerSlot, type Game } from "@/data/gamesData";
+import LeaderRibbon from "@/components/LeaderRibbon";
+import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
-import { getDisplayName } from "@/lib/playerNames";
 import { hashName, type Sleeve } from "@/lib/sleeves";
 
 interface Props {
@@ -35,8 +35,8 @@ export const boxLie = (name: string) => {
 /** What is printed on the side of a box. */
 export const BoxFace = ({ game }: { game: Game }) => {
   const rounds = game.players[0]?.scores.length || 0;
-  const ranked = [...game.players].sort((a, b) => b.total - a.total);
-  const leader = rounds > 0 && ranked[0]?.total > (ranked[1]?.total ?? -1) ? ranked[0] : null;
+  const best = Math.max(...game.players.map((p) => p.total));
+  const leaders = rounds > 0 ? game.players.filter((p) => p.total === best).map((p) => p.name) : [];
   const icon = getGameIcon(game.name, game.iconUrl);
 
   return (
@@ -47,20 +47,23 @@ export const BoxFace = ({ game }: { game: Game }) => {
       <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]" />
       <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
       {icon ? <img data-flight="icon" src={icon} alt="" draggable={false} className="relative ml-1 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="h-11 w-11 shrink-0" />}
-      <span data-flight="title" className="relative min-w-0 flex-1 truncate font-heading text-[17px] font-bold leading-[1.6]">
-        {game.name}
-        {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
+      <span className="relative flex min-w-0 flex-1 flex-col">
+        <span data-flight="title" className="truncate font-heading text-[17px] font-bold leading-[1.55]">
+          {game.name}
+          {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
+        </span>
+        {rounds > 0 && (
+          <span className="text-xs font-semibold leading-tight tabular-nums opacity-70">
+            {rounds} {rounds === 1 ? "kord" : "korda"}
+          </span>
+        )}
       </span>
-      <span className="relative shrink-0 text-sm font-semibold tabular-nums">{rounds}×</span>
-      {leader ? (
-        <span
-          role="img"
-          aria-label={`Juhib ${getDisplayName(leader.name)}`}
-          className="relative mr-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white shadow-sm"
-          style={{ background: `hsl(var(--p-${getPlayerSlot(leader.name)}-main))` }}
-        />
+      {leaders.length > 0 ? (
+        <span className="relative mr-2 self-start">
+          <LeaderRibbon names={leaders} />
+        </span>
       ) : (
-        <span className="mr-1 h-3.5 w-3.5 shrink-0" />
+        <span className="mr-2 w-[30px] shrink-0" />
       )}
     </>
   );
