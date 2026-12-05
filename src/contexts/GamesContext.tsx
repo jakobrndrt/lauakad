@@ -19,6 +19,8 @@ interface GamesContextType {
   toggleCountedInTotal: (gameId: string) => void;
   totalStandings: { name: string; score: number }[];
   sujefaStandings: { name: string; wins: number }[];
+  /** every win with its time, for showing the count as it stood on a given evening */
+  sujefaResults: SujefaResult[];
   addSujefaWin: (playerName: string) => void;
   updateSujefaWins: (playerName: string, newWins: number) => void;
   playDates: Date[];
@@ -687,7 +689,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, [toast]);
 
   return (
-    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
+    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
 
       {children}
     </GamesContext.Provider>

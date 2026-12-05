@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Play, Square } from "lucide-react";
+import { Hand, Play, Square } from "lucide-react";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
-import { getSeason, type Points } from "@/lib/season";
+import { endFreshLaunch, isFreshLaunch } from "@/lib/launch";
+import { getSeason, sujefaBy, type Points } from "@/lib/season";
 import { cn } from "@/lib/utils";
 
 interface Props {
   games: Game[];
   /** current totals, highest first */
   standings: { name: string; score: number }[];
+  sujefaResults: { player_name: string; created_at: string }[];
   season: number | null;
   onOpenPlayer: (playerName: string) => void;
 }
@@ -38,7 +40,7 @@ const anchor = (value: number) => {
 };
 
 /** The season game night by game night: four bars that grow and overtake each other. */
-const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
+const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Props) => {
   const reducedMotion = useReducedMotion();
   const names = standings.map((s) => s.name);
 
@@ -53,7 +55,10 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
   const rest = frames.length - 1;
 
   // A fractional step, so bars move with the finger.
-  const [position, setPosition] = useState(rest);
+  // opening the app plays the season through once, from the start
+  const [launching] = useState(() => isFreshLaunch() && !reducedMotion);
+  const autoplay = useRef(launching);
+  const [position, setPosition] = useState(launching ? 0 : rest);
   const [playing, setPlaying] = useState(false);
   const positionRef = useRef(position);
   positionRef.current = position;
@@ -78,9 +83,18 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
       stopAnimation.current = () => controls.stop();
     });
 
-  useEffect(() => {
+  /** someone took over, so the opening replay is not to be started again */
+  const takeOver = () => {
+    autoplay.current = false;
     stop();
-    setPosition(rest);
+  };
+
+  useEffect(() => {
+    endFreshLaunch();
+    stop();
+    // fresh data may bring a new evening mid-replay, which starts it over
+    if (autoplay.current && rest > 0) replay();
+    else setPosition(rest);
     return () => {
       run.current += 1;
       stopAnimation.current?.();
@@ -101,7 +115,9 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
       // long enough to read the night's points
       if (k < rest) await pause(900);
     }
-    if (run.current === mine) setPlaying(false);
+    if (run.current !== mine) return;
+    autoplay.current = false;
+    setPlaying(false);
   };
 
   // --- the draggable month handle ---
@@ -116,7 +132,7 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
   };
   const press = (event: PointerEvent) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    stop();
+    takeOver();
     setDragging(true);
     target.current = fromPointer(event);
     glide(Math.round(target.current), 0.14);
@@ -136,7 +152,7 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    stop();
+    takeOver();
     glide(clamp(Math.round(positionRef.current) + step), 0.18);
   };
 
@@ -149,6 +165,8 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
 
   const shown = Math.round(at);
   const { date, gain, totals } = frames[shown];
+  // the last stop counts every win, also one given after the last evening with points
+  const sujefa = sujefaBy(sujefaResults, season, names, shown === rest ? undefined : date);
   const ranked = names.map((n) => totals[n]).sort((a, b) => b - a);
   const leader = names.find((n) => totals[n] === ranked[0]);
   const title = date ? `${date.getDate()}. ${MONTHS[date.getMonth()]}` : "Algus";
@@ -179,7 +197,7 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
         {rest > 0 && (
           <button
             type="button"
-            onClick={playing ? () => (stop(), setPosition(rest)) : replay}
+            onClick={playing ? () => (takeOver(), setPosition(rest)) : replay}
             aria-label={playing ? "Peata kordus" : "Mängi hooaeg uuesti"}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform active:scale-90"
           >
@@ -210,7 +228,13 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
               >
                 <span aria-hidden className="absolute inset-0 opacity-40 mix-blend-overlay" style={grainStyle} />
               </span>
-              <span data-flight="title" className="absolute left-5 top-1/2 -translate-y-1/2 font-heading text-[20px] font-bold">{getDisplayName(name)}</span>
+              <span className="absolute left-5 top-1/2 flex -translate-y-1/2 flex-col items-start">
+                <span data-flight="title" className="font-heading text-[20px] font-bold leading-[1.4]">{getDisplayName(name)}</span>
+                <span aria-label={`Sujefa: ${sujefa[name]}`} className="flex items-center gap-1 text-[13px] font-semibold tabular-nums opacity-80">
+                  <Hand aria-hidden className="h-3.5 w-3.5" />
+                  {sujefa[name]}
+                </span>
+              </span>
               <span
                 data-flight="score"
                 className="absolute top-1/2 -translate-x-full -translate-y-1/2 pr-4 font-score text-[54px] tabular-nums leading-none"

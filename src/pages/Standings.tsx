@@ -12,6 +12,7 @@ const Standings = () => {
   const {
     totalStandings,
     sujefaStandings,
+    sujefaResults,
     games,
     loading,
     updateSujefaWins,
@@ -56,6 +57,7 @@ const Standings = () => {
                     key={selectedSeason ?? "all"}
                     games={games}
                     standings={totalStandings}
+                    sujefaResults={sujefaResults}
                     season={selectedSeason}
                     onOpenPlayer={showPlayer}
                   />

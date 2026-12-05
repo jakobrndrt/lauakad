@@ -51,3 +51,20 @@ export const getSeason = (games: Game[], season: number | null, names: string[])
 
   return { baseline, evenings };
 };
+
+/** Sujefa wins each player had by the end of an evening; `null` for the start of the season, nothing for all so far. */
+export const sujefaBy = (
+  results: { player_name: string; created_at: string }[],
+  season: number | null,
+  names: string[],
+  until?: Date | null,
+): Points => {
+  const wins: Points = Object.fromEntries(names.map((n) => [n, 0]));
+  for (const { player_name, created_at } of results) {
+    const date = new Date(created_at);
+    if (!(player_name in wins) || (season !== null && date.getFullYear() !== season)) continue;
+    const counted = until === undefined || (until ? toDayKey(subHours(date, 6)) <= toDayKey(until) : date < BULK_LOAD_END);
+    if (counted) wins[player_name] += 1;
+  }
+  return wins;
+};
