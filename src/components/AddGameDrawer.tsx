@@ -120,7 +120,7 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
             className="py-8"
             initial={reducedMotion ? false : { y: -90, rotate: -5 }}
             animate={{ y: 0, rotate: 0 }}
-            transition={{ delay: 0.15, type: "spring", stiffness: 340, damping: 18 }}
+            transition={{ delay: 0.05, type: "spring", stiffness: 340, damping: 18 }}
           >
             <motion.div animate={hop}>
               <label

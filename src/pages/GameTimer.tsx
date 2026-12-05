@@ -25,7 +25,7 @@ const StyledPlayerButton = ({
   <motion.button
     initial={{ opacity: 0, scale: 0.8, y: 14 }}
     animate={{ opacity: 1, scale: 1, y: 0 }}
-    transition={{ delay, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+    transition={{ delay, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
     whileTap={{ scale: 0.93 }}
     className="relative rounded-xl overflow-hidden h-20 flex items-center justify-center btn-press"
     style={getPlayerGradientStyle(name)}
@@ -183,7 +183,7 @@ const GameTimerPage = () => {
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -30 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               className="w-full max-w-sm space-y-3"
             >
               <h1 className="font-heading text-xl font-semibold text-center mb-6">Vali mäng</h1>
@@ -192,7 +192,7 @@ const GameTimerPage = () => {
                   key={game.id}
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ delay: i * 0.035, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => timer.handleSelectGame(game.id)}
                   className="w-full text-left px-5 py-4 rounded-2xl border border-border bg-background hover:bg-accent/50 transition-colors"
@@ -209,7 +209,7 @@ const GameTimerPage = () => {
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -30 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               className="w-full max-w-sm space-y-6"
             >
               <div className="text-center space-y-3">
@@ -220,7 +220,7 @@ const GameTimerPage = () => {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {players.map((name, i) => (
-                  <StyledPlayerButton key={name} name={name} onClick={() => timer.handleSujefaWin(name)} delay={i * 0.05} />
+                  <StyledPlayerButton key={name} name={name} onClick={() => timer.handleSujefaWin(name)} delay={i * 0.02} />
                 ))}
               </div>
             </motion.div>
@@ -242,7 +242,7 @@ const GameTimerPage = () => {
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 2.5, opacity: 0 }}
-                    transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                     className="font-score text-8xl text-foreground inline-block"
                   >
                     {timer.countdownValue}
@@ -286,7 +286,7 @@ const GameTimerPage = () => {
               key="finished"
               initial={{ opacity: 0, y: 36 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
               className="w-full max-w-sm space-y-6"
             >
               <div className="text-center">

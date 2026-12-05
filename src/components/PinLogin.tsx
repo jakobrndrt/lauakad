@@ -79,7 +79,7 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
           setTimeout(() => {
             onSuccess();
             setIsVerifying(false);
-          }, 200);
+          }, 80);
         } else {
           setIsShaking(true);
           setTimeout(() => {

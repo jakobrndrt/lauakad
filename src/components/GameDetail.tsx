@@ -241,7 +241,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                       className="h-52 w-52 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.35)]"
                       initial={{ scale: 0.6, y: 30, opacity: 0 }}
                       animate={{ scale: 1, y: 0, opacity: 1 }}
-                      transition={{ type: "spring", stiffness: 140, damping: 14, delay: 0.1 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 22 }}
                     />
                   )}
                 </div>
@@ -298,7 +298,7 @@ const GameDetail = ({ game, sleeve, coverUrl, open: detailOpen, onOpenChange, on
                   <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden rounded-[22px]"
                   >
                     <div

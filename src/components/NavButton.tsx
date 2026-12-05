@@ -5,9 +5,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { holdKeyboard } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
 
-const HOLD_MS = 320;
+const HOLD_MS = 250;
 const glass = "border border-black/[0.06] bg-white/80 shadow-[0_10px_28px_-12px_rgba(60,35,15,0.45)] backdrop-blur-xl";
-const pop = { type: "spring", stiffness: 420, damping: 28 } as const;
+const pop = { type: "spring", stiffness: 650, damping: 36 } as const;
 /** keeps iOS from selecting text or showing its callout while the button is held */
 const noCallout = "touch-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none]";
 
@@ -138,7 +138,7 @@ const NavButton = () => {
                     initial={{ opacity: 0, y: 30, scale: 0.7 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 20, scale: 0.8, transition: { duration: 0.15 } }}
-                    transition={{ ...pop, delay: i * 0.035 }}
+                    transition={{ ...pop, delay: i * 0.018 }}
                     onClick={() => choose(item)}
                     className="pointer-events-auto flex origin-right items-center gap-3 pr-1"
                   >
@@ -179,7 +179,7 @@ const NavButton = () => {
                 initial={{ opacity: 0, scale: 0.6, rotate: -30 }}
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 exit={{ opacity: 0, scale: 0.6, rotate: 30 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: 0.13 }}
                 className="pointer-events-none flex flex-col items-center gap-0.5"
               >
                 <Icon className="h-6 w-6" />

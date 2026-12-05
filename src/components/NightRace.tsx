@@ -119,7 +119,7 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
     stop();
     setDragging(true);
     target.current = fromPointer(event);
-    glide(Math.round(target.current), 0.2);
+    glide(Math.round(target.current), 0.14);
   };
   const move = (event: PointerEvent) => {
     if (!dragging) return;
@@ -130,14 +130,14 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
   const release = () => {
     if (!dragging) return;
     setDragging(false);
-    glide(Math.round(target.current), 0.25);
+    glide(Math.round(target.current), 0.16);
   };
   const key = (event: KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
     stop();
-    glide(clamp(Math.round(positionRef.current) + step), 0.3);
+    glide(clamp(Math.round(positionRef.current) + step), 0.18);
   };
 
   const at = Math.min(position, rest);
@@ -198,7 +198,7 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
               key={name}
               type="button"
               layout={reducedMotion ? false : "position"}
-              transition={{ type: "spring", stiffness: 320, damping: 30 }}
+              transition={{ type: "spring", stiffness: 520, damping: 40 }}
               onClick={() => onOpenPlayer(name)}
               aria-label={`${getDisplayName(name)}, ${Math.round(score)} punkti`}
               className={cn("relative block max-h-[100px] min-h-[52px] w-full flex-1 overflow-hidden rounded-[30px] bg-foreground/[0.03] text-left", getPlayerTextColor(name))}

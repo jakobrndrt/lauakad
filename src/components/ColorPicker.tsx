@@ -48,7 +48,7 @@ const PlayerRow = ({ playerName, index }: { playerName: string; index: number })
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ delay: index * 0.025, duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       className="space-y-2"
     >
       {/* Player name with current color preview */}

@@ -21,7 +21,7 @@ const Pages = () => {
           key={i}
           initial={{ x: place(i) }}
           animate={{ x: place(i) }}
-          transition={reducedMotion ? { duration: 0 } : { type: "tween", duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
+          transition={reducedMotion ? { duration: 0 } : { type: "tween", duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
           // contained, so anything fixed inside a page travels with it
           className={cn("absolute inset-0 will-change-transform [contain:layout_paint]", i !== index && "pointer-events-none")}
           {...(i !== index && { inert: "", "aria-hidden": true })}

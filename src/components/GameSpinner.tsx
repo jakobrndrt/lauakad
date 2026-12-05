@@ -25,11 +25,11 @@ interface Props {
   covers: Record<string, string>;
 }
 
-const SPIN_SECONDS = 4.2;
+const SPIN_SECONDS = 2.8;
 const STEP = BOX_HEIGHT + 2;
 const COPIES = 5;
 /** How long the picked box stays pulled out before the result takes over. */
-const PULL_MS = 650;
+const PULL_MS = 400;
 
 /** A box rolling past in the picker. Whichever is in the middle slot stands out. */
 const RollingBox = ({ game, sleeve, sway, y, offset, pulled }: {
@@ -220,7 +220,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
                 className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_55%,rgba(255,255,255,0.28),transparent_62%)]"
                 initial={reducedMotion ? false : { rotateY: 90, scale: 0.5, y: 80 }}
                 animate={{ rotateY: 0, scale: 1, y: 0 }}
-                transition={{ type: "spring", stiffness: 90, damping: 15 }}
+                transition={{ type: "spring", stiffness: 200, damping: 22 }}
               >
                 {coverUrl ? (
                   <img src={coverUrl} alt="" className="h-52 w-52 rounded-2xl object-cover shadow-xl" />
@@ -286,7 +286,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
               className="grid grid-cols-4 rounded-[28px] bg-card/90 p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl"
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
+              transition={{ delay: 0.1 }}
             >
               {stats.points.map((p, i) => (
                 <div

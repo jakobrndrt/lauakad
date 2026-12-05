@@ -12,19 +12,21 @@ import NotFound from "./pages/NotFound";
 import TabBar from "./components/TabBar";
 import AnimatedBackground from "./components/AnimatedBackground";
 import { supabase } from "./integrations/supabase/client";
-import { loadPlayers } from "./lib/loadPlayers";
+import { loadPlayers, restorePlayers } from "./lib/loadPlayers";
+import { clearCache } from "./lib/cache";
 
 const queryClient = new QueryClient();
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
-  const [playersReady, setPlayersReady] = useState(false);
+  const [playersReady, setPlayersReady] = useState(restorePlayers);
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     // Set up auth listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") clearCache();
       setIsAuthenticated(!!session);
     });
     // THEN check existing session
@@ -54,7 +56,8 @@ const App = () => {
     return <PinLogin onSuccess={() => setIsAuthenticated(true)} />;
   }
 
-  if (loadFailed) {
+  // with players from the last visit, a failed refresh is not worth an error screen
+  if (loadFailed && !playersReady) {
     return <p className="p-6 text-center">Viga andmete laadimisel</p>;
   }
 

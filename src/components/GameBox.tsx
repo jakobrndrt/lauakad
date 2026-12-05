@@ -83,10 +83,10 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
     if (busy.current) return;
     busy.current = true;
     if (!reducedMotion) {
-      await controls.start({ x: direction * 70, scale: 1.04, transition: { duration: 0.18, ease: "easeOut" } });
+      await controls.start({ x: direction * 70, scale: 1.04, transition: { duration: 0.1, ease: "easeOut" } });
     }
     onOpen();
-    await controls.start({ x: 0, scale: 1, transition: { delay: 0.25, type: "spring", stiffness: 300, damping: 22 } });
+    await controls.start({ x: 0, scale: 1, transition: { delay: 0.2, type: "spring", stiffness: 450, damping: 30 } });
     busy.current = false;
   };
 
@@ -95,7 +95,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
     <motion.div
       initial={reducedMotion ? false : { opacity: 0, y: -140, rotate: side * 4 }}
       animate={{ opacity: 1, y: 0, rotate: tilt }}
-      transition={{ delay, type: "spring", stiffness: 380, damping: 21, opacity: { delay, duration: 0.12 } }}
+      transition={{ delay, type: "spring", stiffness: 600, damping: 32, opacity: { delay, duration: 0.08 } }}
       className="relative mx-auto"
       style={{ width: `${width}%`, left: shift }}
     >

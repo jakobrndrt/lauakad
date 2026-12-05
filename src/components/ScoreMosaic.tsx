@@ -34,7 +34,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                 key={name}
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 24, delay: i * 0.06 }}
+                transition={{ type: "spring", stiffness: 480, damping: 34, delay: i * 0.025 }}
                 className={cn("relative isolate min-w-0 basis-0 overflow-hidden rounded-[28px] [container-type:size]", getPlayerTextColor(name))}
                 style={{ flexGrow: weight(score), ...getPlayerGradientStyle(name) }}
               >

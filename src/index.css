@@ -105,3 +105,18 @@ All colors MUST be HSL.
     transform: scale(0.9);
   }
 }
+
+@layer base {
+  /* no double-tap-zoom wait and no grey flash: the press animations are the feedback */
+  button, a, input, [role="button"], [role="slider"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* bottom sheets open and close faster than vaul's half second */
+[data-vaul-drawer],
+[data-vaul-overlay] {
+  animation-duration: 0.3s !important;
+  transition-duration: 0.3s !important;
+}

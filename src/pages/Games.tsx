@@ -189,7 +189,7 @@ const Games = () => {
               </p>
               <p className="font-heading text-base text-foreground">
                 <span className="mr-1.5 inline-block font-bold">
-                  <AnimatedNumber value={totalRoundCount} duration={0.8} />
+                  <AnimatedNumber value={totalRoundCount} duration={0.35} />
                 </span>
                 {totalRoundCount === 1 ? "mäng" : "mängu"}
               </p>
@@ -266,7 +266,7 @@ const Games = () => {
                   key={`${sortBy}-${roundsDirection}-${selectedSeason ?? "all"}`}
                   initial={{ opacity: 0.92, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-0"
                 >
                   <div className="flex flex-col">
@@ -306,7 +306,7 @@ const Games = () => {
                             game={game}
                             sleeve={getSleeve(game.id, games)}
                             sway={sway}
-                            delay={Math.max(0, Math.min(playedGames.length, 10) - 1 - index) * 0.07}
+                            delay={Math.max(0, Math.min(playedGames.length, 10) - 1 - index) * 0.022}
                             onOpen={() => openDetail(game.id)}
                           />
                         </div>
@@ -332,7 +332,7 @@ const Games = () => {
                               game={game}
                               sleeve={getSleeve(game.id, games)}
                               sway={sway}
-                              delay={(unplayedGames.length - 1 - index) * 0.07}
+                              delay={Math.max(0, Math.min(unplayedGames.length, 10) - 1 - index) * 0.022}
                               onOpen={() => openDetail(game.id)}
                             />
                           ))}

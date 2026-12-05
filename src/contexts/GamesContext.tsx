@@ -4,6 +4,7 @@ import { players, Game, Player } from '@/data/gamesData';
 import { resolveIconUrl } from '@/lib/iconUrl';
 import { parseISO } from 'date-fns';
 import { currentSessionDay } from '@/lib/sessionDate';
+import { readCache, writeCache } from '@/lib/cache';
 import { useToast } from '@/hooks/use-toast';
 import { ColorKey, setGlobalPlayerColorMap } from '@/lib/playerColors';
 import { setGlobalPlayerDisplayNameMap } from '@/lib/playerNames';
@@ -38,14 +39,31 @@ interface GamesContextType {
 
 const GamesContext = createContext<GamesContextType | undefined>(undefined);
 
+type SujefaResult = { player_name: string; created_at: string };
+type PlayerMaps = { colors: Record<string, ColorKey>; names: Record<string, string> };
+
+const toPlayDates = (days: string[]) => days.map((day) => parseISO(day));
+
 export const GamesProvider = ({ children }: { children: ReactNode }) => {
-  const [games, setGames] = useState<Game[]>([]);
-  const [sujefaResults, setSujefaResults] = useState<Array<{ player_name: string; created_at: string }>>([]);
-  const [playDates, setPlayDates] = useState<Date[]>([]);
+  // what was on screen last time, shown while the fresh data loads
+  const [cached] = useState(() => {
+    const maps = readCache<PlayerMaps>('playerMaps') ?? { colors: {}, names: {} };
+    setGlobalPlayerColorMap(maps.colors);
+    setGlobalPlayerDisplayNameMap(maps.names);
+    return {
+      maps,
+      games: readCache<Game[]>('games'),
+      sujefa: readCache<SujefaResult[]>('sujefa') ?? [],
+      days: readCache<string[]>('playDays') ?? [],
+    };
+  });
+  const [games, setGames] = useState<Game[]>(cached.games ?? []);
+  const [sujefaResults, setSujefaResults] = useState<SujefaResult[]>(cached.sujefa);
+  const [playDates, setPlayDates] = useState<Date[]>(() => toPlayDates(cached.days));
   const [selectedSeason, setSelectedSeason] = useState<number | null>(new Date().getFullYear());
-  const [loading, setLoading] = useState(true);
-  const [playerColorMap, setPlayerColorMap] = useState<Record<string, ColorKey>>({});
-  const [playerDisplayNameMap, setPlayerDisplayNameMap] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(!cached.games);
+  const [playerColorMap, setPlayerColorMap] = useState<Record<string, ColorKey>>(cached.maps.colors);
+  const [playerDisplayNameMap, setPlayerDisplayNameMap] = useState<Record<string, string>>(cached.maps.names);
   const [pendingIconGameIds, setPendingIconGameIds] = useState<Set<string>>(new Set());
   const markIconPending = useCallback((gameId: string) => {
     setPendingIconGameIds((prev) => {
@@ -74,27 +92,38 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       console.error('Error loading play dates:', error);
       return;
     }
+    const days = (data || []).map((row) => row.played_on);
+    writeCache('playDays', days);
     // parseISO reads a date-only value as local midnight, not UTC
-    setPlayDates((data || []).map((row) => parseISO(row.played_on)));
+    setPlayDates(toPlayDates(days));
   };
 
   const addPlayDate = async (day: string) => {
+    // shown right away; the reload below confirms it
+    setPlayDates((prev) => {
+      const date = parseISO(day);
+      if (prev.some((d) => d.getTime() === date.getTime())) return prev;
+      return [...prev, date].sort((a, b) => b.getTime() - a.getTime());
+    });
     const { error } = await supabase
       .from('play_sessions')
       .upsert({ played_on: day }, { onConflict: 'played_on', ignoreDuplicates: true });
     if (error) {
       console.error('Error saving play date:', error);
       toast({ title: "Viga kuupäeva salvestamisel", variant: "destructive" });
+      await loadPlayDates();
       return;
     }
     await loadPlayDates();
   };
 
   const removePlayDate = async (day: string) => {
+    setPlayDates((prev) => prev.filter((d) => d.getTime() !== parseISO(day).getTime()));
     const { error } = await supabase.from('play_sessions').delete().eq('played_on', day);
     if (error) {
       console.error('Error removing play date:', error);
       toast({ title: "Viga kuupäeva eemaldamisel", variant: "destructive" });
+      await loadPlayDates();
       return;
     }
     await loadPlayDates();
@@ -102,20 +131,16 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
   const loadGames = async () => {
     try {
-      // Fetch games
-      const { data: dbGames, error: gamesError } = await supabase
-        .from('games')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (gamesError) throw gamesError;
-
-      // Fetch players (including color)
-      const { data: dbPlayers, error: playersError } = await supabase
-        .from('players')
-        .select('*');
-
-      if (playersError) throw playersError;
+      const [gamesResult, playersResult, scoresResult] = await Promise.all([
+        supabase.from('games').select('*').order('created_at', { ascending: false }),
+        supabase.from('players').select('*'),
+        supabase.from('game_scores').select('*').order('round_number'),
+      ]);
+      const error = gamesResult.error ?? playersResult.error ?? scoresResult.error;
+      if (error) throw error;
+      const dbGames = gamesResult.data;
+      const dbPlayers = playersResult.data;
+      const dbScores = scoresResult.data;
 
       // Update player color and display name maps from DB
       if (dbPlayers) {
@@ -132,15 +157,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         setGlobalPlayerColorMap(colorMap);
         setPlayerDisplayNameMap(nameMap);
         setGlobalPlayerDisplayNameMap(nameMap);
+        writeCache('playerMaps', { colors: colorMap, names: nameMap });
       }
-
-      // Fetch scores
-      const { data: dbScores, error: scoresError } = await supabase
-        .from('game_scores')
-        .select('*')
-        .order('round_number');
-
-      if (scoresError) throw scoresError;
 
       // Transform database data into Game format
       const transformedGames: Game[] = (dbGames || []).map(game => {
@@ -169,6 +187,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       });
 
       setGames(transformedGames);
+      writeCache('games', transformedGames);
     } catch (error) {
       console.error('Error loading games:', error);
     }
@@ -196,6 +215,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       }));
 
       setSujefaResults(results);
+      writeCache('sujefa', results);
     } catch (error) {
       console.error('Error loading sujefa results:', error);
     }
@@ -205,9 +225,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const initializeData = async () => {
       try {
-        await loadGames();
-        await loadSujefaResults();
-        await loadPlayDates();
+        await Promise.all([loadGames(), loadSujefaResults(), loadPlayDates()]);
       } catch (error) {
         console.error('Error initializing data:', error);
         toast({ title: "Viga andmete laadimisel", variant: "destructive" });
@@ -295,13 +313,30 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       // Use max existing round_number + 1 to avoid conflicts after deletions
       const existingRounds = game.players[0]?.originalRoundIndices || [];
-      const nextRound = existingRounds.length > 0 ? Math.max(...existingRounds) + 1 : 0;
+      const localNext = existingRounds.length > 0 ? Math.max(...existingRounds) + 1 : 0;
 
-      const { data: dbPlayers } = await supabase
-        .from('players')
-        .select('id, name');
+      const now = new Date().toISOString();
+      setGames((prev) => prev.map((g) => g.id !== gameId ? g : {
+        ...g,
+        players: g.players.map((p) => ({
+          ...p,
+          scores: [...p.scores, scores[p.name] || 0],
+          total: p.total + (scores[p.name] || 0),
+          scoreDates: [...(p.scoreDates ?? []), now],
+          originalRoundIndices: [...(p.originalRoundIndices ?? []), localNext],
+        })),
+      }));
 
-      if (!dbPlayers) return;
+      // the screen may be older than the database, so the round number comes from there
+      const [{ data: dbPlayers }, { data: last, error: lastError }] = await Promise.all([
+        supabase.from('players').select('id, name'),
+        supabase.from('game_scores').select('round_number').eq('game_id', gameId)
+          .order('round_number', { ascending: false }).limit(1),
+      ]);
+
+      if (lastError) throw lastError;
+      if (!dbPlayers) throw new Error('No players');
+      const nextRound = last?.length ? last[0].round_number + 1 : 0;
 
       const scoreInserts = dbPlayers.map(player => ({
         game_id: gameId,
@@ -315,9 +350,9 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .insert(scoreInserts);
 
       if (error) throw error;
-      await addPlayDate(currentSessionDay());
-      await loadGames();
+      await Promise.all([addPlayDate(currentSessionDay()), loadGames()]);
     } catch (error) {
+      await loadGames();
       console.error('Error adding scores:', error);
       toast({
         title: "Viga tulemuste lisamisel",
@@ -327,6 +362,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteGame = async (gameId: string) => {
+    setGames((prev) => prev.filter((g) => g.id !== gameId));
     try {
       const { error } = await supabase
         .from('games')
@@ -336,6 +372,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       await loadGames();
     } catch (error) {
+      await loadGames();
       console.error('Error deleting game:', error);
       toast({
         title: "Viga mängu kustutamisel",
@@ -344,7 +381,29 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  /** Rewrites one stored round on screen, before the database has answered. */
+  const patchRound = (gameId: string, roundIndex: number, scores: Record<string, number> | null) => {
+    setGames((prev) => prev.map((g) => g.id !== gameId ? g : {
+      ...g,
+      players: g.players.map((p) => {
+        const at = p.originalRoundIndices?.indexOf(roundIndex) ?? -1;
+        if (at < 0) return p;
+        const swap = <T,>(list: T[], value?: T) =>
+          value === undefined ? list.filter((_, i) => i !== at) : list.map((v, i) => (i === at ? value : v));
+        const next = swap(p.scores, scores ? scores[p.name] || 0 : undefined);
+        return {
+          ...p,
+          scores: next,
+          total: next.reduce((sum, v) => sum + v, 0),
+          scoreDates: scores ? p.scoreDates : swap(p.scoreDates ?? []),
+          originalRoundIndices: scores ? p.originalRoundIndices : swap(p.originalRoundIndices ?? []),
+        };
+      }),
+    }));
+  };
+
   const deleteScoreFromGame = async (gameId: string, roundIndex: number) => {
+    patchRound(gameId, roundIndex, null);
     try {
       const { error } = await supabase
         .from('game_scores')
@@ -355,6 +414,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       await loadGames();
     } catch (error) {
+      await loadGames();
       console.error('Error deleting score:', error);
       toast({
         title: "Viga tulemuse kustutamisel",
@@ -364,6 +424,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateScoreForRound = async (gameId: string, roundIndex: number, scores: Record<string, number>) => {
+    patchRound(gameId, roundIndex, scores);
     try {
       const { data: dbPlayers } = await supabase
         .from('players')
@@ -371,19 +432,20 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       if (!dbPlayers) return;
 
-      for (const player of dbPlayers) {
-        const { error } = await supabase
+      const results = await Promise.all(dbPlayers.map((player) =>
+        supabase
           .from('game_scores')
           .update({ score: scores[player.name] || 0 })
           .eq('game_id', gameId)
           .eq('player_id', player.id)
-          .eq('round_number', roundIndex);
-
-        if (error) throw error;
-      }
+          .eq('round_number', roundIndex),
+      ));
+      const failed = results.find((r) => r.error);
+      if (failed) throw failed.error;
 
       await loadGames();
     } catch (error) {
+      await loadGames();
       console.error('Error updating scores:', error);
       toast({
         title: "Viga tulemuste uuendamisel",
@@ -397,6 +459,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       const game = games.find(g => g.id === gameId);
       if (!game) return;
 
+      setGames((prev) => prev.map((g) => (g.id === gameId ? { ...g, countedInTotal: !game.countedInTotal } : g)));
+
       const { error } = await supabase
         .from('games')
         .update({ counted_in_total: !game.countedInTotal })
@@ -405,6 +469,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       await loadGames();
     } catch (error) {
+      await loadGames();
       console.error('Error toggling counted in total:', error);
       toast({
         title: "Viga seadete muutmisel",
@@ -450,6 +515,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, [sujefaResults, selectedSeason]);
 
   const addSujefaWin = async (playerName: string) => {
+    setSujefaResults((prev) => [{ player_name: playerName, created_at: new Date().toISOString() }, ...prev]);
     try {
       // Get player ID
       const { data: player } = await supabase
@@ -471,6 +537,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       // Success
     } catch (error) {
+      await loadSujefaResults();
       console.error('Error adding sujefa win:', error);
       toast({
         title: "Viga tulemuse lisamisel",
@@ -479,7 +546,28 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  /** The count changes on screen at once; newest results are first in the list. */
+  const patchSujefa = (playerName: string, newWins: number) => {
+    const now = new Date();
+    const inSeason = (r: SujefaResult) => selectedSeason === null || new Date(r.created_at).getFullYear() === selectedSeason;
+    const change = newWins - (sujefaStandings.find((s) => s.name === playerName)?.wins ?? 0);
+    const pastSeason = selectedSeason !== null && selectedSeason !== now.getFullYear();
+    const date = pastSeason ? new Date(selectedSeason, 11, 31, 12) : now;
+    setSujefaResults((prev) => {
+      if (change >= 0) {
+        const added = Array.from({ length: change }, () => ({ player_name: playerName, created_at: date.toISOString() }));
+        return [...added, ...prev];
+      }
+      let toDrop = -change;
+      return prev.filter((r) => !(r.player_name === playerName && inSeason(r) && toDrop-- > 0));
+    });
+  };
+
   const updateSujefaWins = async (playerName: string, newWins: number) => {
+    // read before the screen changes
+    const currentWins = sujefaStandings.find(s => s.name === playerName)?.wins || 0;
+    if (newWins === currentWins) return;
+    patchSujefa(playerName, newWins);
     try {
       // Get player ID
       const { data: player } = await supabase
@@ -489,11 +577,6 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .maybeSingle();
 
       if (!player) return;
-
-      // Get current wins
-      const currentWins = sujefaStandings.find(s => s.name === playerName)?.wins || 0;
-      
-      if (newWins === currentWins) return;
 
       if (newWins > currentWins) {
         // Add wins
@@ -541,6 +624,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       // Success
     } catch (error) {
+      await loadSujefaResults();
       console.error('Error updating sujefa wins:', error);
       toast({
         title: "Viga tulemuste uuendamisel",
@@ -550,6 +634,11 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updatePlayerColor = useCallback(async (playerName: string, colorKey: ColorKey) => {
+    setPlayerColorMap(prev => {
+      const next = { ...prev, [playerName.toLowerCase()]: colorKey };
+      setGlobalPlayerColorMap(next);
+      return next;
+    });
     try {
       const { error } = await supabase
         .from('players')
@@ -557,13 +646,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .eq('name', playerName);
 
       if (error) throw error;
-
-      setPlayerColorMap(prev => {
-        const next = { ...prev, [playerName.toLowerCase()]: colorKey };
-        setGlobalPlayerColorMap(next);
-        return next;
-      });
     } catch (error) {
+      await loadGames();
       console.error('Error updating player color:', error);
       toast({
         title: "Viga värvi muutmisel",

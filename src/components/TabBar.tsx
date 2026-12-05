@@ -38,7 +38,7 @@ const TabBar = () => {
       <motion.div
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.5, type: "spring", stiffness: 160, damping: 18 }}
+        transition={{ type: "spring", stiffness: 420, damping: 30 }}
         className="ios-blur border border-border/50 rounded-full shadow-lg pointer-events-auto flex items-center gap-0.5 p-1.5"
       >
         {/* Back button when on timer page (hidden in finished phase) */}
