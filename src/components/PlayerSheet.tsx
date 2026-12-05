@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
+import { useSheetFlight } from "@/hooks/useSheetFlight";
 import { getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
@@ -23,6 +24,7 @@ interface Props {
 /** A player's season: where they stand and how they do in each game that counts. */
 const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStandings, season }: Props) => {
   const navigate = useNavigate();
+  const sheet = useSheetFlight(open, `[data-player="${CSS.escape(player)}"]`);
   const names = standings.map((s) => s.name);
   const total = standings.find((s) => s.name === player)?.score ?? 0;
   const rank = 1 + standings.filter((s) => s.score > total).length;
@@ -62,6 +64,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent
+        ref={sheet}
         className="inset-x-0 bottom-0 max-h-[96dvh] rounded-b-none rounded-t-[32px]"
         style={{ background: "hsl(var(--background))" }}
         aria-describedby={undefined}
@@ -78,8 +81,8 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
           <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
-            <p className="font-score text-[120px] leading-none tabular-nums">{total}</p>
-            <DrawerTitle className="mt-1 text-[26px] font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
+            <p data-flight-target="score" className="font-score text-[120px] leading-none tabular-nums">{total}</p>
+            <DrawerTitle data-flight-target="title" className="mt-1 text-[26px] font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
             <p className="mt-1 text-sm">
               {rank}. koht · {margin > 0 ? `${margin} p ees` : margin === 0 ? "viigis" : `${-margin} p liidrist maas`}
             </p>

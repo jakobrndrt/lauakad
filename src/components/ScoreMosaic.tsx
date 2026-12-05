@@ -32,6 +32,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
             return (
               <motion.div
                 key={name}
+                data-player={name}
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: "spring", stiffness: 480, damping: 34, delay: i * 0.025 }}
@@ -47,7 +48,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                 />
                 <div className="pointer-events-none flex h-full flex-col justify-between p-4">
                   <div>
-                    <p className="truncate font-heading text-[clamp(15px,11cqw,22px)] font-bold leading-[1.5]">{getDisplayName(name)}</p>
+                    <p data-flight="title" className="truncate font-heading text-[clamp(15px,11cqw,22px)] font-bold leading-[1.5]">{getDisplayName(name)}</p>
                     {wins !== undefined && (
                       <button
                         type="button"
@@ -61,7 +62,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="font-score text-[min(44cqw,36cqh)] tabular-nums leading-none">{score}</p>
+                    <p data-flight="score" className="font-score text-[min(44cqw,36cqh)] tabular-nums leading-none">{score}</p>
                   </div>
                 </div>
               </motion.div>

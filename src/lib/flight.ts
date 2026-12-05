@@ -1,20 +1,21 @@
 /**
- * The icon and name of a game box travel to their places on the game's sheet, and back.
+ * What was tapped (a game box, a player's bar) lends its icon, name or score to the sheet that opens,
+ * and gets them back when it closes. Parts are marked data-flight and data-flight-target.
  * Copies of them fly above everything while the real ones are hidden at both ends.
  */
 
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 const IN_MS = 420;
 const OUT_MS = 340;
-const PARTS = ["icon", "title"] as const;
+const PARTS = ["icon", "title", "score"] as const;
 type Part = (typeof PARTS)[number];
 
-/** Where the lettering is, which for a wide centred heading is much less than its box. */
+/** Where the lettering is, which for a wide centred heading is much less than its element. */
 const textRect = (el: HTMLElement) => {
   const range = document.createRange();
   range.selectNodeContents(el);
   const text = range.getBoundingClientRect();
-  // a name cut short on the box ends where the box does
+  // a name cut short ends where its element does
   const box = el.getBoundingClientRect();
   return new DOMRect(text.x, text.y, Math.min(text.width, box.width), text.height);
 };
@@ -23,8 +24,8 @@ const shift = (rect: DOMRect, dy: number) => new DOMRect(rect.x, rect.y + dy, re
 
 interface Flight {
   copy: HTMLElement;
-  /** the transform that lays the copy over the box */
-  onBox: string;
+  /** the transform that lays the copy over where it came from */
+  onSource: string;
   /** a cover picture takes over from the icon, so it fades as it arrives */
   fades: boolean;
 }
@@ -33,7 +34,7 @@ const makeFlight = (part: Part, source: HTMLElement, target: HTMLElement, dy: nu
   const dest = shift(target.getBoundingClientRect(), dy);
   const fades = part === "icon" && !(target instanceof HTMLImageElement);
   let copy: HTMLElement;
-  let onBox: string;
+  let onSource: string;
 
   if (part === "icon") {
     const from = source.getBoundingClientRect();
@@ -44,7 +45,7 @@ const makeFlight = (part: Part, source: HTMLElement, target: HTMLElement, dy: nu
     const left = dest.x + (dest.width - size) / 2;
     const top = dest.y + (dest.height - size) / 2;
     Object.assign(copy.style, { left: `${left}px`, top: `${top}px`, width: `${size}px`, height: `${size}px`, objectFit: "contain" });
-    onBox = `translate(${from.x - left}px, ${from.y - top}px) scale(${from.width / size})`;
+    onSource = `translate(${from.x - left}px, ${from.y - top}px) scale(${from.width / size})`;
   } else {
     const style = getComputedStyle(target);
     copy = document.createElement("div");
@@ -53,7 +54,11 @@ const makeFlight = (part: Part, source: HTMLElement, target: HTMLElement, dy: nu
       left: `${dest.x}px`,
       top: `${dest.y}px`,
       width: `${dest.width}px`,
-      font: style.font,
+      // one by one: the `font` shorthand reads back empty when figure styles are set
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      fontVariantNumeric: style.fontVariantNumeric,
       lineHeight: style.lineHeight,
       letterSpacing: style.letterSpacing,
       textAlign: style.textAlign,
@@ -65,7 +70,7 @@ const makeFlight = (part: Part, source: HTMLElement, target: HTMLElement, dy: nu
     // left edge to left edge, middle to middle
     const x = from.x - dest.x - (to.x - dest.x) * scale;
     const y = from.y + from.height / 2 - dest.y - (to.y + to.height / 2 - dest.y) * scale;
-    onBox = `translate(${x}px, ${y}px) scale(${scale})`;
+    onSource = `translate(${x}px, ${y}px) scale(${scale})`;
   }
 
   Object.assign(copy.style, {
@@ -77,19 +82,20 @@ const makeFlight = (part: Part, source: HTMLElement, target: HTMLElement, dy: nu
     willChange: "transform",
   });
   copy.setAttribute("aria-hidden", "true");
-  return { copy, onBox, fades };
+  return { copy, onSource, fades };
 };
 
 const onScreen = (rect: DOMRect) =>
   rect.width > 0 && rect.right > 0 && rect.left < window.innerWidth && rect.bottom > 0 && rect.top < window.innerHeight;
 
 /**
- * Flies from the box to the sheet ("in") or back ("out"). Returns a function that ends it at once
- * and shows the real parts again; after an "in" flight the box stays bare until that is called.
+ * Flies from the source to the sheet ("in") or back ("out"). Returns a function that ends it at once
+ * and shows the real parts again; after an "in" flight the source stays bare until that is called.
  */
-export function boxFlight(gameId: string, sheet: HTMLElement, direction: "in" | "out"): () => void {
-  const box = document.querySelector<HTMLElement>(`[data-game-box="${gameId}"]`);
-  if (!box || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !onScreen(box.getBoundingClientRect())) {
+export function flight(selector: string, sheet: HTMLElement, direction: "in" | "out"): () => void {
+  const from = document.querySelector<HTMLElement>(selector);
+  // a source on the page being left behind (inert) is not flown back to
+  if (!from || from.closest("[inert]") || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !onScreen(from.getBoundingClientRect())) {
     return () => {};
   }
   // on the way in the sheet is still sliding up; aim for where it will stop
@@ -103,11 +109,13 @@ export function boxFlight(gameId: string, sheet: HTMLElement, direction: "in" | 
   const atTarget: HTMLElement[] = [];
 
   for (const part of PARTS) {
-    const source = box.querySelector<HTMLElement>(`[data-flight="${part}"]`);
+    const source = from.querySelector<HTMLElement>(`[data-flight="${part}"]`);
     const target = sheet.querySelector<HTMLElement>(`[data-flight-target="${part}"]`);
     if (!source || !target || !onScreen(shift(target.getBoundingClientRect(), dy))) continue;
+    // a bar showing an earlier game night has another number, which must not turn into the total mid-air
+    if (part === "score" && source.textContent !== target.textContent) continue;
 
-    const { copy, onBox, fades } = makeFlight(part, source, target, dy);
+    const { copy, onSource, fades } = makeFlight(part, source, target, dy);
     document.body.appendChild(copy);
     copies.push(copy);
     hide(source);
@@ -116,7 +124,7 @@ export function boxFlight(gameId: string, sheet: HTMLElement, direction: "in" | 
       atTarget.push(target);
     }
 
-    const away = { transform: onBox, opacity: 1 };
+    const away = { transform: onSource, opacity: 1 };
     const landed = { transform: "none", opacity: fades ? 0 : 1 };
     const frames = direction === "in" ? [away, landed] : [landed.opacity ? landed : { ...landed, opacity: 0.4 }, away];
     copy.animate(frames, { duration: direction === "in" ? IN_MS : OUT_MS, easing: EASE, fill: "both" });
@@ -125,7 +133,7 @@ export function boxFlight(gameId: string, sheet: HTMLElement, direction: "in" | 
   const land = () => {
     window.clearTimeout(timer);
     copies.forEach((copy) => copy.remove());
-    // on the way in only the sheet's parts come back; the box stays emptied until it is closed
+    // on the way in only the sheet's parts come back; the source stays emptied until it is closed
     (direction === "in" ? atTarget : hidden).forEach((el) => (el.style.visibility = ""));
   };
   const timer = window.setTimeout(land, direction === "in" ? IN_MS : OUT_MS);

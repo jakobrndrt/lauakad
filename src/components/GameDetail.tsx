@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { boxFlight } from "@/lib/boxFlight";
+import { useState } from "react";
+import { useSheetFlight } from "@/hooks/useSheetFlight";
 import { useNavigate } from "react-router-dom";
 import { BookOpen, Calculator, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -49,29 +49,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
   const [deleteRoundDialogOpen, setDeleteRoundDialogOpen] = useState(false);
   const [roundToDelete, setRoundToDelete] = useState<number | null>(null);
 
-  const sheet = useRef<HTMLDivElement>(null);
-  const endFlight = useRef<() => void>(() => {});
-  const wasOpen = useRef(false);
-
-  useLayoutEffect(() => {
-    if (detailOpen === wasOpen.current) return;
-    wasOpen.current = detailOpen;
-    const fly = (direction: "in" | "out") => {
-      endFlight.current();
-      if (sheet.current) endFlight.current = boxFlight(game.id, sheet.current, direction);
-    };
-    if (!detailOpen) {
-      fly("out");
-      return;
-    }
-    if (!fromBox) return;
-    // the sheet is only in the page a frame after it is asked for
-    const frame = requestAnimationFrame(() => fly("in"));
-    return () => cancelAnimationFrame(frame);
-  }, [detailOpen, fromBox, game.id]);
-
-  // if the sheet goes away mid-flight, the box gets its parts back
-  useLayoutEffect(() => () => endFlight.current(), []);
+  const sheet = useSheetFlight(detailOpen, `[data-game-box="${game.id}"]`, fromBox);
 
   const sortedPlayers = [...game.players].sort((a, b) => b.total - a.total);
   const winner = sortedPlayers[0];
