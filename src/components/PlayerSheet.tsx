@@ -1,6 +1,9 @@
-import { X } from "lucide-react";
+import { useState } from "react";
+import { MoreHorizontal, Palette, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import ColorPicker from "@/components/ColorPicker";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { useSheetFlight } from "@/hooks/useSheetFlight";
 import { getGameIcon } from "@/lib/gameIcons";
@@ -24,6 +27,7 @@ interface Props {
 /** A player's season: where they stand and how they do in each game that counts. */
 const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStandings, season }: Props) => {
   const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
   const sheet = useSheetFlight(open, `[data-player="${CSS.escape(player)}"]`);
   const names = standings.map((s) => s.name);
   const total = standings.find((s) => s.name === player)?.score ?? 0;
@@ -62,6 +66,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
   ];
 
   return (
+    <>
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent
         ref={sheet}
@@ -77,6 +82,21 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         >
           <X className="h-5 w-5" />
         </button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="Mängija seaded"
+            className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="z-[10001] w-56 rounded-2xl p-1.5">
+            <DropdownMenuItem className="rounded-xl py-3 pl-9 text-[15px]" onSelect={() => setEditing(true)}>
+              <Palette className="absolute left-3 h-4 w-4" />
+              Nimi ja värv
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
           <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
@@ -139,6 +159,26 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         </div>
       </DrawerContent>
     </Drawer>
+
+    <Drawer open={editing} onOpenChange={setEditing}>
+      <DrawerContent aria-describedby={undefined}>
+        <div className="flex items-center gap-3 p-4 pb-3">
+          <DrawerTitle className="flex-1 font-heading text-lg leading-[1.6]">Nimi ja värv</DrawerTitle>
+          <button
+            type="button"
+            aria-label="Valmis"
+            onClick={() => setEditing(false)}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] transition-transform active:scale-90"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="px-4 pb-6">
+          <ColorPicker key={player} playerName={player} />
+        </div>
+      </DrawerContent>
+    </Drawer>
+    </>
   );
 };
 

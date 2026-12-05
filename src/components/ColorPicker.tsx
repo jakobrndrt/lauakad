@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useGames } from "@/contexts/GamesContext";
-import { players } from "@/data/gamesData";
 import { ALL_COLOR_KEYS, ColorKey, getColorLabel, getColorSwatchStyle, getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
 import { cn } from "@/lib/utils";
@@ -12,7 +11,8 @@ const noiseOverlayStyle = {
   backgroundSize: "200px 200px",
 };
 
-const PlayerRow = ({ playerName, index }: { playerName: string; index: number }) => {
+/** One player's name and colour. */
+const ColorPicker = ({ playerName }: { playerName: string }) => {
   const { playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName } = useGames();
   const currentColor = playerColorMap[playerName.toLowerCase()];
   const usedColors = new Set(Object.values(playerColorMap));
@@ -45,12 +45,7 @@ const PlayerRow = ({ playerName, index }: { playerName: string; index: number })
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.025, duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      className="space-y-2"
-    >
+    <div className="space-y-3">
       {/* Player name with current color preview */}
       <div
         className="rounded-xl overflow-hidden h-14 flex items-center px-4 relative"
@@ -94,7 +89,7 @@ const PlayerRow = ({ playerName, index }: { playerName: string; index: number })
       </div>
 
       {/* Color swatches */}
-      <div className="flex gap-2 px-1">
+      <div className="flex flex-wrap justify-between gap-2 px-1 py-1">
         {ALL_COLOR_KEYS.map((colorKey) => {
           const isSelected = currentColor === colorKey;
           const isUsedByOther = usedColors.has(colorKey) && !isSelected;
@@ -122,16 +117,6 @@ const PlayerRow = ({ playerName, index }: { playerName: string; index: number })
           );
         })}
       </div>
-    </motion.div>
-  );
-};
-
-const ColorPicker = () => {
-  return (
-    <div className="space-y-4">
-      {players.map((playerName, i) => (
-        <PlayerRow key={playerName} playerName={playerName} index={i} />
-      ))}
     </div>
   );
 };

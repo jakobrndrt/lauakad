@@ -102,7 +102,8 @@ export function flight(selector: string, sheet: HTMLElement, direction: "in" | "
   const dy = direction === "in" ? sheet.offsetTop - sheet.getBoundingClientRect().top : 0;
   const hidden: HTMLElement[] = [];
   const hide = (el: HTMLElement) => {
-    el.style.visibility = "hidden";
+    // opacity, not visibility: iPhone Safari can leave a cut-off name unpainted after visibility returns
+    el.style.opacity = "0";
     hidden.push(el);
   };
   const copies: HTMLElement[] = [];
@@ -134,12 +135,12 @@ export function flight(selector: string, sheet: HTMLElement, direction: "in" | "
     window.clearTimeout(timer);
     copies.forEach((copy) => copy.remove());
     // on the way in only the sheet's parts come back; the source stays emptied until it is closed
-    (direction === "in" ? atTarget : hidden).forEach((el) => (el.style.visibility = ""));
+    (direction === "in" ? atTarget : hidden).forEach((el) => (el.style.opacity = ""));
   };
   const timer = window.setTimeout(land, direction === "in" ? IN_MS : OUT_MS);
 
   return () => {
     land();
-    hidden.forEach((el) => (el.style.visibility = ""));
+    hidden.forEach((el) => (el.style.opacity = ""));
   };
 }

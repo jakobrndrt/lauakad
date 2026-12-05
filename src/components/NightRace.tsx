@@ -202,7 +202,7 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
               onClick={() => onOpenPlayer(name)}
               data-player={name}
               aria-label={`${getDisplayName(name)}, ${Math.round(score)} punkti`}
-              className={cn("relative block max-h-[100px] min-h-[52px] w-full flex-1 overflow-hidden rounded-[30px] bg-foreground/[0.03] text-left", getPlayerTextColor(name))}
+              className={cn("relative block min-h-[52px] w-full flex-1 overflow-hidden rounded-[30px] bg-foreground/[0.03] text-left", getPlayerTextColor(name))}
             >
               <span
                 className="absolute inset-y-0 left-0 isolate min-w-[60px] overflow-hidden rounded-[30px] shadow-[inset_0_-5px_0_rgba(0,0,0,0.06)]"
@@ -210,10 +210,10 @@ const NightRace = ({ games, standings, season, onOpenPlayer }: Props) => {
               >
                 <span aria-hidden className="absolute inset-0 opacity-40 mix-blend-overlay" style={grainStyle} />
               </span>
-              <span data-flight="title" className="absolute left-5 top-1/2 -translate-y-1/2 font-heading text-[18px] font-bold">{getDisplayName(name)}</span>
+              <span data-flight="title" className="absolute left-5 top-1/2 -translate-y-1/2 font-heading text-[20px] font-bold">{getDisplayName(name)}</span>
               <span
                 data-flight="score"
-                className="absolute top-1/2 -translate-x-full -translate-y-1/2 pr-4 font-score text-[46px] tabular-nums leading-none"
+                className="absolute top-1/2 -translate-x-full -translate-y-1/2 pr-4 font-score text-[54px] tabular-nums leading-none"
                 style={{ left: numberAt }}
               >
                 {Math.round(score)}
