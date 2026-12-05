@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
 import GameSpinner from "@/components/GameSpinner";
+import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
 import { motion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
@@ -180,6 +181,7 @@ const Games = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden">
+      <TopFade scrollY={scrollY} />
       <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24">
         <header className="mx-auto max-w-2xl px-5 pt-4">
           <h1 className="text-2xl font-bold leading-[1.5]">

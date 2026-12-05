@@ -24,9 +24,8 @@ const SetupSheet = ({ page, open, onOpenChange }: Props) => {
   const closing = useRef<number>();
   useEffect(() => () => window.clearTimeout(closing.current), []);
 
-  // a view is one choice, so the sheet gets out of the way once the pill has slid over
-  const pickView = (next: StandingsView) => {
-    setView(next);
+  // once something is picked the sheet gets out of the way, after the pill has slid over
+  const closeSoon = () => {
     window.clearTimeout(closing.current);
     closing.current = window.setTimeout(() => onOpenChange(false), 180);
   };
@@ -51,7 +50,10 @@ const SetupSheet = ({ page, open, onOpenChange }: Props) => {
             <Segmented<StandingsView>
               label="Vaade"
               value={view}
-              onChange={pickView}
+              onChange={(next) => {
+                setView(next);
+                closeSoon();
+              }}
               options={[
                 { value: "race", label: "Võidusõit" },
                 { value: "overall", label: "Üldseis" },
@@ -62,7 +64,10 @@ const SetupSheet = ({ page, open, onOpenChange }: Props) => {
               label="Järjesta"
               stacked
               value={sortBy}
-              onChange={chooseSort}
+              onChange={(next) => {
+                chooseSort(next);
+                closeSoon();
+              }}
               options={[
                 { value: "rounds", label: sortBy === "rounds" && roundsDirection === "asc" ? "Vähim mängitud ↑" : "Enim mängitud ↓" },
                 { value: "winner", label: "Liidri järgi" },
@@ -73,7 +78,11 @@ const SetupSheet = ({ page, open, onOpenChange }: Props) => {
           <Segmented
             label="Hooaeg"
             value={selectedSeason?.toString() ?? "all"}
-            onChange={(value) => setSelectedSeason(value === "all" ? null : parseInt(value))}
+            onChange={(value) => {
+              setSelectedSeason(value === "all" ? null : parseInt(value));
+              // on the scores page the season is often flipped back and forth, so the sheet stays
+              if (page === "games") closeSoon();
+            }}
             options={SEASONS}
           />
         </div>
