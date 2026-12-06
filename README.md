@@ -12,6 +12,11 @@ Board game score tracker. React + Vite, hosted on GitHub Pages, data in Supabase
 ## Local development
 Copy `.env.example` to `.env`, fill it in, then `npm install && npm run dev`.
 
+## Game pictures
+Rendered from the recipes in `art/games.py` into `public/art/<name>/` (25 angles each, so the picture can turn).
+New game: add a recipe, run `python art/render.py <name>` (needs `pip install bpy pillow`), then add the game's
+name to `ART_SLUGS` in `src/lib/gameIcons.ts`. A game without a recipe shows its stored icon, if it has one.
+
 ## Rules for this repo
 It is public. Never commit the PIN, secret or service role keys, API keys or data exports.
 

@@ -12,7 +12,8 @@ import { formatEstonianDate } from "@/lib/estonianDate";
 import { BULK_LOAD_END } from "@/lib/season";
 import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
 import type { Game } from "@/data/gamesData";
-import { getGameIcon } from "@/lib/gameIcons";
+import { getArtSlug, getGameIcon } from "@/lib/gameIcons";
+import SpinPicture from "./SpinPicture";
 import { getGameStats } from "@/lib/gameStats";
 import { grainStyle } from "@/lib/grain";
 import { gameQuestionLinks } from "@/lib/askClaude";
@@ -106,6 +107,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
 
   const stats = getGameStats(game);
   const icon = getGameIcon(game.name, game.iconUrl);
+  const artSlug = getArtSlug(game.name);
 
   // A see-through tint of the header's text colour, so it works on light and dark boxes.
   const glass = { background: `${sleeve.ink}1f`, color: sleeve.ink };
@@ -171,7 +173,15 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                 </div>
               ) : (
                 <div className="flex h-[300px] items-center justify-center bg-[radial-gradient(circle_at_50%_55%,rgba(255,255,255,0.28),transparent_62%)] pt-6">
-                  {icon && (
+                  {artSlug ? (
+                    <motion.div
+                      initial={fromBox ? false : { scale: 0.6, y: 30, opacity: 0 }}
+                      animate={{ scale: 1, y: 0, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                    >
+                      <SpinPicture key={artSlug} slug={artSlug} className="h-56 w-56 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)]" />
+                    </motion.div>
+                  ) : icon && (
                     <motion.img
                       data-flight-target="icon"
                       src={icon}
