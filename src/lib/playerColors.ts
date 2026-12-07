@@ -217,3 +217,24 @@ export const getColorLabel = (colorKey: ColorKey): string => {
   };
   return labels[colorKey];
 };
+
+
+/** A strong, saturated backdrop in the player's colour, for full-screen moments. */
+export const getPlayerVividStyle = (playerName: string): React.CSSProperties => {
+  const preset = getPreset(playerName);
+  const [a0, a1, a2] = preset.accents;
+  return {
+    background: `
+      radial-gradient(ellipse 80% 60% at 15% 10%, hsl(${a1} / 0.85) 0%, transparent 70%),
+      radial-gradient(ellipse 90% 70% at 90% 95%, hsl(${a0} / 0.9) 0%, transparent 70%),
+      radial-gradient(ellipse 70% 60% at 80% 30%, hsl(${a2} / 0.6) 0%, transparent 70%),
+      hsl(${preset.main})`,
+  };
+};
+
+/** Light colours (pink) need dark writing on top, the rest takes white. */
+export const isLightPlayerColor = (playerName: string): boolean =>
+  parseFloat(getPreset(playerName).main.split(" ")[2]) >= 60;
+
+/** The player's colour itself, e.g. for bars. */
+export const getPlayerMainColor = (playerName: string): string => `hsl(${getPreset(playerName).main})`;

@@ -16,6 +16,7 @@ import { holdKeyboard } from "@/lib/keyboard";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
 import GameSpinner from "@/components/GameSpinner";
+import WrapCards from "@/components/WrapCards";
 import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
@@ -196,6 +197,7 @@ const Games = () => {
         </header>
         )}
         <div className="max-w-2xl mx-auto p-4 pt-5 space-y-3">
+          {!loading && <WrapCards games={games} />}
           {loading ? (
             <LoadingShapes />
           ) : seasonFilteredGames.length === 0 ? (
