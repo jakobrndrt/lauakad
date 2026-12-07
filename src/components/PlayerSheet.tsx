@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { MoreHorizontal, Palette, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import ColorPicker from "@/components/ColorPicker";
+import WrapStory from "@/components/WrapStory";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { useSheetFlight } from "@/hooks/useSheetFlight";
+import { useWrapData } from "@/hooks/useWrapData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
@@ -28,6 +31,8 @@ interface Props {
 const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStandings, season }: Props) => {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [wrap, setWrap] = useState<"night" | "year" | null>(null);
+  const wraps = useWrapData(games, player);
   const sheet = useSheetFlight(open, `[data-player="${CSS.escape(player)}"]`);
   const names = standings.map((s) => s.name);
   const total = standings.find((s) => s.name === player)?.score ?? 0;
@@ -120,6 +125,23 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
             className="px-4 pb-8 pt-1"
             style={{ background: `linear-gradient(to bottom, ${paper}, ${tint(55)} 36px, ${tint(18)} 90px, hsl(var(--background)) 160px)` }}
           >
+            {wraps && wraps.night.length > 0 && (
+              <div className="mb-3 flex gap-2">
+                {[
+                  { id: "night" as const, label: "Viimane õhtu" },
+                  { id: "year" as const, label: `Aasta ${wraps.year}` },
+                ].map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setWrap(id)}
+                    className="flex h-[52px] flex-1 items-center justify-center rounded-full bg-card/90 text-[15px] font-semibold shadow-[0_8px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-transform active:scale-95"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {rows.length > 0 && (
               <div className="rounded-[28px] bg-card/90 px-4 py-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">
                 {rows.map(({ game, score, share, diff }) => {
@@ -178,6 +200,18 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         </div>
       </DrawerContent>
     </Drawer>
+
+    <AnimatePresence>
+      {wrap && wraps && (
+        <WrapStory
+          key={wrap}
+          slides={wrap === "night" ? wraps.night : wraps.yearSlides}
+          names={names}
+          fileName={`Lauakad ${getDisplayName(player)} ${wrap === "night" ? "mänguõhtu" : wraps.year}`}
+          onClose={() => setWrap(null)}
+        />
+      )}
+    </AnimatePresence>
     </>
   );
 };
