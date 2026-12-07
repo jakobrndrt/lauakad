@@ -72,14 +72,33 @@ export const getSessions = (plays: Play[]): Session[] => {
   return sessions;
 };
 
+/** A timed game, from the timer. */
+export interface Timing {
+  game: string;
+  start: Date;
+  seconds: number;
+}
+
+/** What the timer and the sujefa add on top of the scores. */
+export interface Extra {
+  timers: Timing[];
+  sujefa: { name: string; time: Date }[];
+}
+
 export interface RaceFrame {
   game: string;
   winners: string[];
   totals: Record<string, number>;
 }
 
-export type Slide =
-  | { kind: "intro"; label: string; title: string; plays: number; games: string[]; nights?: number }
+export type Slide = (
+  | { kind: "intro"; label: string; title: string; plays: number; games: string[]; nights?: number; who?: string }
+  | { kind: "facts"; label: string; rows: { big: string; text: string }[] }
+  | { kind: "months"; label: string; counts: number[]; best: number; note: string }
+  | { kind: "me"; label: string; name: string; big: string | number; unit: string; sub: string }
+  | { kind: "rankpath"; label: string; name: string; frames: { game: string; rank: number }[] }
+  | { kind: "mygames"; label: string; name: string; rows: { game: string; wins: number; of: number }[] }
+  | { kind: "versus"; label: string; name: string; ahead: { other: string; n: number; of: number } | null; behind: { other: string; n: number; of: number } | null }
   | { kind: "champion"; label: string; winners: string[]; wins: number; plays: number }
   | { kind: "points"; label: string; rows: { name: string; points: number; wins: number; played: number }[] }
   | { kind: "season"; label: string; rows: { name: string; before: number; after: number; rankBefore: number; rankAfter: number }[] }
@@ -91,7 +110,11 @@ export type Slide =
   | { kind: "favourite"; label: string; game: string; times: number; kings: string[] }
   | { kind: "kings"; label: string; rows: { game: string; name: string; wins: number; of: number }[] }
   | { kind: "titles"; label: string; rows: { name: string; title: string; note: string }[] }
-  | { kind: "outro"; title: string };
+  | { kind: "outro"; title: string }
+) & {
+  /** whose colours the slide wears, when it is not already clear from the slide itself */
+  accent?: string;
+};
 
 const count = <T,>(items: T[], pick: (item: T) => string[]) => {
   const out: Record<string, number> = {};
@@ -207,11 +230,78 @@ const seasonRows = (before: Play[], night: Play[], names: string[]) => {
     .sort((x, y) => y.after - x.after);
 };
 
+const duration = (seconds: number) => {
+  const min = Math.round(seconds / 60);
+  return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`;
+};
+
+const DAY = 86_400_000;
+
+/** Timers and sujefa results that belong to a game night (a timer starts before its score is entered). */
+const inNight = (session: Session, extra: Extra) => ({
+  timers: extra.timers.filter((t) => t.start.getTime() >= session.start.getTime() - 4 * 3_600_000 && t.start.getTime() <= session.end.getTime() + 3_600_000),
+  sujefa: extra.sujefa.filter((r) => r.time.getTime() >= session.start.getTime() - 4 * 3_600_000 && r.time.getTime() <= session.end.getTime() + 3_600_000),
+});
+
+const sujefaPodium = (sujefa: { name: string }[], names: string[], label: string): Slide | null =>
+  sujefa.length >= 2 ? { kind: "podium", label, rows: names.map((name) => ({ name, wins: sujefa.filter((r) => r.name === name).length })).sort((a, b) => b.wins - a.wins) } : null;
+
+/** Time at the table, from the timers. */
+const tableFacts = (timers: Timing[], label: string, total: boolean): Slide | null => {
+  if (timers.length < 2) return null;
+  const longest = [...timers].sort((a, b) => b.seconds - a.seconds)[0];
+  const sum = timers.reduce((acc, t) => acc + t.seconds, 0);
+  const perGame: Record<string, number> = {};
+  for (const t of timers) perGame[t.game] = (perGame[t.game] ?? 0) + t.seconds;
+  const hog = Object.entries(perGame).sort((a, b) => b[1] - a[1])[0];
+  const rows = [
+    { big: duration(sum), text: total ? `mängitud kokku, ${timers.length} mängu` : `mängu ajaga, ${timers.length} mängu` },
+    { big: duration(longest.seconds), text: `pikim mäng: ${longest.game}` },
+  ];
+  if (total && hog) rows.push({ big: duration(hog[1]), text: `kõige rohkem aega: ${hog[0]}` });
+  else rows.push({ big: duration(sum / timers.length), text: "keskmine mäng" });
+  return { kind: "facts", label, rows };
+};
+
+/** Nights per month, and how many ran past midnight. */
+const calendarSlide = (sessions: Session[]): Slide | null => {
+  if (sessions.length < 2) return null;
+  const counts = Array(12).fill(0) as number[];
+  let late = 0;
+  for (const se of sessions) {
+    counts[se.start.getMonth()]++;
+    if (se.end.getDate() !== se.start.getDate() && se.end.getHours() >= 0 && se.end.getHours() < 6) late++;
+  }
+  const best = counts.indexOf(Math.max(...counts));
+  return { kind: "months", label: "Mänguõhtud kuude kaupa", counts, best, note: late ? `${late} õhtut venis üle südaöö` : "" };
+};
+
+/** The pair whose results against each other are most even. */
+const closestRivals = (plays: Play[], names: string[], minGames: number) => {
+  const big = plays.filter((p) => !p.small);
+  let best: { a: string; b: string; aWins: number; bWins: number } | null = null;
+  let gap = Infinity;
+  for (const a of names) {
+    for (const b of names) {
+      if (a >= b) continue;
+      const aWins = big.filter((p) => p.ranks[a] < p.ranks[b]).length;
+      const bWins = big.filter((p) => p.ranks[b] < p.ranks[a]).length;
+      if (aWins + bWins < minGames) continue;
+      const g = Math.abs(aWins - bWins);
+      if (g < gap) {
+        gap = g;
+        best = { a, b, aWins, bWins };
+      }
+    }
+  }
+  return best && gap <= 1 ? best : null;
+};
+
 const MONTHS = ["jaanuar", "veebruar", "märts", "aprill", "mai", "juuni", "juuli", "august", "september", "oktoober", "november", "detsember"];
 
 /** The story for one game night. */
 /** `yearPlays` are all games of that year, to work out the season standing before and after. */
-export const buildSessionWrap = (session: Session, names: string[], yearPlays: Play[]): Slide[] => {
+export const buildSessionWrap = (session: Session, names: string[], yearPlays: Play[], extra: Extra): Slide[] => {
   const { plays } = session;
   if (plays.length === 0) return [];
   const slides: Slide[] = [];
@@ -252,6 +342,12 @@ export const buildSessionWrap = (session: Session, names: string[], yearPlays: P
   const nemesis = findNemesis(plays.filter((p) => !p.small), names, 3);
   if (nemesis) slides.push({ kind: "nemesis", label: "Duell", ...nemesis });
 
+  const night = inNight(session, extra);
+  const table = tableFacts(night.timers, "Laua taga", false);
+  if (table) slides.push(table);
+  const sujefa = sujefaPodium(night.sujefa, names, "Sujefa võidud");
+  if (sujefa) slides.push(sujefa);
+
   if (plays.length >= 2) slides.push(getTitles(plays, names, true));
 
   const earlier = yearPlays.filter((p) => p.time < session.start);
@@ -262,7 +358,7 @@ export const buildSessionWrap = (session: Session, names: string[], yearPlays: P
 };
 
 /** The story for a whole year. */
-export const buildYearWrap = (plays: Play[], sessions: Session[], names: string[], year: number): Slide[] => {
+export const buildYearWrap = (plays: Play[], sessions: Session[], names: string[], year: number, extra: Extra): Slide[] => {
   if (plays.length === 0) return [];
   const slides: Slide[] = [];
   slides.push({ kind: "intro", label: "Aasta kokkuvõte", title: String(year), plays: plays.length, games: unique(plays.map((p) => p.gameName)), nights: sessions.length });
@@ -297,8 +393,173 @@ export const buildYearWrap = (plays: Play[], sessions: Session[], names: string[
 
   const nemesis = findNemesis(plays.filter((p) => !p.small), names, 5);
   if (nemesis) slides.push({ kind: "nemesis", label: "Aasta duell", ...nemesis });
+  const rivals = closestRivals(plays, names, 6);
+  if (rivals && (!nemesis || rivals.a !== nemesis.a || rivals.b !== nemesis.b) && (!nemesis || rivals.a !== nemesis.b || rivals.b !== nemesis.a)) slides.push({ kind: "nemesis", label: "Kõige tihedam rivaalitsemine", ...rivals });
+
+  const yearTimers = extra.timers.filter((t) => t.start.getFullYear() === year);
+  const table = tableFacts(yearTimers, "Laua taga aasta jooksul", true);
+  if (table) slides.push(table);
+  const calendar = calendarSlide(sessions);
+  if (calendar) slides.push(calendar);
+  const sujefa = sujefaPodium(extra.sujefa.filter((r) => r.time.getFullYear() === year), names, "Sujefa aasta jooksul");
+  if (sujefa) slides.push(sujefa);
 
   slides.push(getTitles(plays, names, false));
   slides.push({ kind: "outro", title: `Tubli ${year}!` });
+  return slides;
+};
+
+
+// ---------------------------------------------------------------------------
+// One player's own wrap
+// ---------------------------------------------------------------------------
+
+const ordinalPlace = (values: Record<string, number>, who: string) => 1 + Object.keys(values).filter((n) => values[n] > values[who]).length;
+
+/** Who one player finished ahead of most often, and who finished ahead of them most often (big games only). */
+const versusOf = (plays: Play[], names: string[], who: string, minGames: number) => {
+  const big = plays.filter((p) => !p.small);
+  const rows = names
+    .filter((o) => o !== who)
+    .map((other) => ({
+      other,
+      ahead: big.filter((p) => p.ranks[who] < p.ranks[other]).length,
+      behind: big.filter((p) => p.ranks[other] < p.ranks[who]).length,
+      of: big.length,
+    }));
+  if (big.length < minGames) return null;
+  const a = [...rows].sort((x, y) => y.ahead - x.ahead)[0];
+  const b = [...rows].sort((x, y) => y.behind - x.behind)[0];
+  return {
+    ahead: a && a.ahead > 0 ? { other: a.other, n: a.ahead, of: a.of } : null,
+    behind: b && b.behind > 0 ? { other: b.other, n: b.behind, of: b.of } : null,
+  };
+};
+
+const myGames = (plays: Play[], who: string, minPlays: number) => {
+  const byGame: Record<string, { wins: number; of: number }> = {};
+  for (const p of plays) {
+    byGame[p.gameName] ??= { wins: 0, of: 0 };
+    byGame[p.gameName].of++;
+    if (p.winners.includes(who)) byGame[p.gameName].wins++;
+  }
+  return Object.entries(byGame)
+    .filter(([, v]) => v.wins > 0 && v.of >= minPlays)
+    .map(([game, v]) => ({ game, ...v }))
+    .sort((a, b) => b.wins - a.wins || b.wins / b.of - a.wins / a.of)
+    .slice(0, 5);
+};
+
+const myTitle = (plays: Play[], names: string[], night: boolean, who: string): Slide | null => {
+  const row = getTitles(plays, names, night).rows.find((r) => r.name === who);
+  return row ? { kind: "titles", label: night ? "Sinu tiitel" : "Sinu aasta tiitel", rows: [row], accent: who } : null;
+};
+
+/** The story of one game night, for one player. */
+export const buildPlayerSessionWrap = (session: Session, names: string[], yearPlays: Play[], who: string, extra: Extra): Slide[] => {
+  const { plays } = session;
+  if (plays.length === 0) return [];
+  const slides: Slide[] = [];
+  const day = new Date(session.start.getTime() - 6 * 3_600_000);
+  const myWins = plays.filter((p) => p.winners.includes(who)).length;
+  slides.push({ kind: "intro", label: "Mänguõhtu kokkuvõte", title: `${day.getDate()}. ${MONTHS[day.getMonth()]}`, plays: plays.length, games: unique(plays.map((p) => p.gameName)), who, accent: who });
+
+  const counted = plays.filter((p) => p.counted);
+  const points = Object.fromEntries(names.map((n) => [n, counted.reduce((sum, p) => sum + (p.scores[n] ?? 0), 0)]));
+  slides.push({
+    kind: "me",
+    label: "Sinu õhtu",
+    name: who,
+    big: myWins,
+    unit: myWins === 1 ? "võit" : "võitu",
+    sub: counted.length ? `${ordinalPlace(points, who)}. koht · +${points[who]} punkti` : `${plays.length}-st mängust`,
+  });
+
+  if (counted.length >= 3) {
+    const totals = Object.fromEntries(names.map((n) => [n, 0]));
+    const frames = counted.map((p) => {
+      for (const n of names) totals[n] += p.scores[n] ?? 0;
+      return { game: p.gameName, rank: ordinalPlace(totals, who) };
+    });
+    slides.push({ kind: "rankpath", label: "Sinu koht mäng mängu haaval", name: who, frames });
+  }
+
+  const wonRows = myGames(plays, who, 1);
+  if (wonRows.length) slides.push({ kind: "mygames", label: "Sinu võidud", name: who, rows: wonRows });
+
+  const streak = longestStreak(plays);
+  if (streak.length >= 2 && streak.name === who) slides.push({ kind: "streak", label: "Sinu võiduseeria", name: who, length: streak.length, gameNames: streak.gameNames, accent: who });
+
+  const vs = versusOf(plays, names, who, 2);
+  if (vs && (vs.ahead || vs.behind)) slides.push({ kind: "versus", label: "Sinu duellid", name: who, ...vs });
+
+  const mySujefa = inNight(session, extra).sujefa.filter((r) => r.name === who).length;
+  if (mySujefa > 0) slides.push({ kind: "me", label: "Sujefa", name: who, big: mySujefa, unit: mySujefa === 1 ? "sujefa võit" : "sujefa võitu", sub: "see õhtu" });
+
+  const title = myTitle(plays, names, true, who);
+  if (title && plays.length >= 2) slides.push(title);
+
+  const earlier = yearPlays.filter((p) => p.time < session.start);
+  const season = seasonRows(earlier, plays, names);
+  const mine = season.find((r) => r.name === who);
+  if (mine && mine.after !== mine.before) {
+    const moved = mine.rankBefore - mine.rankAfter;
+    slides.push({
+      kind: "me",
+      label: "Hooaja seis",
+      name: who,
+      big: `${mine.before} → ${mine.after}`,
+      unit: "punkti",
+      sub: moved > 0 ? `tõusid ${moved} kohta · nüüd ${mine.rankAfter}.` : moved < 0 ? `langesid ${-moved} kohta · nüüd ${mine.rankAfter}.` : `${mine.rankAfter}. koht jäi samaks`,
+    });
+  }
+  slides.push({ kind: "outro", title: "Järgmise korrani!", accent: who });
+  return slides;
+};
+
+/** The story of the whole year, for one player. */
+export const buildPlayerYearWrap = (plays: Play[], sessions: Session[], names: string[], year: number, who: string, extra: Extra): Slide[] => {
+  if (plays.length === 0) return [];
+  const slides: Slide[] = [];
+  slides.push({ kind: "intro", label: "Aasta kokkuvõte", title: String(year), plays: plays.length, games: unique(plays.map((p) => p.gameName)), nights: sessions.length, who, accent: who });
+
+  const wins = Object.fromEntries(names.map((n) => [n, plays.filter((p) => p.winners.includes(n)).length]));
+  const rate = Math.round((wins[who] / plays.length) * 100);
+  slides.push({ kind: "me", label: "Sinu aasta", name: who, big: wins[who], unit: wins[who] === 1 ? "võit" : "võitu", sub: `${ordinalPlace(wins, who)}. koht · ${rate}% mängudest` });
+
+  const counted = plays.filter((p) => p.counted);
+  if (counted.length) {
+    const points = Object.fromEntries(names.map((n) => [n, counted.reduce((sum, p) => sum + (p.scores[n] ?? 0), 0)]));
+    slides.push({ kind: "me", label: "Punkte aasta jooksul", name: who, big: points[who], unit: "punkti", sub: `${ordinalPlace(points, who)}. koht punktiarvestuses` });
+  }
+
+  const rows = myGames(plays, who, 2);
+  if (rows.length) slides.push({ kind: "mygames", label: "Sinu mängud", name: who, rows });
+
+  const streak = longestStreak(plays);
+  if (streak.length >= 2 && streak.name === who) slides.push({ kind: "streak", label: "Sinu pikim võiduseeria", name: who, length: streak.length, gameNames: streak.gameNames, accent: who });
+
+  const vs = versusOf(plays, names, who, 4);
+  if (vs && (vs.ahead || vs.behind)) slides.push({ kind: "versus", label: "Sinu duellid", name: who, ...vs });
+
+  const big = plays.filter((p) => !p.small);
+  const facts: { big: string; text: string }[] = [];
+  if (big.length >= 5) facts.push({ big: (big.reduce((sum, p) => sum + p.ranks[who], 0) / big.length).toFixed(1).replace(".", ","), text: "keskmine koht suurtes mängudes" });
+  const myWins = plays.filter((p) => p.winners.includes(who));
+  if (myWins.length >= 3) {
+    const byGame = count(myWins, (p) => [p.gameName]);
+    const { best, names: top1 } = top(byGame);
+    facts.push({ big: `${Math.round((best / myWins.length) * 100)}%`, text: `võitudest tuli mängust ${top1[0]}` });
+  }
+  const winMonths = Array(12).fill(0) as number[];
+  for (const p of myWins) winMonths[p.time.getMonth()]++;
+  if (myWins.length >= 3) facts.push({ big: MONTHS[winMonths.indexOf(Math.max(...winMonths))], text: "sinu parim kuu" });
+  const mySujefa = extra.sujefa.filter((r) => r.name === who && r.time.getFullYear() === year).length;
+  if (mySujefa > 0 && facts.length < 4) facts.push({ big: String(mySujefa), text: mySujefa === 1 ? "sujefa võit" : "sujefa võitu" });
+  if (facts.length >= 2) slides.push({ kind: "facts", label: "Sinu aasta numbritena", rows: facts, accent: who });
+
+  const title = myTitle(plays, names, false, who);
+  if (title) slides.push(title);
+  slides.push({ kind: "outro", title: `Tubli ${year}!`, accent: who });
   return slides;
 };

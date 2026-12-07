@@ -38,7 +38,13 @@ const wash = (spots: { name: string; at: string }[]): CSSProperties => ({
 
 const themeOf = (slide: Slide, names: string[]): Theme => {
   const own = (n: string): Theme => ({ style: wash([{ name: n, at: "50% 0%" }]), fg: "text-foreground" });
+  if (slide.accent) return own(slide.accent);
   switch (slide.kind) {
+    case "me":
+    case "rankpath":
+    case "mygames":
+    case "versus":
+      return own(slide.name);
     case "champion":
       return own(slide.winners[0]);
     case "turn":
@@ -147,7 +153,12 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
         <div className="flex h-full flex-col justify-between pb-28 pt-24">
           <motion.div {...rise(0, reduced)}>
             <Label>{slide.label}</Label>
-            <h1 className="mt-4 text-[52px] leading-[1.2]">{slide.title}</h1>
+            {slide.who && (
+              <h2 className="mt-4 text-[40px] leading-[1.2]">
+                <GradientName name={slide.who}>{getDisplayName(slide.who)}</GradientName>
+              </h2>
+            )}
+            <h1 className={cn("text-[52px] leading-[1.2]", slide.who ? "mt-3" : "mt-4")}>{slide.title}</h1>
           </motion.div>
           <motion.div {...rise(1, reduced)} className="flex items-end justify-center gap-0.5">
             {slide.games.slice(0, 4).map((g, i) => (
@@ -425,6 +436,165 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               </motion.div>
             ))}
           </div>
+        </div>
+      );
+
+    case "facts":
+      return (
+        <div className="flex h-full flex-col justify-center gap-5 pb-10 pt-20">
+          <motion.div {...rise(0, reduced)}>
+            <Label>{slide.label}</Label>
+          </motion.div>
+          <div className="flex flex-col gap-6">
+            {slide.rows.map((row, i) => (
+              <motion.div key={row.text} {...rise(i + 1, reduced)}>
+                <p className="font-score text-[64px] leading-[1.05]">{row.big}</p>
+                <p className="mt-1 text-xl font-semibold opacity-80">{row.text}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      );
+
+    case "months": {
+      const max = Math.max(1, ...slide.counts);
+      const short = ["jan", "veb", "mär", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "det"];
+      return (
+        <div className="flex h-full flex-col justify-center gap-7 pb-10 pt-20">
+          <motion.div {...rise(0, reduced)}>
+            <Label>{slide.label}</Label>
+          </motion.div>
+          <div className="flex h-[300px] items-end gap-1.5">
+            {slide.counts.map((c, i) => (
+              <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5" style={{ height: "100%" }}>
+                <span className="text-xs font-bold opacity-70">{c || ""}</span>
+                <motion.div
+                  initial={reduced ? false : { height: 0 }}
+                  animate={{ height: `${c ? Math.max(6, (c / max) * 80) : 1.5}%` }}
+                  transition={{ type: "spring", stiffness: 80, damping: 16, delay: 0.2 + i * 0.06 }}
+                  className="w-full rounded-t-[10px] rounded-b-[4px]"
+                  style={i === slide.best ? getPlayerVividStyle(names[0]) : { background: "color-mix(in srgb, currentColor 18%, transparent)" }}
+                />
+                <span className="text-[10px] font-semibold opacity-60">{short[i]}</span>
+              </div>
+            ))}
+          </div>
+          <motion.div {...rise(3, reduced)}>
+            <p className="text-xl font-bold">Kõige rohkem mänguõhtuid: {short[slide.best]} ({slide.counts[slide.best]})</p>
+            {slide.note && <p className="mt-1 text-lg opacity-75">{slide.note}.</p>}
+          </motion.div>
+        </div>
+      );
+    }
+
+    case "me":
+      return (
+        <div className="flex h-full flex-col justify-center gap-7 pb-10 pt-20">
+          <motion.div {...rise(0, reduced)}>
+            <Label>{slide.label}</Label>
+          </motion.div>
+          <motion.h1 {...rise(1, reduced)} className="text-[48px] leading-[1.2]">
+            <GradientName name={slide.name}>{getDisplayName(slide.name)}</GradientName>
+          </motion.h1>
+          <motion.div {...rise(2, reduced)} className="flex flex-wrap items-baseline gap-x-4">
+            {typeof slide.big === "number" ? <BigNumber value={slide.big} className="text-[170px]" /> : <span className="font-score text-[84px] leading-[1.05]">{slide.big}</span>}
+            <span className="text-2xl font-bold">{slide.unit}</span>
+          </motion.div>
+          <motion.p {...rise(3, reduced)} className="text-xl font-semibold opacity-85">
+            {slide.sub}
+          </motion.p>
+        </div>
+      );
+
+    case "rankpath": {
+      const n = slide.frames.length;
+      const W = 330;
+      const H = 300;
+      const x = (i: number) => 22 + (i * (W - 44)) / Math.max(1, n - 1);
+      const y = (rank: number) => 24 + ((rank - 1) / 3) * (H - 48);
+      const d = slide.frames.map((f, i) => `${i ? "L" : "M"}${x(i)},${y(f.rank)}`).join(" ");
+      const main = getPlayerMainColor(slide.name);
+      return (
+        <div className="flex h-full flex-col justify-center gap-6 pb-10 pt-20">
+          <motion.div {...rise(0, reduced)}>
+            <Label>{slide.label}</Label>
+          </motion.div>
+          <div className="relative">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible">
+              {[1, 2, 3, 4].map((r) => (
+                <g key={r}>
+                  <line x1={0} x2={W} y1={y(r)} y2={y(r)} stroke="currentColor" strokeOpacity={0.12} strokeDasharray="3 6" />
+                  <text x={0} y={y(r) - 8} fontSize={12} fontWeight={700} fill="currentColor" opacity={0.5}>
+                    {r}.
+                  </text>
+                </g>
+              ))}
+              <motion.path d={d} fill="none" stroke={main} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: "easeInOut", delay: 0.3 }} />
+              {slide.frames.map((f, i) => (
+                <motion.circle key={i} cx={x(i)} cy={y(f.rank)} r={9} fill="hsl(var(--background))" stroke={main} strokeWidth={5} initial={reduced ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + (i / n) * 1.3, type: "spring", stiffness: 300, damping: 15 }} style={{ transformOrigin: `${x(i)}px ${y(f.rank)}px` }} />
+              ))}
+            </svg>
+            <div className="relative mt-3 h-10">
+              {slide.frames.map((f, i) => (
+                <div key={i} className="absolute -translate-x-1/2" style={{ left: `${(x(i) / W) * 100}%` }}>
+                  <GamePicture name={f.game} className="h-9 w-9" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <motion.p {...rise(3, reduced)} className="text-xl font-bold">
+            Lõpetasid õhtu {slide.frames[n - 1].rank}. kohal.
+          </motion.p>
+        </div>
+      );
+    }
+
+    case "mygames":
+      return (
+        <div className="flex h-full flex-col justify-center gap-5 pb-10 pt-20">
+          <motion.div {...rise(0, reduced)}>
+            <Label>{slide.label}</Label>
+          </motion.div>
+          <div className="flex flex-col gap-2.5">
+            {slide.rows.map((row, i) => (
+              <motion.div key={row.game} {...rise(i + 1, reduced)}>
+                <Chip name={slide.name} className="flex items-center gap-3 px-4 py-2.5">
+                  <GamePicture name={row.game} className="h-14 w-14 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate text-xl font-bold">{row.game}</span>
+                  <span className="font-score text-3xl leading-none">
+                    {row.wins}/{row.of}
+                  </span>
+                </Chip>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      );
+
+    case "versus":
+      return (
+        <div className="flex h-full flex-col justify-center gap-6 pb-10 pt-20">
+          <motion.div {...rise(0, reduced)}>
+            <Label>{slide.label}</Label>
+          </motion.div>
+          {[
+            { text: "Kõige sagedamini ees", v: slide.ahead },
+            { text: "Kõige sagedamini sinust ees", v: slide.behind },
+          ].map(
+            (row, i) =>
+              row.v && (
+                <motion.div key={row.text} {...rise(i + 1, reduced)}>
+                  <p className="mb-2 text-base font-semibold opacity-70">{row.text}</p>
+                  <Chip name={row.v.other} className="flex items-center justify-between px-5 py-5">
+                    <span className="text-3xl font-bold">{getDisplayName(row.v.other)}</span>
+                    <span className="font-score text-5xl leading-none">
+                      {row.v.n}
+                      <span className="text-2xl opacity-70">/{row.v.of}</span>
+                    </span>
+                  </Chip>
+                </motion.div>
+              ),
+          )}
         </div>
       );
 
