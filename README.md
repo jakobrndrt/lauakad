@@ -1,23 +1,74 @@
 # Lauakad
 
-Board game score tracker. React + Vite, hosted on GitHub Pages, data in Supabase.
+A score tracker for board game nights. Four friends, one shared link, no accounts to manage.
+Open it on your phone, start a game, enter the points afterwards, and the app keeps the season standings.
 
-## Setup
-1. **Database:** run `supabase/migrations/` (Supabase GitHub integration, or paste into the SQL Editor).
-2. **Login:** Supabase > Authentication > add user `lauakad@shared.local`, password = 6-digit PIN, auto-confirm. Turn off new sign-ups.
-3. **Access:** add that user to `public.app_members`:
+It is a normal website that you host yourself for free, and it works well as an iPhone home-screen app.
+The screen text is in Estonian; see [Translating](#translating) if you want another language.
+
+## What it does
+
+- **Games shelf:** each board game is a card with its own 3D picture that turns when you open it. Add your own games in the app.
+- **Scores per game:** enter each play of a game; a win, or a 4-3-2-1 placement, goes into the season total. Small games can be left out of the total.
+- **Standings:** season totals, a night-by-night race chart, and past seasons.
+- **Timer:** start it when a game begins, lock the phone, and it still has the right time when the game ends.
+- **Game night and year wrap:** after a night, a tap-through story of who won, how the points moved and what the standings were before and after. There is also a yearly one. Every slide can be saved as a picture for the group chat.
+- **Shared login:** one 6-digit PIN for the whole group, nobody signs up.
+
+## What you need
+
+- A free [GitHub](https://github.com) account (hosts the site on GitHub Pages).
+- A free [Supabase](https://supabase.com) project (stores the data).
+- About 20 minutes. You do not need to install anything unless you want to change the code.
+
+## Set it up
+
+1. **Copy the project.** Click **Fork** on GitHub. Keep the repository name `lauakad`, or see [Using another name](#using-another-name).
+2. **Create the database.** In Supabase, open **SQL Editor** and run the files in `supabase/migrations/` in order (oldest first).
+3. **Add your players.** In the SQL Editor, one row per player (the app is built for four):
+   `insert into public.players (name) values ('Ann'), ('Ben'), ('Cleo'), ('Dan');`
+4. **Create the shared login.** Supabase > Authentication > Users > add user `lauakad@shared.local`, with your 6-digit PIN as the password, auto-confirm on. Then turn **off** new sign-ups (Authentication > Sign In / Providers).
+5. **Let that login in.** In the SQL Editor:
    `insert into public.app_members select id from auth.users where email = 'lauakad@shared.local';`
-4. **Hosting:** GitHub > Settings > Pages > Source: GitHub Actions. Add repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+6. **Connect the site to the database.** In Supabase, Project Settings > API, copy the Project URL and the publishable (anon) key. In your GitHub fork, Settings > Secrets and variables > Actions > **Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with those two values.
+7. **Turn on hosting.** GitHub fork > Settings > Pages > Source: **GitHub Actions**. Then Actions > "Deploy to GitHub Pages" > **Run workflow**.
+8. **Open it** at `https://<your-github-name>.github.io/lauakad/` and enter the PIN. On iPhone: Share > Add to Home Screen.
 
-## Local development
-Copy `.env.example` to `.env`, fill it in, then `npm install && npm run dev`.
+To change the PIN later, edit the user's password in Supabase > Authentication > Users.
+
+## Run it on your own computer (optional)
+
+Needs [Node.js](https://nodejs.org) 22.
+
+```
+cp .env.example .env     # fill in the two Supabase values
+npm install
+npm run dev
+```
+
+## Using another name
+
+The site is served from `/lauakad/`. If you rename the repository, change that path in `vite.config.ts` (`base`) and in `public/manifest.webmanifest` (`id`, `start_url`, `scope`).
+
+## Translating
+
+The text is written directly in the components under `src/`. Ask an AI assistant to translate the Estonian strings, or search the code for them.
 
 ## Game pictures
+
 Rendered from the recipes in `art/games.py` into `public/art/<name>/` (25 angles each, so the picture can turn).
 New game: add a recipe, run `python art/render.py <name>` (needs `pip install bpy pillow`), then add the game's
 name to `ART_SLUGS` in `src/lib/gameIcons.ts`. A game without a recipe shows its stored icon, if it has one.
 
-## Rules for this repo
-It is public. Never commit the PIN, secret or service role keys, API keys or data exports.
+## Keeping your data private
 
-GitHub may disable the scheduled keep-alive after 60 days without repository activity; re-enable it under Actions.
+This repository is public, so never commit the PIN, secret or service role keys, API keys or data exports.
+The publishable key is meant to be public; the database only answers to the signed-in shared login.
+
+A scheduled job pings Supabase daily so the free project does not pause. GitHub may disable it after 60 days
+without repository activity; re-enable it under Actions.
+
+## Using an AI assistant
+
+Paste this repository's link into your AI tool and ask it to help you set it up, change it, or add features.
+[`AGENTS.md`](AGENTS.md) is written for it: how the project is laid out, how to set it up with you, and what to avoid.
