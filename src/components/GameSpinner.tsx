@@ -155,7 +155,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
   const paper = sleeve?.paper ?? "hsl(var(--background))";
   const glass = { background: sleeve ? `${sleeve.ink}1f` : "transparent", color: ink };
   const tint = (percent: number) => `color-mix(in srgb, ${paper} ${percent}%, hsl(var(--background)))`;
-  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
+  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-caption font-medium transition-transform active:scale-90";
   const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   return (
@@ -172,7 +172,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
       {!picked && (
         // as tall as a result, so the sheet does not jump when the pick lands
         <div className="flex h-[min(678px,96dvh)] flex-col">
-          <DrawerTitle className="px-16 pb-4 pt-[26px] text-center text-sm font-semibold opacity-70">
+          <DrawerTitle className="px-16 pb-4 pt-[26px] text-center text-body-sm font-semibold opacity-70">
             Mida järgmisena mängime?
           </DrawerTitle>
           <div
@@ -209,7 +209,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
           )}
 
-          <DrawerTitle className="px-16 pt-[26px] text-center text-sm font-semibold opacity-70">
+          <DrawerTitle className="px-16 pt-[26px] text-center text-body-sm font-semibold opacity-70">
             Mida järgmisena mängime?
           </DrawerTitle>
 
@@ -233,8 +233,8 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
 
           <div className={cn("relative px-5 text-center", stats?.rounds ? "pb-5" : "pb-10")}>
             <div>
-              <p className="font-heading text-[26px] font-bold leading-snug">{picked?.game.name ?? "\u00a0"}</p>
-              <p className="mt-1 text-sm opacity-80">
+              <p className="font-heading text-title-xl font-bold leading-snug">{picked?.game.name ?? "\u00a0"}</p>
+              <p className="mt-1 text-body-sm opacity-80">
                 {!stats || stats.rounds === 0
                   ? "Pole veel tulemusi"
                   : `Mängitud ${stats.rounds}× · viimati ${stats.lastLabel === "Ammu" ? "enne okt 2025" : stats.lastLabel}`}
@@ -295,7 +295,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
                   style={i === 0 && p.total > (stats.points[1]?.total ?? 0) ? getPlayerGradientStyle(p.name) : undefined}
                 >
                   <span className={cn("font-score text-4xl leading-none tabular-nums", getPlayerTextColor(p.name))}>{p.total}</span>
-                  <span className={cn("max-w-full truncate text-xs font-semibold", getPlayerTextColor(p.name))}>{getDisplayName(p.name)}</span>
+                  <span className={cn("max-w-full truncate text-caption font-semibold", getPlayerTextColor(p.name))}>{getDisplayName(p.name)}</span>
                 </div>
               ))}
             </motion.section>

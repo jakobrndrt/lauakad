@@ -17,7 +17,7 @@ const Segmented = <T extends string | number>({ label, options, value, onChange,
   const reducedMotion = useReducedMotion();
   return (
     <section>
-      <h3 className="mb-2 px-1 font-sans text-sm text-muted-foreground">{label}</h3>
+      <h3 className="mb-2 px-1 font-sans text-body-sm text-muted-foreground">{label}</h3>
       <div role="radiogroup" aria-label={label} className={cn("flex bg-foreground/[0.07] p-1", stacked ? "flex-col rounded-[28px]" : "rounded-full")}>
         {options.map((option) => (
           <button
@@ -27,7 +27,7 @@ const Segmented = <T extends string | number>({ label, options, value, onChange,
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
             className={cn(
-              "relative h-12 rounded-full text-[16px] font-semibold transition-colors",
+              "relative h-12 rounded-full text-body font-semibold transition-colors",
               !stacked && "flex-1",
               value === option.value ? "text-background" : "text-foreground",
             )}

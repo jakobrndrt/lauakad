@@ -48,12 +48,12 @@ export const BoxFace = ({ game }: { game: Game }) => {
       <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
       {icon ? <img data-flight="icon" src={icon} alt="" draggable={false} className="relative ml-1 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="h-11 w-11 shrink-0" />}
       <span className="relative flex min-w-0 flex-1 flex-col">
-        <span data-flight="title" className="truncate font-heading text-[17px] font-bold leading-[1.55]">
+        <span data-flight="title" className="truncate font-heading text-body font-bold leading-[1.55]">
           {game.name}
           {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
         </span>
         {rounds > 0 && (
-          <span className="text-xs font-semibold leading-tight tabular-nums opacity-70">
+          <span className="text-caption font-semibold leading-tight tabular-nums opacity-70">
             {rounds} {rounds === 1 ? "kord" : "korda"}
           </span>
         )}

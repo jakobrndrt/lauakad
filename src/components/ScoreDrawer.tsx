@@ -51,7 +51,7 @@ const ScoreDrawer = ({ open, onOpenChange, submitLabel, game, sleeve, scores, on
             onChange={onChange}
             ink={ink}
             heading={(text) => (
-              <DrawerTitle className="flex min-h-[72px] items-center justify-center px-12 text-center text-base font-bold leading-snug" style={{ color: ink }}>
+              <DrawerTitle className="flex min-h-[72px] items-center justify-center px-12 text-center text-body font-bold leading-snug" style={{ color: ink }}>
                 {text}
               </DrawerTitle>
             )}

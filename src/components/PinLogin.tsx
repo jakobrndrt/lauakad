@@ -152,7 +152,7 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
           <h1 className="font-heading text-6xl text-foreground tracking-tight">
             Lauakad
           </h1>
-          <p className="text-muted-foreground text-sm">Sisesta PIN-kood</p>
+          <p className="text-muted-foreground text-body-sm">Sisesta PIN-kood</p>
         </div>
 
         {/* PIN slots — tapping anywhere refocuses input */}
@@ -200,12 +200,12 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
           })}
         </motion.div>
 
-        <p role="alert" className="!mt-4 min-h-6 text-center text-[15px] font-bold text-destructive">
+        <p role="alert" className="!mt-4 min-h-6 text-center text-body font-bold text-destructive">
           {problem}
         </p>
 
         {/* Hint */}
-        <p className="!mt-3 text-center text-xs text-muted-foreground/70">
+        <p className="!mt-3 text-center text-caption text-muted-foreground/70">
           Küsi PIN-koodi mängijatelt
         </p>
       </motion.div>

@@ -57,8 +57,8 @@ const Standings = () => {
               <>
                 {view === "overall" && (
                   <header className="shrink-0 px-5 pb-4">
-                    <h1 className="text-2xl font-bold leading-[1.5]">Üldseis</h1>
-                    <p className="text-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
+                    <h1 className="text-title-xl font-bold">Üldseis</h1>
+                    <p className="text-body-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
                   </header>
                 )}
                 {view === "race" ? (

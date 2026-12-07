@@ -187,13 +187,13 @@ const Games = () => {
       <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24">
         {!loading && (
         <header className="mx-auto max-w-2xl px-5 pt-4">
-          <h1 className="text-2xl font-bold leading-[1.5]">
+          <h1 className="text-title-xl font-bold">
             <span className="mr-2 inline-block">
               <AnimatedNumber value={totalRoundCount} duration={0.35} />
             </span>
             {totalRoundCount === 1 ? "mäng" : "mängu"}
           </h1>
-          <p className="text-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
+          <p className="text-body-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
         </header>
         )}
         <div className="max-w-2xl mx-auto p-4 pt-5 space-y-3">
@@ -246,7 +246,7 @@ const Games = () => {
                           {showDivider && <div className="h-4" aria-hidden="true" />}
                           {sortBy === "date" && isNewDateGroup && (
                             <div className={cn("px-1 pb-2 pt-1", index > 0 ? "pt-2" : "pt-0")}>
-                              <p className="text-xs text-muted-foreground font-medium">
+                              <p className="text-caption text-muted-foreground font-medium">
                                 {dateLabel}
                               </p>
                             </div>
@@ -268,7 +268,7 @@ const Games = () => {
                       <div className="my-4 border-t border-dashed border-border/60" aria-hidden="true" />
                       <button
                         onClick={() => setUnplayedOpen((o) => !o)}
-                        className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                        className="w-full flex items-center justify-between px-3 py-2.5 text-body-sm text-muted-foreground hover:text-foreground transition-colors"
                       >
                         <span className="font-medium">Mängimata ({unplayedGames.length})</span>
                         <ChevronDown className={cn("w-4 h-4 transition-transform", unplayedOpen && "rotate-180")} />
@@ -300,7 +300,7 @@ const Games = () => {
                 holdKeyboard();
                 setNewGameOpen(true);
               }}
-              className="flex h-[68px] w-full items-center justify-center gap-3 rounded-[14px] border-[2.5px] border-dashed border-foreground/20 text-base font-semibold transition-transform active:scale-[0.97]"
+              className="flex h-[68px] w-full items-center justify-center gap-3 rounded-[14px] border-[2.5px] border-dashed border-foreground/20 text-body font-semibold transition-transform active:scale-[0.97]"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background">
                 <Plus className="h-5 w-5" strokeWidth={2.5} />

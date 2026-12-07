@@ -48,13 +48,13 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                 />
                 <div className="pointer-events-none flex h-full flex-col justify-between p-4">
                   <div>
-                    <p data-flight="title" className="truncate font-heading text-[clamp(15px,11cqw,22px)] font-bold leading-[1.5]">{getDisplayName(name)}</p>
+                    <p data-flight="title" className="truncate font-heading text-[clamp(15px,11cqw,22px)] font-bold">{getDisplayName(name)}</p>
                     {wins !== undefined && (
                       <button
                         type="button"
                         onClick={() => onEditSujefa(name)}
                         aria-label={`Sujefa: ${wins}`}
-                        className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold transition-transform active:scale-90"
+                        className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-caption font-semibold transition-transform active:scale-90"
                       >
                         <Hand className="h-3.5 w-3.5" />
                         {wins}

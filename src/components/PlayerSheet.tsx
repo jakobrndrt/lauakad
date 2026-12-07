@@ -96,7 +96,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
             <MoreHorizontal className="h-5 w-5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="z-[10001] w-56 rounded-2xl p-1.5">
-            <DropdownMenuItem className="rounded-xl py-3 pl-9 text-[15px]" onSelect={() => setEditing(true)}>
+            <DropdownMenuItem className="rounded-xl py-3 pl-9 text-body" onSelect={() => setEditing(true)}>
               <Palette className="absolute left-3 h-4 w-4" />
               Nimi ja värv
             </DropdownMenuItem>
@@ -107,15 +107,15 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
           <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
             <p data-flight-target="score" className="font-score text-[120px] leading-none tabular-nums">{total}</p>
-            <DrawerTitle data-flight-target="title" className="mt-1 text-[26px] font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
-            <p className="mt-1 text-sm">
+            <DrawerTitle data-flight-target="title" className="mt-1 text-title-xl font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
+            <p className="mt-1 text-body-sm">
               {rank}. koht · {margin > 0 ? `${margin} p ees` : margin === 0 ? "viigis" : `${-margin} p liidrist maas`}
             </p>
             <div className="mt-4 flex justify-center gap-8">
               {stats.map(({ value, label }) => (
                 <div key={label}>
-                  <p className="font-score text-2xl tabular-nums">{value}</p>
-                  <p className="text-[11px] font-semibold">{label}</p>
+                  <p className="font-score text-title-xl tabular-nums">{value}</p>
+                  <p className="text-caption font-semibold">{label}</p>
                 </div>
               ))}
             </div>
@@ -135,7 +135,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                     key={id}
                     type="button"
                     onClick={() => setWrap(id)}
-                    className="flex h-[52px] flex-1 items-center justify-center rounded-full bg-card/90 text-[15px] font-semibold shadow-[0_8px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-transform active:scale-95"
+                    className="flex h-[52px] flex-1 items-center justify-center rounded-full bg-card/90 text-body font-semibold shadow-[0_8px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-transform active:scale-95"
                   >
                     {label}
                   </button>
@@ -158,12 +158,12 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                     >
                       {icon ? <img src={icon} alt="" className="h-8 w-8 shrink-0 object-contain" /> : <span className="h-8 w-8 shrink-0" />}
                       <span className="min-w-0 flex-1">
-                        <span className="flex justify-between gap-2 text-[13px] font-semibold">
+                        <span className="flex justify-between gap-2 text-body-sm font-semibold">
                           <span className="truncate">
                             {game.name}
                             {game.isSmallGame && <span className="ml-1 text-muted-foreground">*</span>}
                           </span>
-                          <span className={cn("shrink-0 text-xs", diff > 0 ? getPlayerTextColor(player) : "text-muted-foreground")}>
+                          <span className={cn("shrink-0 text-caption", diff > 0 ? getPlayerTextColor(player) : "text-muted-foreground")}>
                             {diff > 0 ? `juhib +${diff}` : diff === 0 ? "viigis" : diff}
                           </span>
                         </span>
@@ -171,7 +171,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                           <span className="block h-2 rounded-full" style={{ width: `${share * 100}%`, background: color }} />
                         </span>
                       </span>
-                      <span className={cn("w-8 shrink-0 text-right font-score text-2xl tabular-nums", getPlayerTextColor(player))}>{score}</span>
+                      <span className={cn("w-8 shrink-0 text-right font-score text-title-xl tabular-nums", getPlayerTextColor(player))}>{score}</span>
                     </button>
                   );
                 })}
@@ -185,7 +185,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
     <Drawer open={editing} onOpenChange={setEditing}>
       <DrawerContent aria-describedby={undefined}>
         <div className="flex items-center gap-3 p-4 pb-3">
-          <DrawerTitle className="flex-1 font-heading text-lg leading-[1.6]">Nimi ja värv</DrawerTitle>
+          <DrawerTitle className="flex-1 font-heading text-heading">Nimi ja värv</DrawerTitle>
           <button
             type="button"
             aria-label="Valmis"

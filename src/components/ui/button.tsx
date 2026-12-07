@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 // iOS-style: pill shape, filled or tinted (no outlines), shrinks slightly when pressed.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-[15px] font-semibold ring-offset-background transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-body font-semibold ring-offset-background transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -20,8 +20,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-12 px-5 py-2",
-        sm: "h-9 px-4 text-sm",
-        lg: "h-[52px] px-8 text-base",
+        sm: "h-9 px-4 text-body-sm",
+        lg: "h-[52px] px-8 text-body",
         icon: "h-11 w-11",
       },
     },

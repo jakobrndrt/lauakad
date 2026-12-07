@@ -34,7 +34,7 @@ const SetupSheet = ({ page, open, onOpenChange }: Props) => {
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent aria-describedby={undefined}>
         <div className="flex items-center gap-3 p-4 pb-3">
-          <DrawerTitle className="flex-1 font-heading text-lg leading-[1.6]">Seaded</DrawerTitle>
+          <DrawerTitle className="flex-1 font-heading text-heading">Seaded</DrawerTitle>
           <button
             type="button"
             aria-label="Sulge"

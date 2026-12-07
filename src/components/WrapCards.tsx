@@ -39,8 +39,8 @@ const WrapCards = ({ games }: { games: Game[] }) => {
           <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] mix-blend-multiply" style={grainStyle} />
           <Sparkles className="h-7 w-7 shrink-0" strokeWidth={2.2} />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold opacity-75">{dayLabel(wraps.latest.end)}</span>
-            <span className="block truncate text-xl font-bold">
+            <span className="block text-body-sm font-semibold opacity-75">{dayLabel(wraps.latest.end)}</span>
+            <span className="block truncate text-title font-bold">
               {who ? `${getDisplayName(who)} · õhtu kokkuvõte` : champion?.kind === "champion" ? `${getDisplayName(champion.winners[0])} võitis õhtu` : "Vaata kokkuvõtet"}
             </span>
           </span>
@@ -55,7 +55,7 @@ const WrapCards = ({ games }: { games: Game[] }) => {
               aria-checked={who === name}
               onClick={() => setWho(name)}
               className={cn(
-                "h-11 shrink-0 rounded-full px-5 text-sm font-semibold transition-transform active:scale-95",
+                "h-11 shrink-0 rounded-full px-5 text-body-sm font-semibold transition-transform active:scale-95",
                 who === name ? (name ? cn("shadow-sm", getPlayerTextColor(name)) : "bg-foreground text-background") : "bg-muted text-muted-foreground",
               )}
               style={who === name && name ? getPlayerGradientStyle(name) : undefined}
@@ -68,7 +68,7 @@ const WrapCards = ({ games }: { games: Game[] }) => {
           <button
             type="button"
             onClick={() => setOpen("year")}
-            className="flex h-12 w-full items-center justify-between rounded-[16px] px-5 text-sm font-semibold text-muted-foreground transition-transform active:scale-[0.97]"
+            className="flex h-12 w-full items-center justify-between rounded-[16px] px-5 text-body-sm font-semibold text-muted-foreground transition-transform active:scale-[0.97]"
           >
             Aasta {wraps.year} kokkuvõte
             <ChevronRight className="h-4 w-4" strokeWidth={2.5} />

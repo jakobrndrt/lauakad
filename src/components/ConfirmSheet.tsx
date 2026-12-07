@@ -28,10 +28,10 @@ const ConfirmSheet = ({ open, onOpenChange, icon, sleeve, title, children, confi
     >
       <div className="px-4 pb-8 pt-6 text-center">
         {icon && <img src={icon} alt="" className="mx-auto mb-3 h-20 w-20 object-contain drop-shadow-lg" />}
-        <DrawerTitle className="font-heading text-xl font-bold leading-[1.6]" style={{ color: sleeve?.ink }}>
+        <DrawerTitle className="font-heading text-title font-bold" style={{ color: sleeve?.ink }}>
           {title}
         </DrawerTitle>
-        {children && <div className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{children}</div>}
+        {children && <div className="mt-2 text-body leading-relaxed text-muted-foreground">{children}</div>}
         <div className="mt-6 flex flex-col gap-2">
           <Button
             size="lg"

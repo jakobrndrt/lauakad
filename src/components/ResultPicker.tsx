@@ -77,7 +77,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
         <div className="space-y-3 rounded-[28px] bg-card/90 p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl">
           {names.map((name) => (
             <div key={name} role="group" aria-label={getDisplayName(name)} className="flex items-center gap-3">
-              <span className={cn("w-20 shrink-0 truncate font-heading text-base font-bold", getPlayerTextColor(name))}>
+              <span className={cn("w-20 shrink-0 truncate font-heading text-body font-bold", getPlayerTextColor(name))}>
                 {getDisplayName(name)}
               </span>
               <div className="flex flex-1 gap-2">
@@ -95,7 +95,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                         onChange(next);
                       }}
                       className={cn(
-                        "h-12 flex-1 rounded-full font-score text-xl tabular-nums transition-all active:scale-90",
+                        "h-12 flex-1 rounded-full font-score text-title tabular-nums transition-all active:scale-90",
                         selected ? "text-white shadow-md" : "bg-foreground/[0.07] text-foreground",
                         !selected && scores[name] !== undefined && "text-muted-foreground",
                       )}
@@ -127,7 +127,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                 style={won ? getPlayerGradientStyle(name) : undefined}
               >
                 {won && <Trophy aria-hidden className="h-7 w-7" />}
-                <span className="max-w-full truncate px-3 font-heading text-lg font-bold leading-[1.5]">{getDisplayName(name)}</span>
+                <span className="max-w-full truncate px-3 font-heading text-heading font-bold">{getDisplayName(name)}</span>
               </button>
             );
           })}
@@ -151,8 +151,8 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                 style={placed ? getPlayerGradientStyle(name) : undefined}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-heading text-lg font-bold leading-[1.5]">{getDisplayName(name)}</span>
-                  {placed && <span className="block text-xs font-bold leading-tight opacity-70">{5 - value}. koht</span>}
+                  <span className="block truncate font-heading text-heading font-bold">{getDisplayName(name)}</span>
+                  {placed && <span className="block text-caption font-bold leading-tight opacity-70">{5 - value}. koht</span>}
                 </span>
                 {placed ? (
                   <span className="font-score text-[38px] leading-none tabular-nums">+{value}</span>
@@ -166,7 +166,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
       )}
 
       {(ranked || game.isSmallGame) && (
-        <button type="button" onClick={toggle} className="mx-auto mt-1 flex h-10 items-center px-4 text-sm font-semibold opacity-75" style={{ color: ink }}>
+        <button type="button" onClick={toggle} className="mx-auto mt-1 flex h-10 items-center px-4 text-body-sm font-semibold opacity-75" style={{ color: ink }}>
           {manual ? "Vali puudutades" : "Viik või muuda punkte"}
         </button>
       )}

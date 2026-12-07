@@ -143,7 +143,7 @@ const NavButton = () => {
                     onClick={() => choose(item)}
                     className="pointer-events-auto flex origin-right items-center gap-3 pr-1"
                   >
-                    <span className={cn("whitespace-nowrap text-[15px] font-semibold transition-transform", hovered === item.id && "-translate-x-1")}>
+                    <span className={cn("whitespace-nowrap text-body font-semibold transition-transform", hovered === item.id && "-translate-x-1")}>
                       {item.label}
                     </span>
                     <span
@@ -172,7 +172,7 @@ const NavButton = () => {
             onClick={(event) => event.detail === 0 && (open ? close() : flip())}
             onContextMenu={(event) => event.preventDefault()}
             whileTap={{ scale: 0.92 }}
-            className="pointer-events-auto relative flex h-16 w-16 flex-col items-center justify-center gap-0.5 rounded-full bg-foreground text-background shadow-[0_10px_28px_-12px_rgba(60,35,15,0.6)]"
+            className="pointer-events-auto relative flex h-[72px] w-[72px] flex-col items-center justify-center gap-0.5 rounded-full bg-foreground text-background shadow-[0_10px_28px_-12px_rgba(60,35,15,0.6)]"
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -184,7 +184,7 @@ const NavButton = () => {
                 className="pointer-events-none flex flex-col items-center gap-0.5"
               >
                 <Icon className="h-6 w-6" />
-                {!open && <span className="text-[9.5px] font-semibold leading-none">{other.label}</span>}
+                {!open && <span className="text-caption font-semibold leading-none tracking-tight">{other.label}</span>}
               </motion.span>
             </AnimatePresence>
           </motion.button>

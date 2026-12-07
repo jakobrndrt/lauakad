@@ -101,7 +101,7 @@ const GameTimerPage = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="z-[10001] w-56 rounded-2xl p-1.5">
                   <DropdownMenuItem
-                    className="rounded-xl py-3 pl-9 text-[15px] text-destructive focus:bg-destructive/10 focus:text-destructive"
+                    className="rounded-xl py-3 pl-9 text-body text-destructive focus:bg-destructive/10 focus:text-destructive"
                     onSelect={() => setConfirming(true)}
                   >
                     <Trash2 className="absolute left-3 h-4 w-4" />
@@ -122,9 +122,9 @@ const GameTimerPage = () => {
           <div className="flex min-h-0 flex-1 flex-col justify-end">
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
               {icon && <img src={icon} alt="" className="min-h-0 w-32 flex-initial object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)]" />}
-              <h1 className="font-heading text-2xl font-bold leading-[1.6]">{game.name}</h1>
+              <h1 className="font-heading text-title-xl font-bold">{game.name}</h1>
             </div>
-            <h2 className="mb-4 mt-3 text-center text-xl font-bold">Kes võitis sujefa?</h2>
+            <h2 className="mb-4 mt-3 text-center text-title font-bold">Kes võitis sujefa?</h2>
             <div className="grid grid-cols-2 gap-3">
               {players.map((name, i) => (
                 <motion.button
@@ -138,11 +138,11 @@ const GameTimerPage = () => {
                   className={cn("flex h-[min(150px,20dvh)] items-center justify-center rounded-[30px] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)]", getPlayerTextColor(name))}
                   style={getPlayerGradientStyle(name)}
                 >
-                  <span className="max-w-full truncate px-3 font-heading text-xl font-bold leading-[1.6]">{getDisplayName(name)}</span>
+                  <span className="max-w-full truncate px-3 font-heading text-title font-bold">{getDisplayName(name)}</span>
                 </motion.button>
               ))}
             </div>
-            <button type="button" onClick={() => begin(null)} className="mx-auto mt-3 h-11 px-6 text-[15px] font-semibold opacity-75">
+            <button type="button" onClick={() => begin(null)} className="mx-auto mt-3 h-11 px-6 text-body font-semibold opacity-75">
               Jäta vahele
             </button>
           </div>
@@ -158,7 +158,7 @@ const GameTimerPage = () => {
                   className={cn("min-h-0 w-40 flex-initial object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)] transition-[filter,opacity] duration-500", paused && "opacity-60 grayscale")}
                 />
               )}
-              <h1 className="mt-4 shrink-0 font-heading text-2xl font-bold leading-[1.6]">{game.name}</h1>
+              <h1 className="mt-4 shrink-0 font-heading text-title-xl font-bold">{game.name}</h1>
               <div className="flex h-[132px] shrink-0 items-center justify-center">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.p
@@ -174,7 +174,7 @@ const GameTimerPage = () => {
                   </motion.p>
                 </AnimatePresence>
               </div>
-              <p className="shrink-0 text-[15px] font-bold">
+              <p className="shrink-0 text-body font-bold">
                 {paused ? "Paus" : [starter && `Alustab ${getDisplayName(starter)}`, `algas kell ${clock(session.startedAt)}`].filter(Boolean).join(" · ")}
               </p>
               <div className="mt-6 flex shrink-0 justify-center gap-6">
@@ -182,7 +182,7 @@ const GameTimerPage = () => {
                   { label: "Reeglid", Icon: BookOpen, href: links.rules },
                   { label: "Punktid", Icon: Calculator, href: links.scoring },
                 ].map(({ label, Icon, href }) => (
-                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex w-20 flex-col items-center gap-1.5 text-[11px] font-semibold transition-transform active:scale-90">
+                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex w-20 flex-col items-center gap-1.5 text-caption font-semibold transition-transform active:scale-90">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full" style={glass}>
                       <Icon className="h-5 w-5" />
                     </span>
@@ -218,8 +218,8 @@ const GameTimerPage = () => {
         {phase === "finished" && (
           <>
             <div className="-mt-9 shrink-0 px-12 text-center">
-              <h1 className="text-lg font-bold">Kuidas läks?</h1>
-              <p className="text-sm tabular-nums opacity-75">
+              <h1 className="text-heading font-bold">Kuidas läks?</h1>
+              <p className="text-body-sm tabular-nums opacity-75">
                 {game.name} · {formatDuration(elapsed)}
               </p>
             </div>
@@ -229,7 +229,7 @@ const GameTimerPage = () => {
                 scores={scores}
                 onChange={setScores}
                 ink={ink}
-                heading={(text) => <p className="mb-3 text-center text-[15px] font-semibold">{text}</p>}
+                heading={(text) => <p className="mb-3 text-center text-body font-semibold">{text}</p>}
               />
             </div>
             <Button

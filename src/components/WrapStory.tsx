@@ -70,7 +70,7 @@ const rise = (i: number, reduced: boolean | null) =>
     ? {}
     : { initial: { opacity: 0, y: 32 }, animate: { opacity: 1, y: 0 }, transition: { type: "spring" as const, stiffness: 200, damping: 20, delay: 0.1 + i * 0.12 } };
 
-const Label = ({ children }: { children: ReactNode }) => <p className="text-sm font-semibold uppercase tracking-[0.18em] opacity-70">{children}</p>;
+const Label = ({ children }: { children: ReactNode }) => <p className="text-body-sm font-semibold uppercase tracking-[0.18em] opacity-70">{children}</p>;
 
 const BigNumber = ({ value, className }: { value: number; className?: string }) => (
   <span className={cn("font-score leading-[0.9]", className)}>
@@ -108,7 +108,7 @@ const RaceSlide = ({ frames, names }: { frames: RaceFrame[]; names: string[] }) 
     <div className="flex h-full flex-col justify-center gap-7 pb-10 pt-24">
       <div>
         <Label>Õhtu mäng mängu haaval</Label>
-        <p className="mt-2 text-lg font-semibold opacity-80">
+        <p className="mt-2 text-heading font-semibold opacity-80">
           Mäng {step + 1} / {frames.length}
         </p>
       </div>
@@ -117,8 +117,8 @@ const RaceSlide = ({ frames, names }: { frames: RaceFrame[]; names: string[] }) 
           <motion.div key={step} initial={reduced ? false : { opacity: 0, scale: 0.5, rotate: -12 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} className="flex items-center gap-4">
             <GamePicture name={frame.game} className="h-24 w-24 shrink-0" />
             <div>
-              <p className="text-xl font-bold leading-tight">{frame.game}</p>
-              <p className="text-sm opacity-70">{names2(frame.winners)} võitis</p>
+              <p className="text-title font-bold leading-tight">{frame.game}</p>
+              <p className="text-body-sm opacity-70">{names2(frame.winners)} võitis</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -134,7 +134,7 @@ const RaceSlide = ({ frames, names }: { frames: RaceFrame[]; names: string[] }) 
               transition={{ type: "spring", stiffness: 120, damping: 20 }}
             />
             <div className="absolute inset-0 flex items-center justify-between px-5">
-              <span className={cn("text-lg font-bold", isLightPlayerColor(name) ? "text-[#2a1b12]" : "text-white")}>{getDisplayName(name)}</span>
+              <span className={cn("text-heading font-bold", isLightPlayerColor(name) ? "text-[#2a1b12]" : "text-white")}>{getDisplayName(name)}</span>
               <span className="font-score text-4xl leading-none">{frame.totals[name]}</span>
             </div>
           </motion.div>
@@ -168,9 +168,9 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           <div>
             <motion.div {...rise(2, reduced)} className="flex items-baseline gap-4">
               <BigNumber value={slide.plays} className="text-[140px]" />
-              <span className="text-2xl font-bold">{slide.plays === 1 ? "mäng" : "mängu"}</span>
+              <span className="text-title-xl font-bold">{slide.plays === 1 ? "mäng" : "mängu"}</span>
             </motion.div>
-            <motion.p {...rise(3, reduced)} className="mt-2 text-lg opacity-75">
+            <motion.p {...rise(3, reduced)} className="mt-2 text-heading opacity-75">
               {slide.nights ? `${slide.nights} mänguõhtut · ` : ""}
               {slide.games.length} {slide.games.length === 1 ? "erinev mäng" : "erinevat mängu"}
             </motion.p>
@@ -189,9 +189,9 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           </motion.h1>
           <motion.div {...rise(2, reduced)} className="flex items-baseline gap-4">
             <BigNumber value={slide.wins} className="text-[170px]" />
-            <span className="text-2xl font-bold">
+            <span className="text-title-xl font-bold">
               {slide.wins === 1 ? "võit" : "võitu"}
-              <span className="block text-base font-medium opacity-70">{slide.plays}-st mängust</span>
+              <span className="block text-body font-medium opacity-70">{slide.plays}-st mängust</span>
             </span>
           </motion.div>
         </div>
@@ -209,8 +209,8 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               <motion.div key={row.name} {...rise(i + 1, reduced)}>
                 <Chip name={row.name} className="flex items-center justify-between gap-3 px-5 py-4">
                   <span className="min-w-0">
-                    <span className="block truncate text-xl font-bold">{getDisplayName(row.name)}</span>
-                    <span className="block text-sm font-medium opacity-75">
+                    <span className="block truncate text-title font-bold">{getDisplayName(row.name)}</span>
+                    <span className="block text-body-sm font-medium opacity-75">
                       {plural(row.wins, "võit", "võitu")} · {row.played} {night ? "mängust" : "mängu"}
                     </span>
                   </span>
@@ -244,12 +244,12 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               return (
                 <div key={row.name}>
                   <div className="mb-1 flex items-baseline justify-between px-1">
-                    <span className="text-base font-bold">
+                    <span className="text-body font-bold">
                       {i + 1}. {getDisplayName(row.name)}
-                      {moved !== 0 && <span className="ml-2 text-sm font-semibold opacity-80">{moved > 0 ? `▲ ${moved}` : `▼ ${-moved}`}</span>}
+                      {moved !== 0 && <span className="ml-2 text-body-sm font-semibold opacity-80">{moved > 0 ? `▲ ${moved}` : `▼ ${-moved}`}</span>}
                     </span>
-                    <span className="text-sm font-medium opacity-70">
-                      {row.before} → <span className="font-score text-lg">{row.after}</span>
+                    <span className="text-body-sm font-medium opacity-70">
+                      {row.before} → <span className="font-score text-heading">{row.after}</span>
                       {row.after > row.before && <span className="ml-1 font-semibold">(+{row.after - row.before})</span>}
                     </span>
                   </div>
@@ -267,7 +267,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               );
             })}
           </div>
-          <motion.p {...rise(5, reduced)} className="text-sm opacity-65">
+          <motion.p {...rise(5, reduced)} className="text-body-sm opacity-65">
             Valge joon näitab seisu enne õhtut.
           </motion.p>
         </div>
@@ -297,7 +297,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
                   className={cn("w-full rounded-t-[26px] rounded-b-[10px]", isLightPlayerColor(row.name) ? "text-[#2a1b12]" : "text-white")}
                   style={getPlayerVividStyle(row.name)}
                 />
-                <span className="w-full truncate text-center text-sm font-bold">{getDisplayName(row.name)}</span>
+                <span className="w-full truncate text-center text-body-sm font-bold">{getDisplayName(row.name)}</span>
               </div>
             ))}
           </div>
@@ -314,13 +314,13 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           <motion.h1 {...rise(1, reduced)} className="text-[56px] leading-[1.2]">
             <GradientName name={slide.name}>{getDisplayName(slide.name)}</GradientName>
           </motion.h1>
-          <motion.p {...rise(2, reduced)} className="text-[26px] font-bold leading-snug">
+          <motion.p {...rise(2, reduced)} className="text-title-xl font-bold leading-snug">
             {slide.label === "Pöördepunkt"
               ? `Pärast ${slide.behindAfter}. mängu ei juhtinud veel. Lõpuks võttis õhtu ikkagi.`
               : "Võttis õhtu koju."}
           </motion.p>
           {slide.changes >= 2 && (
-            <motion.p {...rise(3, reduced)} className="text-lg opacity-75">
+            <motion.p {...rise(3, reduced)} className="text-heading opacity-75">
               Liider vahetus õhtu jooksul {slide.changes} korda.
             </motion.p>
           )}
@@ -338,12 +338,12 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           </motion.h1>
           <motion.div {...rise(2, reduced)} className="flex items-baseline gap-4">
             <BigNumber value={slide.length} className="text-[170px]" />
-            <span className="flex items-center gap-2 text-2xl font-bold">
+            <span className="flex items-center gap-2 text-title-xl font-bold">
               järjest
               <Flame className="h-8 w-8" strokeWidth={2.5} />
             </span>
           </motion.div>
-          <motion.p {...rise(3, reduced)} className="text-lg opacity-80">
+          <motion.p {...rise(3, reduced)} className="text-heading opacity-80">
             {slide.gameNames.join(" → ")}
           </motion.p>
         </div>
@@ -361,7 +361,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               { name: slide.b, n: slide.bWins },
             ].map((side, i) => (
               <Chip key={side.name} name={side.name} className="flex min-w-0 flex-1 flex-col items-center gap-3 px-3 py-8">
-                <motion.span {...rise(i + 1, reduced)} className="w-full truncate text-center text-xl font-bold">
+                <motion.span {...rise(i + 1, reduced)} className="w-full truncate text-center text-title font-bold">
                   {getDisplayName(side.name)}
                 </motion.span>
                 <motion.span {...rise(i + 2, reduced)} className="font-score text-[96px] leading-[0.9]">
@@ -370,7 +370,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               </Chip>
             ))}
           </div>
-          <motion.p {...rise(3, reduced)} className="text-xl font-bold leading-snug">
+          <motion.p {...rise(3, reduced)} className="text-title font-bold leading-snug">
             Otse võrreldes oli {getDisplayName(slide.a)} ees {slide.aWins} korda, {getDisplayName(slide.b)} {slide.bWins} korda.
           </motion.p>
         </div>
@@ -388,7 +388,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           <motion.h1 {...rise(2, reduced)} className="text-[40px] leading-[1.2]">
             {slide.game}
           </motion.h1>
-          <motion.p {...rise(3, reduced)} className="text-xl font-semibold opacity-85">
+          <motion.p {...rise(3, reduced)} className="text-title font-semibold opacity-85">
             {slide.times}× laua peal{slide.kings.length ? ` · kõige rohkem võite: ${names2(slide.kings)}` : ""}
           </motion.p>
         </div>
@@ -406,8 +406,8 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
                 <Chip name={row.name} className="flex items-center gap-3 px-4 py-2.5">
                   <GamePicture name={row.game} className="h-12 w-12 shrink-0" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold opacity-80">{row.game}</span>
-                    <span className="block truncate text-xl font-bold leading-tight">{getDisplayName(row.name)}</span>
+                    <span className="block truncate text-body-sm font-semibold opacity-80">{row.game}</span>
+                    <span className="block truncate text-title font-bold leading-tight">{getDisplayName(row.name)}</span>
                   </span>
                   <span className="font-score text-3xl leading-none">
                     {row.wins}/{row.of}
@@ -429,9 +429,9 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
             {slide.rows.map((row, i) => (
               <motion.div key={row.name} {...rise(i + 1, reduced)}>
                 <Chip name={row.name} className="px-5 py-3.5">
-                  <p className="text-sm font-semibold opacity-80">{getDisplayName(row.name)}</p>
-                  <p className="mt-0.5 text-[22px] leading-[1.3]">{row.title}</p>
-                  <p className="text-sm font-medium opacity-75">{row.note}</p>
+                  <p className="text-body-sm font-semibold opacity-80">{getDisplayName(row.name)}</p>
+                  <p className="mt-0.5 text-title leading-[1.3]">{row.title}</p>
+                  <p className="text-body-sm font-medium opacity-75">{row.note}</p>
                 </Chip>
               </motion.div>
             ))}
@@ -449,7 +449,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
             {slide.rows.map((row, i) => (
               <motion.div key={row.text} {...rise(i + 1, reduced)}>
                 <p className="font-score text-[64px] leading-[1.05]">{row.big}</p>
-                <p className="mt-1 text-xl font-semibold opacity-80">{row.text}</p>
+                <p className="mt-1 text-title font-semibold opacity-80">{row.text}</p>
               </motion.div>
             ))}
           </div>
@@ -467,7 +467,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           <div className="flex h-[300px] items-end gap-1.5">
             {slide.counts.map((c, i) => (
               <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5" style={{ height: "100%" }}>
-                <span className="text-xs font-bold opacity-70">{c || ""}</span>
+                <span className="text-caption font-bold opacity-70">{c || ""}</span>
                 <motion.div
                   initial={reduced ? false : { height: 0 }}
                   animate={{ height: `${c ? Math.max(6, (c / max) * 80) : 1.5}%` }}
@@ -475,13 +475,13 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
                   className="w-full rounded-t-[10px] rounded-b-[4px]"
                   style={i === slide.best ? getPlayerVividStyle(names[0]) : { background: "color-mix(in srgb, currentColor 18%, transparent)" }}
                 />
-                <span className="text-[10px] font-semibold opacity-60">{short[i]}</span>
+                <span className="text-caption font-semibold opacity-60">{short[i]}</span>
               </div>
             ))}
           </div>
           <motion.div {...rise(3, reduced)}>
-            <p className="text-xl font-bold">Kõige rohkem mänguõhtuid: {short[slide.best]} ({slide.counts[slide.best]})</p>
-            {slide.note && <p className="mt-1 text-lg opacity-75">{slide.note}.</p>}
+            <p className="text-title font-bold">Kõige rohkem mänguõhtuid: {short[slide.best]} ({slide.counts[slide.best]})</p>
+            {slide.note && <p className="mt-1 text-heading opacity-75">{slide.note}.</p>}
           </motion.div>
         </div>
       );
@@ -498,9 +498,9 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           </motion.h1>
           <motion.div {...rise(2, reduced)} className="flex flex-wrap items-baseline gap-x-4">
             {typeof slide.big === "number" ? <BigNumber value={slide.big} className="text-[170px]" /> : <span className="font-score text-[84px] leading-[1.05]">{slide.big}</span>}
-            <span className="text-2xl font-bold">{slide.unit}</span>
+            <span className="text-title-xl font-bold">{slide.unit}</span>
           </motion.div>
-          <motion.p {...rise(3, reduced)} className="text-xl font-semibold opacity-85">
+          <motion.p {...rise(3, reduced)} className="text-title font-semibold opacity-85">
             {slide.sub}
           </motion.p>
         </div>
@@ -542,7 +542,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               ))}
             </div>
           </div>
-          <motion.p {...rise(3, reduced)} className="text-xl font-bold">
+          <motion.p {...rise(3, reduced)} className="text-title font-bold">
             Lõpetasid õhtu {slide.frames[n - 1].rank}. kohal.
           </motion.p>
         </div>
@@ -560,7 +560,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
               <motion.div key={row.game} {...rise(i + 1, reduced)}>
                 <Chip name={slide.name} className="flex items-center gap-3 px-4 py-2.5">
                   <GamePicture name={row.game} className="h-14 w-14 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate text-xl font-bold">{row.game}</span>
+                  <span className="min-w-0 flex-1 truncate text-title font-bold">{row.game}</span>
                   <span className="font-score text-3xl leading-none">
                     {row.wins}/{row.of}
                   </span>
@@ -584,12 +584,12 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
             (row, i) =>
               row.v && (
                 <motion.div key={row.text} {...rise(i + 1, reduced)}>
-                  <p className="mb-2 text-base font-semibold opacity-70">{row.text}</p>
+                  <p className="mb-2 text-body font-semibold opacity-70">{row.text}</p>
                   <Chip name={row.v.other} className="flex items-center justify-between px-5 py-5">
                     <span className="text-3xl font-bold">{getDisplayName(row.v.other)}</span>
                     <span className="font-score text-5xl leading-none">
                       {row.v.n}
-                      <span className="text-2xl opacity-70">/{row.v.of}</span>
+                      <span className="text-title-xl opacity-70">/{row.v.of}</span>
                     </span>
                   </Chip>
                 </motion.div>
@@ -604,7 +604,7 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
           <motion.h1 {...rise(0, reduced)} className="text-[44px] leading-[1.25]">
             {slide.title}
           </motion.h1>
-          <motion.p {...rise(1, reduced)} className="text-lg opacity-75">
+          <motion.p {...rise(1, reduced)} className="text-heading opacity-75">
             Salvesta pilt ja saada see grupivestlusesse.
           </motion.p>
         </div>
@@ -715,7 +715,7 @@ const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
         type="button"
         onClick={save}
         disabled={saving}
-        className="absolute bottom-[max(env(safe-area-inset-bottom),24px)] right-5 flex h-14 items-center gap-2 rounded-full bg-white px-6 text-base font-semibold text-[#1d1612] shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+        className="absolute bottom-[max(env(safe-area-inset-bottom),24px)] right-5 flex h-14 items-center gap-2 rounded-full bg-white px-6 text-body font-semibold text-[#1d1612] shadow-lg transition-transform active:scale-95 disabled:opacity-60"
       >
         <Download className="h-5 w-5" strokeWidth={2.5} />
         Salvesta pilt

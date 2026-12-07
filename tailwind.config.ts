@@ -15,10 +15,18 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Rubik', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
-        heading: ['Boldonse', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        heading: ['Unbounded', '"Plus Jakarta Sans"', 'sans-serif'],
         score: ['Modak', 'cursive'],
-        numeric: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Arial', 'sans-serif'],
+      },
+      // The whole app's type scale. Anything bigger than these is a display size (scores, wrap slides).
+      fontSize: {
+        "title-xl": ["28px", { lineHeight: "1.2" }],
+        title: ["22px", { lineHeight: "1.25" }],
+        heading: ["18px", { lineHeight: "1.3" }],
+        body: ["16px", { lineHeight: "1.45" }],
+        "body-sm": ["14px", { lineHeight: "1.4" }],
+        caption: ["12px", { lineHeight: "1.3" }],
       },
       colors: {
         border: "hsl(var(--border))",

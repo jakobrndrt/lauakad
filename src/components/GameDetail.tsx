@@ -113,7 +113,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
   const glass = { background: `${sleeve.ink}1f`, color: sleeve.ink };
   // Normal links (not window.open) give iOS the best chance to hand them to the Claude app.
   const links = gameQuestionLinks(game.name);
-  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-[11px] font-medium transition-transform active:scale-90";
+  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-caption font-medium transition-transform active:scale-90";
   const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   // Below the header the box colour fades into a pale tint of itself.
@@ -145,7 +145,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="z-[10001] w-64 rounded-2xl p-1.5">
               <DropdownMenuCheckboxItem
-                className="rounded-xl py-3 pl-9 text-[15px]"
+                className="rounded-xl py-3 pl-9 text-body"
                 checked={game.countedInTotal}
                 onCheckedChange={() => onToggleCountedInTotal()}
               >
@@ -153,7 +153,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
               </DropdownMenuCheckboxItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                className="rounded-xl py-3 pl-9 text-[15px] text-destructive focus:bg-destructive/10 focus:text-destructive"
+                className="rounded-xl py-3 pl-9 text-body text-destructive focus:bg-destructive/10 focus:text-destructive"
                 onSelect={onDelete}
               >
                 <Trash2 className="absolute left-3 h-4 w-4" />
@@ -196,8 +196,8 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
               )}
 
               <div className={cn("relative px-5 pb-5 text-center", coverUrl && "-mt-10")}>
-                <DrawerTitle data-flight-target="title" className="font-heading text-[26px] leading-snug">{game.name}</DrawerTitle>
-                <p className="mt-1 text-sm opacity-80">
+                <DrawerTitle data-flight-target="title" className="font-heading text-title-xl leading-snug">{game.name}</DrawerTitle>
+                <p className="mt-1 text-body-sm opacity-80">
                   {roundCount === 0
                     ? "Pole veel tulemusi"
                     : `${roundCount} ${roundCount === 1 ? "kord" : "korda"} · viimati ${stats.lastLabel === "Ammu" ? "enne okt 2025" : stats.lastLabel}`}
@@ -250,7 +250,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                         style={i === 0 && leads ? getPlayerGradientStyle(player.name) : undefined}
                       >
                         <span className={cn("font-score text-4xl leading-none tabular-nums", getPlayerTextColor(player.name))}>{player.total}</span>
-                        <span className={cn("max-w-full truncate text-xs font-semibold", getPlayerTextColor(player.name))}>{getDisplayName(player.name)}</span>
+                        <span className={cn("max-w-full truncate text-caption font-semibold", getPlayerTextColor(player.name))}>{getDisplayName(player.name)}</span>
                       </div>
                     ))}
                   </section>
@@ -269,8 +269,8 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                             style={solo ? getPlayerGradientStyle(solo) : undefined}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className="block text-xs text-foreground/55">{roundDate(game, index)}</span>
-                              <span className={cn("block truncate text-[17px] font-bold", solo && getPlayerTextColor(solo))}>{roundTitle(game, index)}</span>
+                              <span className="block text-caption text-foreground/55">{roundDate(game, index)}</span>
+                              <span className={cn("block truncate text-body font-bold", solo && getPlayerTextColor(solo))}>{roundTitle(game, index)}</span>
                             </span>
                             <Pencil aria-hidden className="h-[18px] w-[18px] shrink-0 text-foreground/40" />
                           </button>

@@ -188,8 +188,8 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
     <div className="flex min-h-0 flex-1 flex-col px-2">
       <div className="flex shrink-0 items-center justify-between gap-3 px-3 pb-3 pt-1">
         <div className="min-w-0">
-          <p className="truncate font-heading text-[26px] font-bold leading-[1.5]">{title}</p>
-          <p className="truncate text-[13px] text-muted-foreground">
+          <p className="truncate font-heading text-title-xl font-bold">{title}</p>
+          <p className="truncate text-body-sm text-muted-foreground">
             {season === null && date && `${date.getFullYear()} · `}
             {summary}
           </p>
@@ -229,8 +229,8 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
                 <span aria-hidden className="absolute inset-0 opacity-40 mix-blend-overlay" style={grainStyle} />
               </span>
               <span className="absolute left-5 top-1/2 flex -translate-y-1/2 flex-col items-start">
-                <span data-flight="title" className="font-heading text-[20px] font-bold leading-[1.4]">{getDisplayName(name)}</span>
-                <span aria-label={`Sujefa: ${sujefa[name]}`} className="flex items-center gap-1 text-[13px] font-semibold tabular-nums opacity-80">
+                <span data-flight="title" className="font-heading text-heading font-bold leading-[1.4]">{getDisplayName(name)}</span>
+                <span aria-label={`Sujefa: ${sujefa[name]}`} className="flex items-center gap-1 text-body-sm font-semibold tabular-nums opacity-80">
                   <Hand aria-hidden className="h-3.5 w-3.5" />
                   {sujefa[name]}
                 </span>
@@ -251,7 +251,7 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
                       transition={{ type: "spring", stiffness: 500, damping: 22 }}
-                      className="absolute left-0 top-1/2 -mt-[15px] flex h-[30px] items-center whitespace-nowrap rounded-full px-2.5 text-[15px] font-bold text-white shadow-md"
+                      className="absolute left-0 top-1/2 -mt-[15px] flex h-[30px] items-center whitespace-nowrap rounded-full px-2.5 text-body font-bold text-white shadow-md"
                       style={{ background: `hsl(var(--p-${getPlayerSlot(name)}-main))` }}
                     >
                       +{gain[name]}

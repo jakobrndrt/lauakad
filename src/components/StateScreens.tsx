@@ -37,8 +37,8 @@ export const ConnectionError = ({ onRetry }: { onRetry: () => unknown }) => {
       <span className="flex h-28 w-28 items-center justify-center rounded-full bg-card/70">
         <WifiOff className="h-12 w-12" />
       </span>
-      <h1 className="mt-8 font-heading text-xl font-bold leading-[1.6]">Ei saanud ühendust</h1>
-      <p className="mt-2 text-[15px] text-muted-foreground">Kontrolli internetti ja proovi uuesti.</p>
+      <h1 className="mt-8 font-heading text-title font-bold">Ei saanud ühendust</h1>
+      <p className="mt-2 text-body text-muted-foreground">Kontrolli internetti ja proovi uuesti.</p>
       <Button
         size="lg"
         className="mt-8 w-full max-w-64 gap-2"
@@ -71,8 +71,8 @@ export const EmptySeason = ({ season, games, onPick }: { season: number | null; 
           />
         ))}
       </div>
-      <h1 className="mt-8 font-heading text-xl font-bold leading-[1.6]">{season ? `Hooaeg ${season} ootab` : "Veel pole tulemusi"}</h1>
-      <p className="mt-2 text-[15px] text-muted-foreground">Esimene tulemus paneb võidusõidu käima.</p>
+      <h1 className="mt-8 font-heading text-title font-bold">{season ? `Hooaeg ${season} ootab` : "Veel pole tulemusi"}</h1>
+      <p className="mt-2 text-body text-muted-foreground">Esimene tulemus paneb võidusõidu käima.</p>
       <Button size="lg" className="mt-8 w-full max-w-64" onClick={onPick}>
         Vali mäng
       </Button>

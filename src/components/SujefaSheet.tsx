@@ -59,9 +59,9 @@ const SujefaSheet = ({ player, wins, season, open, onOpenChange, onSave }: Props
 
         <div className={cn("relative isolate px-5 pb-6 pt-6 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
-          <DrawerTitle className="flex h-10 items-center justify-center text-base font-semibold">Sujefa</DrawerTitle>
-          <p className="mt-4 font-heading text-[22px] font-bold leading-[1.5]">{getDisplayName(player)}</p>
-          <p className="text-sm">{season === null ? "Kokku" : `Hooaeg ${season}`}</p>
+          <DrawerTitle className="flex h-10 items-center justify-center text-body font-semibold">Sujefa</DrawerTitle>
+          <p className="mt-4 font-heading text-title font-bold">{getDisplayName(player)}</p>
+          <p className="text-body-sm">{season === null ? "Kokku" : `Hooaeg ${season}`}</p>
 
           <div className="mt-4 flex items-center justify-between gap-2">
             <button type="button" aria-label="Vähenda" disabled={value === 0} onClick={() => step(-1)} className={roundButton}>

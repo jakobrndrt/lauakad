@@ -69,7 +69,7 @@ const ColorPicker = ({ playerName }: { playerName: string }) => {
             }}
             maxLength={40}
             className={cn(
-              "relative z-10 flex-1 bg-transparent outline-none font-heading font-semibold text-base placeholder:opacity-60",
+              "relative z-10 flex-1 bg-transparent outline-none font-heading font-semibold text-body placeholder:opacity-60",
               getPlayerTextColor(playerName),
             )}
           />
@@ -78,7 +78,7 @@ const ColorPicker = ({ playerName }: { playerName: string }) => {
             type="button"
             onClick={() => setEditing(true)}
             className={cn(
-              "relative z-10 flex-1 flex items-center justify-between gap-2 text-left font-heading font-semibold text-base",
+              "relative z-10 flex-1 flex items-center justify-between gap-2 text-left font-heading font-semibold text-body",
               getPlayerTextColor(playerName),
             )}
           >

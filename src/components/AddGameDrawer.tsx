@@ -110,7 +110,7 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
       <form onSubmit={submit} className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
         <header className="relative isolate px-5 pb-5" style={{ background: headerFill(sleeve), color: ink }}>
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
-          <DrawerTitle className="flex h-[72px] items-center justify-center text-base font-semibold">
+          <DrawerTitle className="flex h-[72px] items-center justify-center text-body font-semibold">
             Lisa uus mäng
           </DrawerTitle>
 
@@ -139,18 +139,18 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
                   autoComplete="off"
                   autoCapitalize="words"
                   enterKeyHint="done"
-                  className="relative w-full min-w-0 border-0 bg-transparent px-8 text-center font-heading text-2xl font-bold outline-none"
+                  className="relative w-full min-w-0 border-0 bg-transparent px-8 text-center font-heading text-title-xl font-bold outline-none"
                   style={{ color: ink, caretColor: ink }}
                 />
                 {isSmallGame && (
-                  <span aria-hidden className="absolute right-5 font-heading text-2xl font-bold opacity-70">
+                  <span aria-hidden className="absolute right-5 font-heading text-title-xl font-bold opacity-70">
                     *
                   </span>
                 )}
               </label>
             </motion.div>
           </motion.div>
-          {exists && <p className="pt-3 text-center text-sm">Selle nimega mäng on juba olemas.</p>}
+          {exists && <p className="pt-3 text-center text-body-sm">Selle nimega mäng on juba olemas.</p>}
         </header>
 
         <div
@@ -167,7 +167,7 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
               { id: "newSmall", label: "Ühe punkti mäng", checked: isSmallGame, set: setIsSmallGame },
             ].map(({ id, label, checked, set }) => (
               <label key={id} htmlFor={id} className="flex cursor-pointer items-center justify-between gap-3 py-3">
-                <span className="flex-1 text-sm">{label}</span>
+                <span className="flex-1 text-body-sm">{label}</span>
                 <Switch
                   id={id}
                   checked={checked}
