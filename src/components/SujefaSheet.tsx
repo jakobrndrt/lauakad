@@ -8,6 +8,7 @@ import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 
 interface Props {
   /** kept while the sheet closes, so the content does not vanish */
@@ -39,7 +40,7 @@ const SujefaSheet = ({ player, wins, season, open, onOpenChange, onSave }: Props
   const paper = `hsl(var(--p-${slot}-bg))`;
   const headerBackground = `linear-gradient(to bottom, transparent 55%, ${paper} 100%), ${getPlayerGradientStyle(player).background}`;
   const roundButton =
-    "flex h-[68px] w-[68px] shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-card/90 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.35)] transition-transform active:scale-90 disabled:opacity-35";
+    "flex h-[68px] w-[68px] shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-card/90 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.35)] tap-nav disabled:opacity-35";
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -52,7 +53,7 @@ const SujefaSheet = ({ player, wins, season, open, onOpenChange, onSave }: Props
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label="Sulge"
-          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
         >
           <X className="h-5 w-5" />
         </button>
@@ -80,7 +81,7 @@ const SujefaSheet = ({ player, wins, season, open, onOpenChange, onSave }: Props
                   initial={reducedMotion ? false : "enter"}
                   animate="center"
                   exit="exit"
-                  transition={{ type: "spring", stiffness: 500, damping: 32 }}
+                  transition={spring.soft}
                   className="block w-full"
                 >
                   {value}

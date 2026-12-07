@@ -4,6 +4,7 @@ import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 
 interface Props {
   /** current totals, highest first */
@@ -35,7 +36,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                 data-player={name}
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", stiffness: 480, damping: 34, delay: i * 0.025 }}
+                transition={{ ...spring.soft, delay: i * 0.025 }}
                 className={cn("relative isolate min-w-0 basis-0 overflow-hidden rounded-[28px] [container-type:size]", getPlayerTextColor(name))}
                 style={{ flexGrow: weight(score), ...getPlayerGradientStyle(name) }}
               >
@@ -54,7 +55,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                         type="button"
                         onClick={() => onEditSujefa(name)}
                         aria-label={`Sujefa: ${wins}`}
-                        className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-caption font-semibold transition-transform active:scale-90"
+                        className="pointer-events-auto relative mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-caption font-semibold tap-nav"
                       >
                         <Hand className="h-3.5 w-3.5" />
                         {wins}

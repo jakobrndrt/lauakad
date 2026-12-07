@@ -33,7 +33,7 @@ const WrapCards = ({ games }: { games: Game[] }) => {
         <button
           type="button"
           onClick={() => setOpen("night")}
-          className={cn("relative isolate flex h-[92px] w-full items-center gap-4 overflow-hidden rounded-[22px] px-5 text-left transition-transform active:scale-[0.97]", getPlayerTextColor(winner))}
+          className={cn("relative isolate flex h-[92px] w-full items-center gap-4 overflow-hidden rounded-[22px] px-5 text-left tap-row", getPlayerTextColor(winner))}
           style={getPlayerGradientStyle(winner)}
         >
           <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] mix-blend-multiply" style={grainStyle} />
@@ -55,7 +55,7 @@ const WrapCards = ({ games }: { games: Game[] }) => {
               aria-checked={who === name}
               onClick={() => setWho(name)}
               className={cn(
-                "h-11 shrink-0 rounded-full px-5 text-body-sm font-semibold transition-transform active:scale-95",
+                "h-11 shrink-0 rounded-full px-5 text-body-sm font-semibold tap-button",
                 who === name ? (name ? cn("shadow-sm", getPlayerTextColor(name)) : "bg-foreground text-background") : "bg-muted text-muted-foreground",
               )}
               style={who === name && name ? getPlayerGradientStyle(name) : undefined}
@@ -68,7 +68,7 @@ const WrapCards = ({ games }: { games: Game[] }) => {
           <button
             type="button"
             onClick={() => setOpen("year")}
-            className="flex h-12 w-full items-center justify-between rounded-[16px] px-5 text-body-sm font-semibold text-muted-foreground transition-transform active:scale-[0.97]"
+            className="flex h-12 w-full items-center justify-between rounded-[16px] px-5 text-body-sm font-semibold text-muted-foreground tap-row"
           >
             Aasta {wraps.year} kokkuvõte
             <ChevronRight className="h-4 w-4" strokeWidth={2.5} />

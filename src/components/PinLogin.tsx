@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { supabase } from "@/integrations/supabase/client";
 import { GAME_ICONS } from "@/lib/gameIcons";
 import AnimatedBackground from "./AnimatedBackground";
+import { spring } from "@/lib/motion";
 
 interface PinLoginProps {
   onSuccess: () => void;
@@ -189,7 +190,7 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
               <motion.div
                 key={index}
                 animate={{ scale: filled ? 1 : 0.96 }}
-                transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                transition={spring.bouncy}
                 className={`ios-card w-12 h-16 flex items-center justify-center text-3xl font-heading text-foreground transition-all duration-200 ${
                   problem ? "ring-2 ring-destructive/50" : active ? "ring-2 ring-foreground/40" : ""
                 }`}

@@ -83,7 +83,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label="Sulge"
-          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
         >
           <X className="h-5 w-5" />
         </button>
@@ -91,7 +91,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="Mängija seaded"
-            className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+            className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
           >
             <MoreHorizontal className="h-5 w-5" />
           </DropdownMenuTrigger>
@@ -135,7 +135,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                     key={id}
                     type="button"
                     onClick={() => setWrap(id)}
-                    className="flex h-[52px] flex-1 items-center justify-center rounded-full bg-card/90 text-body font-semibold shadow-[0_8px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-transform active:scale-95"
+                    className="flex h-[52px] flex-1 items-center justify-center rounded-full bg-card/90 text-body font-semibold shadow-[0_8px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl tap-button"
                   >
                     {label}
                   </button>
@@ -154,7 +154,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                         onOpenChange(false);
                         navigate(`/games?game=${encodeURIComponent(game.name)}`);
                       }}
-                      className="flex w-full items-center gap-3 py-2 text-left transition-transform active:scale-[0.98]"
+                      className="flex w-full items-center gap-3 py-2 text-left tap-row"
                     >
                       {icon ? <img src={icon} alt="" className="h-8 w-8 shrink-0 object-contain" /> : <span className="h-8 w-8 shrink-0" />}
                       <span className="min-w-0 flex-1">
@@ -190,7 +190,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
             type="button"
             aria-label="Valmis"
             onClick={() => setEditing(false)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] transition-transform active:scale-90"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] tap-nav"
           >
             <X className="h-5 w-5" />
           </button>

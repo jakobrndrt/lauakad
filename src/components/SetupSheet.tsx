@@ -39,7 +39,7 @@ const SetupSheet = ({ page, open, onOpenChange }: Props) => {
             type="button"
             aria-label="Sulge"
             onClick={() => onOpenChange(false)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] transition-transform active:scale-90"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] tap-nav"
           >
             <X className="h-5 w-5" />
           </button>

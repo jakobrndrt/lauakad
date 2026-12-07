@@ -39,7 +39,7 @@ const ScoreDrawer = ({ open, onOpenChange, submitLabel, game, sleeve, scores, on
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label="Sulge"
-          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+          className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
         >
           <X className="h-5 w-5" />
         </button>

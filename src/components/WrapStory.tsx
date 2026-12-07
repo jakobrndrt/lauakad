@@ -11,6 +11,7 @@ import { getPlayerGradientStyle, getPlayerMainColor, getPlayerVividStyle, isLigh
 import { getDisplayName } from "@/lib/playerNames";
 import type { RaceFrame, Slide } from "@/lib/wrap";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 
 interface Props {
   slides: Slide[];
@@ -125,7 +126,7 @@ const RaceSlide = ({ frames, names }: { frames: RaceFrame[]; names: string[] }) 
       </div>
       <div className="flex flex-col gap-3">
         {order.map((name) => (
-          <motion.div layout key={name} transition={{ type: "spring", stiffness: 260, damping: 26 }} className="relative h-[70px] overflow-hidden rounded-[22px] bg-foreground/[0.07]">
+          <motion.div layout key={name} transition={spring.gentle} className="relative h-[70px] overflow-hidden rounded-[22px] bg-foreground/[0.07]">
             <motion.div
               className="absolute inset-y-0 left-0 rounded-[22px]"
               style={getPlayerVividStyle(name)}
@@ -707,7 +708,7 @@ const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
         type="button"
         aria-label="Sulge"
         onClick={onClose}
-        className={"absolute right-4 top-[calc(max(env(safe-area-inset-top),14px)+22px)] flex h-11 w-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,currentColor_16%,transparent)] backdrop-blur " + theme.fg + " transition-transform active:scale-90"}
+        className={"absolute right-4 top-[calc(max(env(safe-area-inset-top),14px)+22px)] flex h-11 w-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,currentColor_16%,transparent)] backdrop-blur " + theme.fg + " tap-nav"}
       >
         <X className="h-5 w-5" strokeWidth={2.5} />
       </button>
@@ -715,7 +716,7 @@ const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
         type="button"
         onClick={save}
         disabled={saving}
-        className="absolute bottom-[max(env(safe-area-inset-bottom),24px)] right-5 flex h-14 items-center gap-2 rounded-full bg-white px-6 text-body font-semibold text-[#1d1612] shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+        className="absolute bottom-[max(env(safe-area-inset-bottom),24px)] right-5 flex h-14 items-center gap-2 rounded-full bg-white px-6 text-body font-semibold text-[#1d1612] shadow-lg tap-button disabled:opacity-60"
       >
         <Download className="h-5 w-5" strokeWidth={2.5} />
         Salvesta pilt

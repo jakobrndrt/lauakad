@@ -8,6 +8,7 @@ import { getDisplayName } from "@/lib/playerNames";
 import { endFreshLaunch, isFreshLaunch } from "@/lib/launch";
 import { getSeason, sujefaBy, type Points } from "@/lib/season";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 
 interface Props {
   games: Game[];
@@ -199,7 +200,7 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
             type="button"
             onClick={playing ? () => (takeOver(), setPosition(rest)) : replay}
             aria-label={playing ? "Peata kordus" : "Mängi hooaeg uuesti"}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform active:scale-90"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foreground text-background tap-nav"
           >
             {playing ? <Square className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
           </button>
@@ -216,7 +217,7 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
               key={name}
               type="button"
               layout={reducedMotion ? false : "position"}
-              transition={{ type: "spring", stiffness: 520, damping: 40 }}
+              transition={spring.soft}
               onClick={() => onOpenPlayer(name)}
               data-player={name}
               aria-label={`${getDisplayName(name)}, ${Math.round(score)} punkti`}
@@ -250,7 +251,7 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
                       initial={reducedMotion ? false : { opacity: 0, scale: 0.4 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
-                      transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                      transition={spring.bouncy}
                       className="absolute left-0 top-1/2 -mt-[15px] flex h-[30px] items-center whitespace-nowrap rounded-full px-2.5 text-body font-bold text-white shadow-md"
                       style={{ background: `hsl(var(--p-${getPlayerSlot(name)}-main))` }}
                     >

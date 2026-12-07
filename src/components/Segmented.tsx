@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 
 interface Props<T> {
   label: string;
@@ -35,7 +36,7 @@ const Segmented = <T extends string | number>({ label, options, value, onChange,
             {value === option.value && (
               <motion.span
                 layoutId={id}
-                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
+                transition={reducedMotion ? { duration: 0 } : spring.soft}
                 className="absolute inset-0 rounded-full bg-foreground"
               />
             )}

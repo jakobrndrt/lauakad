@@ -5,6 +5,7 @@ import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
 import { hashName, type Sleeve } from "@/lib/sleeves";
+import { spring } from "@/lib/motion";
 
 interface Props {
   game: Game;
@@ -89,7 +90,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
       await controls.start({ x: direction * 70, scale: 1.04, transition: { duration: 0.1, ease: "easeOut" } });
     }
     onOpen();
-    await controls.start({ x: 0, scale: 1, transition: { delay: 0.2, type: "spring", stiffness: 450, damping: 30 } });
+    await controls.start({ x: 0, scale: 1, transition: { delay: 0.2, ...spring.soft } });
     busy.current = false;
   };
 
@@ -98,7 +99,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
     <motion.div
       initial={reducedMotion ? false : { opacity: 0, y: -140, rotate: side * 4 }}
       animate={{ opacity: 1, y: 0, rotate: tilt }}
-      transition={{ delay, type: "spring", stiffness: 600, damping: 32, opacity: { delay, duration: 0.08 } }}
+      transition={{ delay, ...spring.sheet, opacity: { delay, duration: 0.08 } }}
       className="relative mx-auto"
       style={{ width: `${width}%`, left: shift }}
     >

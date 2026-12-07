@@ -10,6 +10,7 @@ import { grainStyle } from "@/lib/grain";
 import { useVisibleViewport } from "@/hooks/useVisibleViewport";
 import { releaseKeyboard } from "@/lib/keyboard";
 import { headerFill, newSleeve } from "@/lib/sleeves";
+import { spring } from "@/lib/motion";
 
 interface Props {
   open: boolean;
@@ -102,7 +103,7 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
         type="button"
         onClick={onClose}
         aria-label="Sulge"
-        className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+        className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
       >
         <X className="h-5 w-5" />
       </button>
@@ -120,7 +121,7 @@ const Form = ({ inputRef, keyboardOpen, games, onAdd, onClose }: FormProps) => {
             className="py-8"
             initial={reducedMotion ? false : { y: -90, rotate: -5 }}
             animate={{ y: 0, rotate: 0 }}
-            transition={{ delay: 0.05, type: "spring", stiffness: 340, damping: 18 }}
+            transition={{ delay: 0.05, ...spring.bouncy }}
           >
             <motion.div animate={hop}>
               <label

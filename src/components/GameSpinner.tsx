@@ -17,6 +17,7 @@ import { getGameIcon } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
 import { getDisplayName } from "@/lib/playerNames";
 import { getSleeve, headerFill, type Sleeve } from "@/lib/sleeves";
+import { spring } from "@/lib/motion";
 
 interface Props {
   open: boolean;
@@ -54,7 +55,7 @@ const RollingBox = ({ game, sleeve, sway, y, offset, pulled }: {
           className={boxClass}
           style={{ height: BOX_HEIGHT, background: sleeve.fill, color: sleeve.ink }}
           animate={{ x: pulled ? side * 12 : 0, scale: pulled ? 1.03 : 1 }}
-          transition={{ type: "spring", stiffness: 300, damping: 18 }}
+          transition={spring.bouncy}
         >
           <BoxFace game={game} />
         </motion.div>
@@ -155,7 +156,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
   const paper = sleeve?.paper ?? "hsl(var(--background))";
   const glass = { background: sleeve ? `${sleeve.ink}1f` : "transparent", color: ink };
   const tint = (percent: number) => `color-mix(in srgb, ${paper} ${percent}%, hsl(var(--background)))`;
-  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-caption font-medium transition-transform active:scale-90";
+  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-caption font-medium tap-nav";
   const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   return (
@@ -164,7 +165,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
         type="button"
         onClick={onClose}
         aria-label="Sulge"
-        className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+        className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
       >
         <X className="h-5 w-5" />
       </button>
@@ -220,7 +221,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
                 className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_55%,rgba(255,255,255,0.28),transparent_62%)]"
                 initial={reducedMotion ? false : { rotateY: 90, scale: 0.5, y: 80 }}
                 animate={{ rotateY: 0, scale: 1, y: 0 }}
-                transition={{ type: "spring", stiffness: 200, damping: 22 }}
+                transition={spring.gentle}
               >
                 {coverUrl ? (
                   <img src={coverUrl} alt="" className="h-52 w-52 rounded-2xl object-cover shadow-xl" />

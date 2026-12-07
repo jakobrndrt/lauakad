@@ -21,7 +21,7 @@ const TimerBar = () => {
       <Link
         to="/timer"
         aria-label="Käimasolev mäng"
-        className="pointer-events-auto flex h-16 w-[min(220px,calc(100vw-176px))] items-center gap-2.5 rounded-full px-3.5 shadow-[0_10px_26px_-8px_rgba(60,35,15,0.5)] transition-transform active:scale-95"
+        className="pointer-events-auto flex h-16 w-[min(220px,calc(100vw-176px))] items-center gap-2.5 rounded-full px-3.5 shadow-[0_10px_26px_-8px_rgba(60,35,15,0.5)] tap-button"
         style={{ background: fill, color: ink }}
       >
         {icon && <img src={icon} alt="" className="h-9 w-9 shrink-0 object-contain" />}

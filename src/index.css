@@ -82,6 +82,22 @@ All colors MUST be HSL.
 }
 
 @layer utilities {
+  /* Press feedback: one spring-like curve, three depths (see src/lib/motion.ts). */
+  .tap-nav, .tap-button, .tap-row {
+    --tap-scale: 1;
+    transform: scale(var(--tap-scale));
+    transition: transform 420ms linear(0, 0.38 6%, 0.79 14%, 1.05 24%, 1.12 32%, 1.08 40%, 1.01 54%, 0.99 66%, 1 80%, 1), opacity 150ms, background-color 150ms;
+  }
+  .tap-nav:active, .tap-button:active, .tap-row:active { transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms, background-color 150ms; }
+  .tap-nav:active { --tap-scale: 0.9; }
+  .tap-button:active { --tap-scale: 0.96; }
+  .tap-row:active { --tap-scale: 0.98; }
+  @media (prefers-reduced-motion: reduce) {
+    .tap-nav, .tap-button, .tap-row { transition-duration: 0ms !important; }
+  }
+}
+
+@layer utilities {
   .ios-card {
     @apply bg-card rounded-2xl shadow-sm border border-border/50;
   }

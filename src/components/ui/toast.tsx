@@ -46,7 +46,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      "inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-background px-5 text-body-sm font-bold text-foreground transition-transform active:scale-95",
+      "inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-background px-5 text-body-sm font-bold text-foreground tap-button",
       className,
     )}
     {...props}

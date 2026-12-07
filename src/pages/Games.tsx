@@ -300,7 +300,7 @@ const Games = () => {
                 holdKeyboard();
                 setNewGameOpen(true);
               }}
-              className="flex h-[68px] w-full items-center justify-center gap-3 rounded-[14px] border-[2.5px] border-dashed border-foreground/20 text-body font-semibold transition-transform active:scale-[0.97]"
+              className="flex h-[68px] w-full items-center justify-center gap-3 rounded-[14px] border-[2.5px] border-dashed border-foreground/20 text-body font-semibold tap-row"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background">
                 <Plus className="h-5 w-5" strokeWidth={2.5} />

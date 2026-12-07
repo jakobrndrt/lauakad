@@ -20,7 +20,7 @@ import { getSleeve } from "@/lib/sleeves";
 import { cn } from "@/lib/utils";
 
 const fabClass =
-  "flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90";
+  "flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav";
 
 const clock = (at: number) => new Date(at).toLocaleTimeString("et-EE", { hour: "2-digit", minute: "2-digit" });
 
@@ -182,7 +182,7 @@ const GameTimerPage = () => {
                   { label: "Reeglid", Icon: BookOpen, href: links.rules },
                   { label: "Punktid", Icon: Calculator, href: links.scoring },
                 ].map(({ label, Icon, href }) => (
-                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex w-20 flex-col items-center gap-1.5 text-caption font-semibold transition-transform active:scale-90">
+                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex w-20 flex-col items-center gap-1.5 text-caption font-semibold tap-nav">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full" style={glass}>
                       <Icon className="h-5 w-5" />
                     </span>

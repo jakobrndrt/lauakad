@@ -11,7 +11,7 @@ import type { Scores } from "./ResultPicker";
 import { formatEstonianDate } from "@/lib/estonianDate";
 import { BULK_LOAD_END } from "@/lib/season";
 import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
-import type { Game } from "@/data/gamesData";
+import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { getArtSlug, getGameIcon } from "@/lib/gameIcons";
 import SpinPicture from "./SpinPicture";
 import { getGameStats } from "@/lib/gameStats";
@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { getPlayerTextColor, getPlayerGradientStyle } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";
 import { fireWinConfetti } from "@/lib/confetti";
+import { spring } from "@/lib/motion";
+import { pointsLand } from "@/lib/landing";
 
 interface GameDetailProps {
   game: Game;
@@ -83,6 +85,12 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
 
   const handleSubmit = () => {
     onAddScores(scores);
+    pointsLand(
+      Object.entries(scores)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, v]) => ({ name, label: `+${v}`, color: `hsl(var(--p-${getPlayerSlot(name)}-main))` })),
+    );
     const best = Math.max(...Object.values(scores));
     const winner = Object.keys(scores).find((n) => scores[n] === best);
     if (winner) fireWinConfetti(winner);
@@ -113,7 +121,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
   const glass = { background: `${sleeve.ink}1f`, color: sleeve.ink };
   // Normal links (not window.open) give iOS the best chance to hand them to the Claude app.
   const links = gameQuestionLinks(game.name);
-  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-caption font-medium transition-transform active:scale-90";
+  const actionClass = "flex w-20 flex-col items-center gap-1.5 text-caption font-medium tap-nav";
   const actionIcon = "flex h-11 w-11 items-center justify-center rounded-full";
 
   // Below the header the box colour fades into a pale tint of itself.
@@ -132,14 +140,14 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Sulge"
-            className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+            className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
           >
             <X className="h-5 w-5" />
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Mängu seaded"
-              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-transform active:scale-90"
+              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
             >
               <MoreHorizontal className="h-5 w-5" />
             </DropdownMenuTrigger>
@@ -177,7 +185,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                     <motion.div
                       initial={fromBox ? false : { scale: 0.6, y: 30, opacity: 0 }}
                       animate={{ scale: 1, y: 0, opacity: 1 }}
-                      transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                      transition={spring.soft}
                     >
                       <SpinPicture key={artSlug} slug={artSlug} className="h-56 w-56 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)]" />
                     </motion.div>
@@ -189,7 +197,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                       className="h-52 w-52 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.35)]"
                       initial={fromBox ? false : { scale: 0.6, y: 30, opacity: 0 }}
                       animate={{ scale: 1, y: 0, opacity: 1 }}
-                      transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                      transition={spring.soft}
                     />
                   )}
                 </div>
@@ -246,6 +254,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                     {sortedPlayers.map((player, i) => (
                       <div
                         key={player.name}
+                        data-total={player.name}
                         className={cn("flex flex-col items-center gap-1 px-1 py-3", i === 0 && leads && "overflow-hidden rounded-[22px]")}
                         style={i === 0 && leads ? getPlayerGradientStyle(player.name) : undefined}
                       >
@@ -265,7 +274,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                             type="button"
                             onClick={() => handleRoundClick(index)}
                             aria-label={`Muuda: ${roundDate(game, index)}, ${roundTitle(game, index)}`}
-                            className={cn("flex min-h-[60px] w-full items-center gap-3 rounded-[22px] px-5 py-2 text-left transition-transform active:scale-[0.97]", !solo && "bg-card/90")}
+                            className={cn("flex min-h-[60px] w-full items-center gap-3 rounded-[22px] px-5 py-2 text-left tap-row", !solo && "bg-card/90")}
                             style={solo ? getPlayerGradientStyle(solo) : undefined}
                           >
                             <span className="min-w-0 flex-1">

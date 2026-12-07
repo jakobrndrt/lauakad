@@ -4,10 +4,11 @@ import { Dices, Layers, Plus, Trophy, X, type LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { holdKeyboard } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 
 const HOLD_MS = 250;
 const glass = "border border-black/[0.06] bg-white/95 shadow-[0_10px_28px_-12px_rgba(60,35,15,0.45)]";
-const pop = { type: "spring", stiffness: 650, damping: 36 } as const;
+const pop = spring.tap;
 /** keeps iOS from selecting text or showing its callout while the button is held */
 const noCallout = "touch-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none]";
 

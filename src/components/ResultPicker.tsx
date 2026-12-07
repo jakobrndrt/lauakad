@@ -87,6 +87,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                     <button
                       key={value}
                       type="button"
+                      data-pick={selected ? name : undefined}
                       aria-pressed={selected}
                       onClick={() => {
                         const next = { ...scores };
@@ -95,7 +96,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                         onChange(next);
                       }}
                       className={cn(
-                        "h-12 flex-1 rounded-full font-score text-title tabular-nums transition-all active:scale-90",
+                        "h-12 flex-1 rounded-full font-score text-title tabular-nums tap-nav",
                         selected ? "text-white shadow-md" : "bg-foreground/[0.07] text-foreground",
                         !selected && scores[name] !== undefined && "text-muted-foreground",
                       )}
@@ -117,10 +118,11 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
               <button
                 key={name}
                 type="button"
+                data-pick={won ? name : undefined}
                 aria-pressed={won}
                 onClick={() => onChange(won ? {} : Object.fromEntries(names.map((n) => [n, n === name ? 1 : 0])))}
                 className={cn(
-                  "flex h-[min(128px,17dvh)] flex-col items-center justify-center gap-1 rounded-[28px] bg-card/80 transition-transform active:scale-95",
+                  "flex h-[min(128px,17dvh)] flex-col items-center justify-center gap-1 rounded-[28px] bg-card/80 tap-button",
                   getPlayerTextColor(name),
                   won && "ring-[3px] ring-current",
                 )}
@@ -141,11 +143,12 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
               <button
                 key={name}
                 type="button"
+                data-pick={placed ? name : undefined}
                 aria-pressed={placed}
                 aria-label={placed ? `${getDisplayName(name)}, ${5 - value}. koht` : getDisplayName(name)}
                 onClick={() => onChange(tapPlace(names, scores, name))}
                 className={cn(
-                  "flex h-[min(80px,10.5dvh)] w-full items-center rounded-[26px] bg-card/80 px-5 text-left transition-transform active:scale-[0.97]",
+                  "flex h-[min(80px,10.5dvh)] w-full items-center rounded-[26px] bg-card/80 px-5 text-left tap-row",
                   getPlayerTextColor(name),
                 )}
                 style={placed ? getPlayerGradientStyle(name) : undefined}
