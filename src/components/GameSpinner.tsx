@@ -3,7 +3,7 @@ import {
   animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity, type MotionValue,
 } from "motion/react";
 import { BOX_HEIGHT, BoxFace, boxClass, boxLie } from "@/components/GameBox";
-import { BookOpen, Calculator, RotateCw, X } from "lucide-react";
+import { BookOpen, Calculator, RotateCw, X } from "@/lib/icons";
 import { useNavigate } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { Button } from "@/components/ui/button";

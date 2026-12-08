@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useGames } from "@/contexts/GamesContext";
 import { useTimer } from "@/contexts/TimerContext";
 import { useViewSettings, type GameSort, type StandingsView } from "@/contexts/ViewSettingsContext";
-import { DuoDefs, Icon, type IconName } from "@/lib/icons";
+import { Icon, type IconName } from "@/lib/icons";
 import { holdKeyboard } from "@/lib/keyboard";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -60,18 +60,18 @@ const NavButton = () => {
   const compact = !!session && session.phase !== "sujefa";
 
   const other = onGames
-    ? { label: "Tulemused", icon: "trophy" as const, path: "/" }
-    : { label: "Mängud", icon: "stack" as const, path: "/games" };
+    ? { label: "Tulemused", icon: "Trophy" as const, path: "/" }
+    : { label: "Mängud", icon: "Layers" as const, path: "/games" };
   const flip = () => navigate(other.path);
 
   // bottom to top
   const items: Action[] = [
     { id: "page", label: other.label, icon: other.icon, run: flip },
-    { id: "spin", label: "Keeruta mängu", icon: "dice", run: () => navigate("/games?spin=1", { replace: true }) },
+    { id: "spin", label: "Keeruta mängu", icon: "Dices", run: () => navigate("/games?spin=1", { replace: true }) },
     {
       id: "new",
       label: "Lisa mäng",
-      icon: "plus",
+      icon: "Plus",
       run: () => {
         holdKeyboard();
         navigate("/games?new=1");
@@ -185,7 +185,6 @@ const NavButton = () => {
 
   return (
     <>
-      <DuoDefs />
       <AnimatePresence>
         {open && (
           <motion.div

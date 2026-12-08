@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
+import { Minus, Plus, X } from "@/lib/icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";

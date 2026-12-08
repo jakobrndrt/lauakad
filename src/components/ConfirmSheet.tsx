@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import type { Sleeve } from "@/lib/sleeves";

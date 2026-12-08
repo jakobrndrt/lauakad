@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RotateCw, WifiOff } from "lucide-react";
+import { RotateCw, WifiOff } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";

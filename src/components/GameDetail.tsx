@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSheetFlight } from "@/hooks/useSheetFlight";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Calculator, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Calculator, MoreHorizontal, Pencil, Plus, Trash2, X } from "@/lib/icons";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
 import { headerFill, type Sleeve } from "@/lib/sleeves";

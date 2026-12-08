@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { Hand } from "lucide-react";
+import { Hand } from "@/lib/icons";
 import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";

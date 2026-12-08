@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MoreHorizontal, Palette, X } from "lucide-react";
+import { MoreHorizontal, Palette, X } from "@/lib/icons";
 import { AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import ColorPicker from "@/components/ColorPicker";

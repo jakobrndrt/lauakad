@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Trophy } from "lucide-react";
+import { Trophy } from "@/lib/icons";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
 import { getDisplayName } from "@/lib/playerNames";

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Calculator, ChevronDown, Flag, MoreHorizontal, Pause, Play, Trash2, X } from "lucide-react";
+import { BookOpen, Calculator, ChevronDown, Flag, MoreHorizontal, Pause, Play, Trash2, X } from "@/lib/icons";
 import ConfirmSheet from "@/components/ConfirmSheet";
 import ResultPicker, { resultReady } from "@/components/ResultPicker";
 import { Button } from "@/components/ui/button";

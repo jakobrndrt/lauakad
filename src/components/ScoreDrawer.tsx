@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { X } from "lucide-react";
+import { X } from "@/lib/icons";
 import ResultPicker, { resultReady, type Scores } from "@/components/ResultPicker";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";

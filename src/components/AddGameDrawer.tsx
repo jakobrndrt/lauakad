@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "motion/react";
-import { X } from "lucide-react";
+import { X } from "@/lib/icons";
 import { boxClass } from "@/components/GameBox";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";

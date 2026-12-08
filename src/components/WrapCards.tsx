@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays, Sparkles } from "@/lib/icons";
 import WrapStory from "@/components/WrapStory";
 import { useWrapData } from "@/hooks/useWrapData";
 import { players } from "@/data/gamesData";

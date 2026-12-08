@@ -14,7 +14,7 @@ import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { holdKeyboard } from "@/lib/keyboard";
 import { useSearchParams } from "react-router-dom";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "@/lib/icons";
 import GameSpinner from "@/components/GameSpinner";
 import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";

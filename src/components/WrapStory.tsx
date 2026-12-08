@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toPng } from "html-to-image";
-import { Download, Flame, X } from "lucide-react";
+import { Download, Flame, X } from "@/lib/icons";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { grainStyle } from "@/lib/grain";
 import { firePlayerConfetti } from "@/lib/confetti";

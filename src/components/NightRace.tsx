@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Hand, Play, Square } from "lucide-react";
+import { Hand, Play, Square } from "@/lib/icons";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { grainStyle } from "@/lib/grain";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
