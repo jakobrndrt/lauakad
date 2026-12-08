@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion } from "motion/react";
 import { supabase } from "@/integrations/supabase/client";
 import { GAME_ICONS } from "@/lib/gameIcons";
-import AnimatedBackground from "./AnimatedBackground";
+import LazyBackground from "./LazyBackground";
 import { spring } from "@/lib/motion";
 
 interface PinLoginProps {
@@ -105,7 +105,7 @@ const PinLogin = ({ onSuccess }: PinLoginProps) => {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center p-6 overflow-hidden">
-      <AnimatedBackground />
+      <LazyBackground />
 
       {/* Floating game illustrations */}
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[38vh] pointer-events-none overflow-hidden">
