@@ -1,9 +1,10 @@
-import { createContext, useContext, useState, useEffect, useMemo, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { players, Game, Player } from '@/data/gamesData';
 import { resolveIconUrl } from '@/lib/iconUrl';
 import { parseISO } from 'date-fns';
-import { currentSessionDay } from '@/lib/sessionDate';
+import { currentSessionDay, sessionDayOf } from '@/lib/sessionDate';
+import { dropPending, enqueuePending, readPending, withPending, type PendingRound } from '@/lib/pendingScores';
 import { readCache, writeCache } from '@/lib/cache';
 import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
@@ -13,10 +14,14 @@ import { setGlobalPlayerDisplayNameMap } from '@/lib/playerNames';
 interface GamesContextType {
   games: Game[];
   addGame: (name: string, countedInTotal?: boolean, isSmallGame?: boolean, extra?: { rulesSummary?: string; youtubeUrl?: string }) => Promise<{ id: string; name: string } | null>;
-  /** resolves to whether it was saved; `retryable: false` when the caller keeps the scores and offers the retry itself */
+  /** resolves to whether the round is safe: saved, or kept on the device and sent as soon as there is a connection */
   addScoresToGame: (gameId: string, scores: Record<string, number>, options?: { retryable?: boolean }) => Promise<boolean>;
   /** nothing could be loaded and there is nothing saved from before */
   loadFailed: boolean;
+  /** rounds entered on this device that the database has not confirmed yet */
+  pendingSaves: number;
+  /** the device's own idea of whether it has a connection */
+  online: boolean;
   deleteGame: (gameId: string) => void;
   deleteScoreFromGame: (gameId: string, roundIndex: number) => void;
   updateScoreForRound: (gameId: string, roundIndex: number, scores: Record<string, number>) => void;
@@ -69,6 +74,11 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   const [selectedSeason, setSelectedSeason] = useState<number | null>(new Date().getFullYear());
   const [loading, setLoading] = useState(!cached.games);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [pendingSaves, setPendingSaves] = useState(() => readPending().length);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  // an older answer must not replace a newer one
+  const loadSeq = useRef(0);
+  const flushing = useRef(false);
   const [playerColorMap, setPlayerColorMap] = useState<Record<string, ColorKey>>(cached.maps.colors);
   const [playerDisplayNameMap, setPlayerDisplayNameMap] = useState<Record<string, string>>(cached.maps.names);
   const [pendingIconGameIds, setPendingIconGameIds] = useState<Set<string>>(new Set());
@@ -150,6 +160,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const loadGames = async () => {
+    const seq = ++loadSeq.current;
     try {
       const [gamesResult, playersResult, scoresResult] = await Promise.all([
         supabase.from('games').select('*').order('created_at', { ascending: false }),
@@ -158,6 +169,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       ]);
       const error = gamesResult.error ?? playersResult.error ?? scoresResult.error;
       if (error) throw error;
+      if (seq !== loadSeq.current) return;
       const dbGames = gamesResult.data;
       const dbPlayers = playersResult.data;
       const dbScores = scoresResult.data;
@@ -206,7 +218,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         };
       });
 
-      setGames(transformedGames);
+      // rounds still waiting to be sent stay on screen
+      setGames(withPending(transformedGames));
       setLoadFailed(false);
       writeCache('games', transformedGames);
     } catch (error) {
@@ -259,31 +272,147 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     initializeData();
   }, []);
 
+  // Several events arrive for one change (a round is four rows), so they share one reload.
+  const dirty = useRef(new Set<'games' | 'sujefa' | 'days'>());
+  const reloadTimer = useRef<number>();
+  const scheduleReload = (kind: 'games' | 'sujefa' | 'days') => {
+    dirty.current.add(kind);
+    window.clearTimeout(reloadTimer.current);
+    reloadTimer.current = window.setTimeout(() => {
+      const kinds = new Set(dirty.current);
+      dirty.current.clear();
+      if (kinds.has('games')) void loadGames();
+      if (kinds.has('sujefa')) void loadSujefaResults();
+      if (kinds.has('days')) void loadPlayDates();
+    }, 350);
+  };
+
   // Subscribe to real-time changes
   useEffect(() => {
     const gamesChannel = supabase
       .channel('games-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => {
-        loadGames();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_scores' }, () => {
-        loadGames();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sujefa_results' }, () => {
-        loadSujefaResults();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => {
-        loadGames(); // Reload to pick up color changes
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'play_sessions' }, () => {
-        loadPlayDates();
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => scheduleReload('games'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_scores' }, () => scheduleReload('games'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sujefa_results' }, () => scheduleReload('sujefa'))
+      // picks up color changes too
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => scheduleReload('games'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'play_sessions' }, () => scheduleReload('days'))
       .subscribe();
 
     return () => {
+      window.clearTimeout(reloadTimer.current);
       supabase.removeChannel(gamesChannel);
     };
   }, []);
+
+  /** Sends one waiting round. `rejected` means the database refused the data itself, so waiting would not help. */
+  const sendRound = async (round: PendingRound): Promise<'saved' | 'offline' | 'rejected'> => {
+    try {
+      // an earlier attempt may have gone through with only the answer lost on the way back
+      const { data: already, error: checkError } = await supabase
+        .from('game_scores')
+        .select('id')
+        .eq('game_id', round.gameId)
+        .eq('created_at', round.createdAt)
+        .limit(1);
+      if (checkError) throw checkError;
+      if (already?.length) return 'saved';
+
+      // the screen may be older than the database, so the round number comes from there
+      const [{ data: dbPlayers, error: playersError }, { data: last, error: lastError }] = await Promise.all([
+        supabase.from('players').select('id, name'),
+        supabase.from('game_scores').select('round_number').eq('game_id', round.gameId)
+          .order('round_number', { ascending: false }).limit(1),
+      ]);
+      if (playersError) throw playersError;
+      if (lastError) throw lastError;
+      if (!dbPlayers) throw new Error('No players');
+      const nextRound = last?.length ? last[0].round_number + 1 : 0;
+
+      const { error } = await supabase.from('game_scores').insert(
+        dbPlayers.map((player) => ({
+          game_id: round.gameId,
+          player_id: player.id,
+          score: round.scores[player.name] || 0,
+          round_number: nextRound,
+          created_at: round.createdAt,
+        })),
+      );
+      if (error) throw error;
+      return 'saved';
+    } catch (error) {
+      console.error('Error sending scores:', error);
+      // data and constraint errors (SQLSTATE 22/23) will not get better by waiting; anything else may
+      const code = (error as { code?: unknown })?.code;
+      return typeof code === 'string' && /^2[23]/.test(code) ? 'rejected' : 'offline';
+    }
+  };
+
+  /** Sends the waiting rounds in order, and stops at the first one that cannot go yet. */
+  const flushPending = async () => {
+    if (flushing.current) return;
+    flushing.current = true;
+    const days = new Set<string>();
+    let changed = false;
+    try {
+      for (const round of readPending()) {
+        const outcome = await sendRound(round);
+        if (outcome === 'offline') break;
+        dropPending(round.createdAt);
+        setPendingSaves(readPending().length);
+        changed = true;
+        if (outcome === 'saved') days.add(sessionDayOf(round.createdAt));
+        else saveFailed();
+      }
+    } finally {
+      flushing.current = false;
+      setPendingSaves(readPending().length);
+    }
+    if (changed) {
+      for (const day of days) void addPlayDate(day);
+      await loadGames();
+    }
+  };
+  const flushRef = useRef(flushPending);
+  flushRef.current = flushPending;
+
+  // Coming back to the app or the network is the moment to send what waits and to catch up on what others did.
+  useEffect(() => {
+    const catchUp = () => {
+      void flushRef.current();
+      scheduleReload('games');
+      scheduleReload('sujefa');
+      scheduleReload('days');
+    };
+    const goOnline = () => {
+      setOnline(true);
+      catchUp();
+    };
+    const goOffline = () => setOnline(false);
+    const visible = () => {
+      if (document.visibilityState === 'visible') {
+        setOnline(navigator.onLine);
+        catchUp();
+      }
+    };
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    document.addEventListener('visibilitychange', visible);
+    // rounds saved on an earlier visit
+    void flushRef.current();
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, []);
+
+  // a weak connection may not announce itself, so waiting rounds are tried again now and then
+  useEffect(() => {
+    if (!pendingSaves) return;
+    const id = window.setInterval(() => void flushRef.current(), 15000);
+    return () => window.clearInterval(id);
+  }, [pendingSaves]);
 
 
   const addGame = async (
@@ -325,64 +454,16 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const addScoresToGame = async (gameId: string, scores: Record<string, number>, { retryable = true } = {}): Promise<boolean> => {
-    const before = games.find((g) => g.id === gameId);
+  const addScoresToGame = async (gameId: string, scores: Record<string, number>, _options?: { retryable?: boolean }): Promise<boolean> => {
+    if (!games.some((g) => g.id === gameId)) return false;
     // an earlier "not saved" note is about to be out of date
     dismiss();
-    const restore = () => before && setGames((prev) => prev.map((g) => (g.id === gameId ? before : g)));
-    try {
-      const game = games.find(g => g.id === gameId);
-      if (!game) return false;
-
-      // Use max existing round_number + 1 to avoid conflicts after deletions
-      const existingRounds = game.players[0]?.originalRoundIndices || [];
-      const localNext = existingRounds.length > 0 ? Math.max(...existingRounds) + 1 : 0;
-
-      const now = new Date().toISOString();
-      setGames((prev) => prev.map((g) => g.id !== gameId ? g : {
-        ...g,
-        players: g.players.map((p) => ({
-          ...p,
-          scores: [...p.scores, scores[p.name] || 0],
-          total: p.total + (scores[p.name] || 0),
-          scoreDates: [...(p.scoreDates ?? []), now],
-          originalRoundIndices: [...(p.originalRoundIndices ?? []), localNext],
-        })),
-      }));
-
-      // the screen may be older than the database, so the round number comes from there
-      const [{ data: dbPlayers }, { data: last, error: lastError }] = await Promise.all([
-        supabase.from('players').select('id, name'),
-        supabase.from('game_scores').select('round_number').eq('game_id', gameId)
-          .order('round_number', { ascending: false }).limit(1),
-      ]);
-
-      if (lastError) throw lastError;
-      if (!dbPlayers) throw new Error('No players');
-      const nextRound = last?.length ? last[0].round_number + 1 : 0;
-
-      const scoreInserts = dbPlayers.map(player => ({
-        game_id: gameId,
-        player_id: player.id,
-        score: scores[player.name] || 0,
-        round_number: nextRound
-      }));
-
-      const { error } = await supabase
-        .from('game_scores')
-        .insert(scoreInserts);
-
-      if (error) throw error;
-      // the result is in; the rest may follow
-      void Promise.all([addPlayDate(currentSessionDay()), loadGames()]);
-      return true;
-    } catch (error) {
-      restore();
-      await loadGames();
-      console.error('Error adding scores:', error);
-      saveFailed(retryable ? () => void addScoresToGame(gameId, scores) : undefined);
-      return false;
-    }
+    // kept on the device first, so nothing below can lose it
+    const round = enqueuePending(gameId, scores);
+    setPendingSaves(readPending().length);
+    setGames((prev) => withPending(prev, [round]));
+    void flushRef.current();
+    return true;
   };
 
   const deleteGame = async (gameId: string) => {
@@ -695,7 +776,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, [saveFailed]);
 
   return (
-    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
+    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, pendingSaves, online, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
 
       {children}
     </GamesContext.Provider>
