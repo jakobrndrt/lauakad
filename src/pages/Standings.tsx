@@ -1,5 +1,4 @@
 import PlayerSheet from "@/components/PlayerSheet";
-import NightRace from "@/components/NightRace";
 import ScoreMosaic from "@/components/ScoreMosaic";
 import WrapCards from "@/components/WrapCards";
 import SujefaSheet from "@/components/SujefaSheet";
@@ -8,8 +7,12 @@ import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { firePlayerConfetti } from "@/lib/confetti";
 import { ConnectionError, EmptySeason, LoadingShapes } from "@/components/StateScreens";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyWithPreload, whenIdle } from "@/lib/lazyLoad";
 import { HEADER_SPACE } from "@/components/PageHeader";
+
+// the race chart is not the default view, so it loads when picked (or once the phone is idle)
+const NightRace = lazyWithPreload(() => import("@/components/NightRace"));
 
 const Standings = () => {
   const { view } = useViewSettings();
@@ -35,6 +38,8 @@ const Standings = () => {
     setPlayerOpen(true);
   };
 
+  useEffect(() => whenIdle(NightRace.preload), []);
+
   const navigate = useNavigate();
   const empty = totalStandings.every((s) => s.score === 0);
 
@@ -59,14 +64,16 @@ const Standings = () => {
               <>
                 <WrapCards games={games} />
                 {view === "race" ? (
-                  <NightRace
-                    key={selectedSeason ?? "all"}
-                    games={games}
-                    standings={totalStandings}
-                    sujefaResults={sujefaResults}
-                    season={selectedSeason}
-                    onOpenPlayer={showPlayer}
-                  />
+                  <Suspense fallback={<LoadingShapes shape="bars" />}>
+                    <NightRace
+                      key={selectedSeason ?? "all"}
+                      games={games}
+                      standings={totalStandings}
+                      sujefaResults={sujefaResults}
+                      season={selectedSeason}
+                      onOpenPlayer={showPlayer}
+                    />
+                  </Suspense>
                 ) : (
                   <ScoreMosaic
                     key={selectedSeason ?? "all"}

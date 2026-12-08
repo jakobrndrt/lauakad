@@ -3,7 +3,7 @@ import { MoreHorizontal, Palette, X } from "@/lib/icons";
 import { AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import ColorPicker from "@/components/ColorPicker";
-import WrapStory from "@/components/WrapStory";
+import WrapStory from "@/components/LazyWrapStory";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
