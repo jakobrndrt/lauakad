@@ -147,6 +147,8 @@ All colors MUST be HSL.
 /* bottom sheets open and close faster than vaul's half second */
 [data-vaul-drawer],
 [data-vaul-overlay] {
-  animation-duration: 0.3s !important;
-  transition-duration: 0.3s !important;
+  animation-duration: 0.34s !important;
+  transition-duration: 0.34s !important;
+  transition-timing-function: cubic-bezier(0.25, 0.85, 0.3, 1) !important;
+  animation-timing-function: cubic-bezier(0.25, 0.85, 0.3, 1) !important;
 }

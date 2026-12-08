@@ -4,10 +4,11 @@
  * Copies of them fly above everything while the real ones are hidden at both ends.
  */
 
-const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+// the same curve and length as the sheet (index.css), so the parts and the sheet never drift apart
+const EASE = "cubic-bezier(0.25, 0.85, 0.3, 1)";
 // close to the sheet's own 0.3 s, so the picture and the sheet arrive together and the hand-over cannot be seen
-const IN_MS = 320;
-const OUT_MS = 300;
+const IN_MS = 340;
+const OUT_MS = 340;
 const PARTS = ["icon", "title", "score"] as const;
 type Part = (typeof PARTS)[number];
 
@@ -100,7 +101,9 @@ export function flight(selector: string, sheet: HTMLElement, direction: "in" | "
     return () => {};
   }
   // on the way in the sheet is still sliding up; aim for where it will stop
-  const dy = direction === "in" ? sheet.offsetTop - sheet.getBoundingClientRect().top : 0;
+  // (offsetTop is a whole number, and half a pixel of difference shows as a jump at the hand-over)
+  const sheetRect = sheet.getBoundingClientRect();
+  const dy = direction === "in" ? window.innerHeight - parseFloat(getComputedStyle(sheet).bottom) - sheetRect.height - sheetRect.top : 0;
   const hidden: HTMLElement[] = [];
   const hide = (el: HTMLElement) => {
     // opacity, not visibility: iPhone Safari can leave a cut-off name unpainted after visibility returns
@@ -138,16 +141,27 @@ export function flight(selector: string, sheet: HTMLElement, direction: "in" | "
     copy.animate(frames, { duration: direction === "in" ? IN_MS : OUT_MS, easing: EASE, fill: "both" });
   }
 
+  const anims: Animation[] = [];
+  for (const copy of copies) anims.push(...copy.getAnimations());
+  let done = false;
   const land = () => {
+    if (done) return;
+    done = true;
     window.clearTimeout(timer);
-    copies.forEach((copy) => copy.remove());
     // on the way in only the sheet's parts come back; the source stays emptied until it is closed
     (direction === "in" ? atTarget : hidden).forEach((el) => (el.style.opacity = ""));
+    // the copies stay one more frame, so the real part is painted before they go and nothing blinks
+    requestAnimationFrame(() => requestAnimationFrame(() => copies.forEach((copy) => copy.remove())));
   };
-  const timer = window.setTimeout(land, direction === "in" ? IN_MS : OUT_MS);
+  // hand over only when the copies have landed AND the sheet has stopped, however slowly the phone got there
+  const waitFor = [...anims, ...(direction === "in" ? sheet.getAnimations() : [])];
+  const timer = window.setTimeout(land, (direction === "in" ? IN_MS : OUT_MS) + 600);
+  Promise.all(waitFor.map((a) => a.finished.catch(() => {}))).then(land);
 
   return () => {
-    land();
+    done = true;
+    window.clearTimeout(timer);
+    copies.forEach((copy) => copy.remove());
     hidden.forEach((el) => (el.style.opacity = ""));
   };
 }
