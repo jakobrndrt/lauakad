@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { CalendarDays, Sparkles } from "@/lib/icons";
-import WrapStory, { preloadWrapStory } from "@/components/LazyWrapStory";
-import { whenIdle } from "@/lib/lazyLoad";
+import WrapStory from "@/components/LazyWrapStory";
+import { whenIdle, WrapStory as WrapStoryPart } from "@/lib/lazyLoad";
 import { useWrapData } from "@/hooks/useWrapData";
 import { players } from "@/data/gamesData";
 import type { Game } from "@/data/gamesData";
@@ -14,7 +14,7 @@ const WrapCards = ({ games }: { games: Game[] }) => {
   const hasStory = !!wraps && wraps.night.length > 0;
 
   // fetch the story while the phone is idle, so a tap on a card opens it at once
-  useEffect(() => (hasStory ? whenIdle(preloadWrapStory) : undefined), [hasStory]);
+  useEffect(() => (hasStory ? whenIdle(WrapStoryPart.preload) : undefined), [hasStory]);
 
   if (!wraps || !hasStory) return null;
   const items = [

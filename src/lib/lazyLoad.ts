@@ -20,3 +20,6 @@ export const whenIdle = (run: () => void) => {
   const id = window.setTimeout(run, 2000);
   return () => window.clearTimeout(id);
 };
+
+// the story and its picture saver (html-to-image) load only when a story is opened, or when the phone is idle
+export const WrapStory = lazyWithPreload(() => import("@/components/WrapStory"));
