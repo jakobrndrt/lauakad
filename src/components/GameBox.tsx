@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "motion/react";
 import LeaderRibbon from "@/components/LeaderRibbon";
 import type { Game } from "@/data/gamesData";
-import { getGameIcon } from "@/lib/gameIcons";
+import { prepareArt } from "@/lib/artFrames";
+import { getArtSlug, getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
 import { hashName, type Sleeve } from "@/lib/sleeves";
 import { spring } from "@/lib/motion";
@@ -154,7 +155,12 @@ const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.65}
           whileTap={{ scale: 0.98 }}
-          onPointerDown={() => (dragged.current = false)}
+          onPointerDown={() => {
+            dragged.current = false;
+            // decode the picture's angles now, so nothing has to while the sheet moves
+            const slug = getArtSlug(game.name);
+            if (slug) prepareArt(slug).catch(() => {});
+          }}
           onDragStart={() => (dragged.current = true)}
           onDragEnd={(_, info) => {
             if (Math.abs(info.offset.x) > PULL_TO_OPEN) {

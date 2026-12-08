@@ -5,8 +5,9 @@
  */
 
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
-const IN_MS = 420;
-const OUT_MS = 340;
+// close to the sheet's own 0.3 s, so the picture and the sheet arrive together and the hand-over cannot be seen
+const IN_MS = 340;
+const OUT_MS = 300;
 const PARTS = ["icon", "title", "score"] as const;
 type Part = (typeof PARTS)[number];
 
@@ -32,7 +33,7 @@ interface Flight {
 
 const makeFlight = (part: Part, source: HTMLElement, target: HTMLElement, dy: number): Flight => {
   const dest = shift(target.getBoundingClientRect(), dy);
-  const fades = part === "icon" && !(target instanceof HTMLImageElement);
+  const fades = part === "icon" && !(target instanceof HTMLImageElement) && !target.hasAttribute("data-flight-swap");
   let copy: HTMLElement;
   let onSource: string;
 
