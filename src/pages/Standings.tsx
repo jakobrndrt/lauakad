@@ -9,6 +9,7 @@ import { firePlayerConfetti } from "@/lib/confetti";
 import { ConnectionError, EmptySeason, LoadingShapes } from "@/components/StateScreens";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { HEADER_SPACE } from "@/components/PageHeader";
 
 const Standings = () => {
   const { view } = useViewSettings();
@@ -44,7 +45,7 @@ const Standings = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden animate-fade-in">
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-24 pt-4">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-24" style={{ paddingTop: view === "overall" ? `calc(${HEADER_SPACE} + 16px)` : "1rem" }}>
         {/* the views share out the height there is, so nothing needs to scroll */}
         <div className="flex w-full max-w-lg min-h-0 flex-1 flex-col mx-auto">
           {loading ? (
@@ -56,12 +57,6 @@ const Standings = () => {
           ) : (
             <div className="flex min-h-0 flex-1 flex-col animate-fade-in">
               <>
-                {view === "overall" && (
-                  <header className="shrink-0 px-5 pb-4">
-                    <h1 className="text-title-xl font-bold">Üldseis</h1>
-                    <p className="text-body-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
-                  </header>
-                )}
                 <WrapCards games={games} />
                 {view === "race" ? (
                   <NightRace

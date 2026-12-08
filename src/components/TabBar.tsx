@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import NavButton from "@/components/NavButton";
+import PageNav from "@/components/PageNav";
 import TimerBar from "@/components/TimerBar";
 
 const TabBar = () => {
@@ -8,7 +8,7 @@ const TabBar = () => {
 
   return (
     <>
-      <NavButton />
+      <PageNav />
       {/* a running game stays one tap away, next to the navigation */}
       <TimerBar />
     </>

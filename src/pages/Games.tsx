@@ -4,7 +4,7 @@ import GameBox from "@/components/GameBox";
 import GameDetail from "@/components/GameDetail";
 import { useGameCovers } from "@/hooks/useGameCovers";
 import { getSleeve } from "@/lib/sleeves";
-import AnimatedNumber from "@/components/AnimatedNumber";
+import { HEADER_SPACE } from "@/components/PageHeader";
 
 import { ConnectionError, LoadingShapes } from "@/components/StateScreens";
 import ConfirmSheet from "@/components/ConfirmSheet";
@@ -14,10 +14,9 @@ import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { useSearchParams } from "react-router-dom";
 import GameSpinner from "@/components/GameSpinner";
-import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
-import { motion, useScroll } from "motion/react";
+import { motion } from "motion/react";
 
 
 const Games = () => {
@@ -70,7 +69,6 @@ const Games = () => {
   }, [searchParams, setSearchParams]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { scrollY } = useScroll({ container: scrollRef });
 
   const seasonFilteredGames = useMemo(() => {
     if (selectedSeason === null) return games;
@@ -182,19 +180,7 @@ const Games = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden">
-      <TopFade scrollY={scrollY} />
-      <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24">
-        {!loading && (
-        <header className="mx-auto max-w-2xl px-5 pt-4">
-          <h1 className="text-title-xl font-bold">
-            <span className="mr-2 inline-block">
-              <AnimatedNumber value={totalRoundCount} duration={0.35} />
-            </span>
-            {totalRoundCount === 1 ? "mäng" : "mängu"}
-          </h1>
-          <p className="text-body-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
-        </header>
-        )}
+      <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-24" style={{ paddingTop: HEADER_SPACE }}>
         <div className="max-w-2xl mx-auto p-4 pt-5 space-y-3">
           {loading ? (
             <LoadingShapes />
