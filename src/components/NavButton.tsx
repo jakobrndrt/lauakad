@@ -3,16 +3,22 @@ import { AnimatePresence, motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useGames } from "@/contexts/GamesContext";
 import { useTimer } from "@/contexts/TimerContext";
-import { useViewSettings, type GameSort, type StandingsView } from "@/contexts/ViewSettingsContext";
+import {
+  useViewSettings,
+  type GameSort,
+  type StandingsView,
+} from "@/contexts/ViewSettingsContext";
 import { Icon, type IconName } from "@/lib/icons";
 import { holdKeyboard } from "@/lib/keyboard";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const HOLD_MS = 250;
-const glass = "border border-black/[0.06] bg-card/[0.97] shadow-[0_10px_26px_-12px_rgba(60,35,15,0.6)]";
+const glass =
+  "border border-black/[0.06] bg-card/[0.97] shadow-[0_10px_26px_-12px_rgba(60,35,15,0.6)]";
 /** keeps iOS from selecting text or showing its callout while the button is held */
-const noCallout = "touch-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none]";
+const noCallout =
+  "touch-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none]";
 
 const SEASONS = [
   { value: "2025", label: "2025" },
@@ -24,8 +30,8 @@ const VIEWS: { value: StandingsView; label: string }[] = [
   { value: "race", label: "Võidusõit" },
 ];
 const SORTS: { value: GameSort; label: string }[] = [
-  { value: "rounds", label: "Enim mängitud" },
-  { value: "winner", label: "Liidri järgi" },
+  { value: "rounds", label: "Mängitud" },
+  { value: "winner", label: "Liider" },
   { value: "date", label: "Viimati" },
 ];
 
@@ -53,7 +59,12 @@ const NavButton = () => {
   const timer = useRef<number>();
   const press = useRef<{ wasOpen: boolean; held: boolean } | null>(null);
   /** what the filters were when the menu opened, for putting them back */
-  const before = useRef({ season: selectedSeason, view, sortBy, roundsDirection });
+  const before = useRef({
+    season: selectedSeason,
+    view,
+    sortBy,
+    roundsDirection,
+  });
 
   const season = selectedSeason?.toString() ?? "Kokku";
   // a running game takes the room beside the button, so the season chip steps aside
@@ -64,10 +75,14 @@ const NavButton = () => {
     : { label: "Mängud", icon: "Puzzle" as const, path: "/games" };
   const flip = () => navigate(other.path);
 
-  // bottom to top
+  // bottom to top, under the filters
   const items: Action[] = [
-    { id: "page", label: other.label, icon: other.icon, run: flip },
-    { id: "spin", label: "Keeruta mängu", icon: "Dices", run: () => navigate("/games?spin=1", { replace: true }) },
+    {
+      id: "spin",
+      label: "Keeruta mängu",
+      icon: "Dices",
+      run: () => navigate("/games?spin=1", { replace: true }),
+    },
     {
       id: "new",
       label: "Lisa mäng",
@@ -80,14 +95,19 @@ const NavButton = () => {
   ];
 
   const filters = [
-    { key: "season", label: "Hooaeg", options: SEASONS, current: selectedSeason?.toString() ?? "all" },
+    {
+      key: "season",
+      options: SEASONS,
+      current: selectedSeason?.toString() ?? "all",
+    },
     onGames
-      ? { key: "sort", label: "Järjesta", options: SORTS, current: sortBy }
-      : { key: "view", label: "Vaade", options: VIEWS, current: view },
+      ? { key: "sort", options: SORTS, current: sortBy }
+      : { key: "view", options: VIEWS, current: view },
   ];
 
   const apply = (key: string, value: string) => {
-    if (key === "season") setSelectedSeason(value === "all" ? null : parseInt(value));
+    if (key === "season")
+      setSelectedSeason(value === "all" ? null : parseInt(value));
     else if (key === "view") setView(value as StandingsView);
     else setSort(value as GameSort, "desc");
   };
@@ -111,7 +131,8 @@ const NavButton = () => {
   };
 
   const itemAt = (x: number, y: number) =>
-    document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-nav-item]")?.dataset.navItem ?? null;
+    document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-nav-item]")
+      ?.dataset.navItem ?? null;
 
   const hover = (id: string | null) => {
     if (id === hovered) return;
@@ -153,14 +174,19 @@ const NavButton = () => {
 
     const box = event.currentTarget.getBoundingClientRect();
     const onButton =
-      event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
 
     if (started.wasOpen || started.held) {
       const id = itemAt(event.clientX, event.clientY);
       const action = items.find((i) => i.id === id);
       if (action) choose(action);
-      else if (id?.includes(":")) close(); // the filters are already applied
-      else if (onButton && started.held && !started.wasOpen) setHovered(null); // lifted on the button: menu stays for taps
+      else if (id?.includes(":"))
+        close(); // the filters are already applied
+      else if (onButton && started.held && !started.wasOpen)
+        setHovered(null); // lifted on the button: menu stays for taps
       else {
         // let go on empty space: the live changes are taken back
         if (started.held) restore();
@@ -179,7 +205,8 @@ const NavButton = () => {
 
   // taps while the menu stays open
   const tapChip = (key: string, value: string) => {
-    if (key === "sort" && value === "rounds" && sortBy === "rounds") setSort("rounds", roundsDirection === "desc" ? "asc" : "desc");
+    if (key === "sort" && value === "rounds" && sortBy === "rounds")
+      setSort("rounds", roundsDirection === "desc" ? "asc" : "desc");
     else apply(key, value);
   };
 
@@ -198,10 +225,69 @@ const NavButton = () => {
         )}
       </AnimatePresence>
 
-      <div className={cn("safe-area-bottom pointer-events-none fixed bottom-0 right-0 z-[9999] pb-5 pr-4", noCallout)}>
+      <div
+        className={cn(
+          "safe-area-bottom pointer-events-none fixed bottom-0 right-0 z-[9999] pb-5 pr-4",
+          noCallout,
+        )}
+      >
         <div className="relative">
           <div className="absolute bottom-[72px] right-0 flex flex-col-reverse items-end gap-3">
             <AnimatePresence>
+              {open && (
+                <motion.div
+                  key="filters"
+                  initial={{ opacity: 0, y: 30, scale: 0.85 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{
+                    opacity: 0,
+                    y: 20,
+                    scale: 0.9,
+                    transition: { duration: 0.15 },
+                  }}
+                  transition={{ ...spring.bouncy }}
+                  className={cn(
+                    "pointer-events-auto w-[min(300px,calc(100vw-32px))] origin-bottom-right space-y-1.5 rounded-[24px] p-2",
+                    glass,
+                  )}
+                >
+                  {filters.map((group) => (
+                    <div
+                      key={group.key}
+                      role="group"
+                      className="flex gap-0.5 rounded-full bg-foreground/[0.06] p-[3px]"
+                    >
+                      {group.options.map((option) => {
+                        const id = `${group.key}:${option.value}`;
+                        const selected = group.current === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            data-nav-item={id}
+                            aria-pressed={selected}
+                            onClick={() => tapChip(group.key, option.value)}
+                            className={cn(
+                              "flex h-9 flex-1 items-center justify-center rounded-full px-1.5 text-center text-body-sm font-semibold leading-tight text-foreground/60 transition-[transform,background-color,color,box-shadow]",
+                              selected &&
+                                "bg-white text-foreground shadow-[0_1px_4px_rgba(60,35,15,0.18)]",
+                              hovered === id &&
+                                "scale-[1.04] bg-foreground text-background shadow-none",
+                            )}
+                          >
+                            {group.key === "sort" &&
+                            option.value === "rounds" &&
+                            sortBy === "rounds" &&
+                            roundsDirection === "asc"
+                              ? "Vähim"
+                              : option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </motion.div>
+              )}
               {open &&
                 items.map((item, i) => (
                   <motion.button
@@ -210,68 +296,44 @@ const NavButton = () => {
                     data-nav-item={item.id}
                     initial={{ opacity: 0, y: 30, scale: 0.8 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 20, scale: 0.85, transition: { duration: 0.15 } }}
-                    transition={{ ...spring.bouncy, delay: i * 0.02 }}
+                    exit={{
+                      opacity: 0,
+                      y: 20,
+                      scale: 0.85,
+                      transition: { duration: 0.15 },
+                    }}
+                    transition={{ ...spring.bouncy, delay: 0.03 + i * 0.02 }}
                     onClick={() => choose(item)}
                     className="pointer-events-auto flex origin-right items-center gap-3 pr-0.5"
                   >
-                    <span className={cn("whitespace-nowrap text-body font-semibold transition-transform", hovered === item.id && "-translate-x-1")}>
+                    <span
+                      className={cn(
+                        "whitespace-nowrap text-body font-semibold transition-transform",
+                        hovered === item.id && "-translate-x-1",
+                      )}
+                    >
                       {item.label}
                     </span>
                     <span
                       className={cn(
                         "flex h-14 w-14 items-center justify-center rounded-full transition-[transform,background-color,color]",
                         glass,
-                        hovered === item.id && "scale-[1.14] bg-foreground text-background",
+                        hovered === item.id &&
+                          "scale-[1.14] bg-foreground text-background",
                       )}
                     >
                       <Icon name={item.icon} size={26} />
                     </span>
                   </motion.button>
                 ))}
-              {open && (
-                <motion.div
-                  key="filters"
-                  initial={{ opacity: 0, y: 30, scale: 0.85 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 20, scale: 0.9, transition: { duration: 0.15 } }}
-                  transition={{ ...spring.bouncy, delay: 0.07 }}
-                  className={cn("pointer-events-auto w-[min(318px,calc(100vw-32px))] origin-bottom-right space-y-3 rounded-[28px] p-3.5", glass)}
-                >
-                  {filters.map((group) => (
-                    <div key={group.key}>
-                      <div className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-foreground/50">{group.label}</div>
-                      <div className="flex gap-1.5">
-                        {group.options.map((option) => {
-                          const id = `${group.key}:${option.value}`;
-                          const selected = group.current === option.value;
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              data-nav-item={id}
-                              onClick={() => tapChip(group.key, option.value)}
-                              className={cn(
-                                "flex h-[42px] flex-1 items-center justify-center rounded-full px-1.5 text-center text-body-sm font-bold leading-tight transition-[transform,background-color,color]",
-                                selected ? "bg-foreground/[0.15]" : "bg-foreground/[0.06]",
-                                hovered === id && "scale-[1.07] bg-foreground text-background",
-                              )}
-                            >
-                              {group.key === "sort" && option.value === "rounds" && sortBy === "rounds" && roundsDirection === "asc" ? "Vähim mängitud" : option.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
 
           <motion.button
             type="button"
-            aria-label={open ? "Sulge menüü" : `${other.label}, hooaeg ${season}`}
+            aria-label={
+              open ? "Sulge menüü" : `${other.label}, hooaeg ${season}`
+            }
             aria-expanded={open}
             onPointerDown={down}
             onPointerMove={move}
@@ -281,7 +343,11 @@ const NavButton = () => {
             onClick={(event) => event.detail === 0 && (open ? close() : flip())}
             onContextMenu={(event) => event.preventDefault()}
             whileTap={{ scale: 0.94 }}
-            className={cn("pointer-events-auto relative flex h-[60px] items-center gap-2.5 rounded-[24px] pl-4 pr-2.5 text-foreground", compact && "pr-4", glass)}
+            className={cn(
+              "pointer-events-auto relative flex h-[60px] items-center gap-2.5 rounded-[24px] pl-4 pr-2.5 text-foreground",
+              compact && "pr-4",
+              glass,
+            )}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -293,11 +359,15 @@ const NavButton = () => {
                 className="pointer-events-none flex items-center gap-2.5"
               >
                 <Icon name={other.icon} size={26} />
-                <span className="text-body font-bold leading-none">{other.label}</span>
+                <span className="text-body font-bold leading-none">
+                  {other.label}
+                </span>
               </motion.span>
             </AnimatePresence>
             {!compact && (
-              <span className="pointer-events-none rounded-[14px] bg-foreground/[0.07] px-2.5 py-1.5 text-caption font-bold leading-none tabular-nums">{season}</span>
+              <span className="pointer-events-none rounded-[14px] bg-foreground/[0.07] px-2.5 py-1.5 text-caption font-bold leading-none tabular-nums">
+                {season}
+              </span>
             )}
           </motion.button>
         </div>
