@@ -11,7 +11,7 @@ import { ConnectionError, LoadingShapes } from "./components/StateScreens";
 import TabBar from "./components/TabBar";
 import ConnectionStrip from "./components/ConnectionStrip";
 import { ViewSettingsProvider } from "./contexts/ViewSettingsContext";
-import AnimatedBackground from "./components/AnimatedBackground";
+import LazyBackground from "./components/LazyBackground";
 import { supabase } from "./integrations/supabase/client";
 import { loadPlayers, restorePlayers } from "./lib/loadPlayers";
 import { clearCache } from "./lib/cache";
@@ -22,7 +22,7 @@ const queryClient = new QueryClient();
 const GameTimer = lazy(() => import("./pages/GameTimer"));
 
 // the background is told which page is up, so it can rest while pages change
-const Backdrop = () => <AnimatedBackground scene={useLocation().pathname} calm />;
+const Backdrop = () => <LazyBackground scene={useLocation().pathname} calm />;
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);

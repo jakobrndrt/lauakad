@@ -79,6 +79,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   // an older answer must not replace a newer one
   const loadSeq = useRef(0);
   const flushing = useRef(false);
+  // who the players are in the database, so a save does not have to ask
+  const knownPlayers = useRef<{ id: string; name: string }[]>([]);
   const [playerColorMap, setPlayerColorMap] = useState<Record<string, ColorKey>>(cached.maps.colors);
   const [playerDisplayNameMap, setPlayerDisplayNameMap] = useState<Record<string, string>>(cached.maps.names);
   const [pendingIconGameIds, setPendingIconGameIds] = useState<Set<string>>(new Set());
@@ -176,6 +178,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       // Update player color and display name maps from DB
       if (dbPlayers) {
+        knownPlayers.current = dbPlayers.map((p) => ({ id: p.id, name: p.name }));
         const colorMap: Record<string, ColorKey> = {};
         const nameMap: Record<string, string> = {};
         for (const p of dbPlayers) {
@@ -308,25 +311,24 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   /** Sends one waiting round. `rejected` means the database refused the data itself, so waiting would not help. */
   const sendRound = async (round: PendingRound): Promise<'saved' | 'offline' | 'rejected'> => {
     try {
-      // an earlier attempt may have gone through with only the answer lost on the way back
-      const { data: already, error: checkError } = await supabase
-        .from('game_scores')
-        .select('id')
-        .eq('game_id', round.gameId)
-        .eq('created_at', round.createdAt)
-        .limit(1);
-      if (checkError) throw checkError;
-      if (already?.length) return 'saved';
-
-      // the screen may be older than the database, so the round number comes from there
-      const [{ data: dbPlayers, error: playersError }, { data: last, error: lastError }] = await Promise.all([
-        supabase.from('players').select('id, name'),
+      // The earlier-attempt check, the round number and (only if the players have not loaded yet) the players
+      // are asked at the same time. An earlier attempt may have gone through with just the answer lost on the way back;
+      // the round number comes from the database because the screen may be older than it.
+      const [{ data: already, error: checkError }, { data: last, error: lastError }, dbPlayers] = await Promise.all([
+        supabase.from('game_scores').select('id').eq('game_id', round.gameId).eq('created_at', round.createdAt).limit(1),
         supabase.from('game_scores').select('round_number').eq('game_id', round.gameId)
           .order('round_number', { ascending: false }).limit(1),
+        knownPlayers.current.length
+          ? Promise.resolve(knownPlayers.current)
+          : supabase.from('players').select('id, name').then(({ data, error }) => {
+              if (error) throw error;
+              return data ?? [];
+            }),
       ]);
-      if (playersError) throw playersError;
+      if (checkError) throw checkError;
       if (lastError) throw lastError;
-      if (!dbPlayers) throw new Error('No players');
+      if (already?.length) return 'saved';
+      if (!dbPlayers.length) throw new Error('No players');
       const nextRound = last?.length ? last[0].round_number + 1 : 0;
 
       const { error } = await supabase.from('game_scores').insert(

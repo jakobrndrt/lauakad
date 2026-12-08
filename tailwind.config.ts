@@ -15,9 +15,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
-        heading: ['Unbounded', '"Plus Jakarta Sans"', 'sans-serif'],
-        score: ['Unbounded', '"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        heading: ['"Unbounded Variable"', 'Unbounded', '"Plus Jakarta Sans Variable"', 'sans-serif'],
+        score: ['"Unbounded Variable"', 'Unbounded', '"Plus Jakarta Sans Variable"', 'sans-serif'],
       },
       // The whole app's type scale. Anything bigger than these is a display size (scores, wrap slides).
       fontSize: {
