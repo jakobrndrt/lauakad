@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { CalendarDays, Sparkles } from "@/lib/icons";
-import WrapStory from "@/components/WrapStory";
+import WrapStory, { preloadWrapStory } from "@/components/LazyWrapStory";
+import { whenIdle } from "@/lib/lazyLoad";
 import { useWrapData } from "@/hooks/useWrapData";
 import { players } from "@/data/gamesData";
 import type { Game } from "@/data/gamesData";
@@ -10,8 +11,12 @@ import type { Game } from "@/data/gamesData";
 const WrapCards = ({ games }: { games: Game[] }) => {
   const [open, setOpen] = useState<"night" | "year" | null>(null);
   const wraps = useWrapData(games, null);
+  const hasStory = !!wraps && wraps.night.length > 0;
 
-  if (!wraps || wraps.night.length === 0) return null;
+  // fetch the story while the phone is idle, so a tap on a card opens it at once
+  useEffect(() => (hasStory ? whenIdle(preloadWrapStory) : undefined), [hasStory]);
+
+  if (!wraps || !hasStory) return null;
   const items = [
     { id: "night" as const, label: "Viimane õhtu", Icon: Sparkles },
     ...(wraps.yearSlides.length > 0 ? [{ id: "year" as const, label: `Aasta ${wraps.year}`, Icon: CalendarDays }] : []),

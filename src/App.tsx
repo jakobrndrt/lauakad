@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,7 +7,6 @@ import { GamesProvider } from "./contexts/GamesContext";
 import { TimerProvider } from "./contexts/TimerContext";
 import PinLogin from "./components/PinLogin";
 import Pages from "./components/Pages";
-import GameTimer from "./pages/GameTimer";
 import { ConnectionError, LoadingShapes } from "./components/StateScreens";
 import TabBar from "./components/TabBar";
 import { ViewSettingsProvider } from "./contexts/ViewSettingsContext";
@@ -17,6 +16,9 @@ import { loadPlayers, restorePlayers } from "./lib/loadPlayers";
 import { clearCache } from "./lib/cache";
 
 const queryClient = new QueryClient();
+
+// opened from a game, never the first screen, so it loads on the way there
+const GameTimer = lazy(() => import("./pages/GameTimer"));
 
 // the background is told which page is up, so it can rest while pages change
 const Backdrop = () => <AnimatedBackground scene={useLocation().pathname} calm />;
@@ -85,7 +87,7 @@ const App = () => {
                   <Route path="/" element={null} />
                   <Route path="/games" element={null} />
                 </Route>
-                <Route path="/timer" element={<GameTimer />} />
+                <Route path="/timer" element={<Suspense fallback={<LoadingShapes shape="bars" />}><GameTimer /></Suspense>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <TabBar />
