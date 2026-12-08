@@ -1,6 +1,7 @@
 import PlayerSheet from "@/components/PlayerSheet";
 import NightRace from "@/components/NightRace";
 import ScoreMosaic from "@/components/ScoreMosaic";
+import WrapCards from "@/components/WrapCards";
 import SujefaSheet from "@/components/SujefaSheet";
 import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
@@ -61,6 +62,7 @@ const Standings = () => {
                     <p className="text-body-sm text-muted-foreground">{selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad"}</p>
                   </header>
                 )}
+                <WrapCards games={games} />
                 {view === "race" ? (
                   <NightRace
                     key={selectedSeason ?? "all"}

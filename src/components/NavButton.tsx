@@ -1,50 +1,77 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Dices, Layers, Plus, Trophy, X, type LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useGames } from "@/contexts/GamesContext";
+import { useTimer } from "@/contexts/TimerContext";
+import { useViewSettings, type GameSort, type StandingsView } from "@/contexts/ViewSettingsContext";
+import { DuoDefs, Icon, type IconName } from "@/lib/icons";
 import { holdKeyboard } from "@/lib/keyboard";
-import { cn } from "@/lib/utils";
 import { spring } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 const HOLD_MS = 250;
-const glass = "border border-black/[0.06] bg-white/95 shadow-[0_10px_28px_-12px_rgba(60,35,15,0.45)]";
-const pop = spring.tap;
+const glass = "border border-black/[0.06] bg-card/[0.97] shadow-[0_10px_26px_-12px_rgba(60,35,15,0.6)]";
 /** keeps iOS from selecting text or showing its callout while the button is held */
 const noCallout = "touch-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none]";
 
-interface Item {
+const SEASONS = [
+  { value: "2025", label: "2025" },
+  { value: "2026", label: "2026" },
+  { value: "all", label: "Kokku" },
+];
+const VIEWS: { value: StandingsView; label: string }[] = [
+  { value: "overall", label: "Üldseis" },
+  { value: "race", label: "Võidusõit" },
+];
+const SORTS: { value: GameSort; label: string }[] = [
+  { value: "rounds", label: "Enim mängitud" },
+  { value: "winner", label: "Liidri järgi" },
+  { value: "date", label: "Viimati" },
+];
+
+interface Action {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: IconName;
   run: () => void;
 }
 
 /**
  * The one navigation button, under the right thumb. Tap flips between the two pages.
- * On the games page, hold also opens a menu: slide to an item and let go.
+ * On the games page, hold also opens a menu: slide onto an action or a filter and let go.
+ * Filters change the page live while the finger is on them; letting go on empty space puts them back.
  */
 const NavButton = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { selectedSeason, setSelectedSeason } = useGames();
+  const { view, setView, sortBy, roundsDirection, setSort } = useViewSettings();
+  const { session } = useTimer();
   const onGames = pathname === "/games";
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const timer = useRef<number>();
   const press = useRef<{ wasOpen: boolean; held: boolean } | null>(null);
+  /** what the filters were when the menu opened, for putting them back */
+  const before = useRef({ season: selectedSeason, view, sortBy, roundsDirection });
 
-  const other = onGames ? { label: "Tulemused", icon: Trophy, path: "/" } : { label: "Mängud", icon: Layers, path: "/games" };
+  const season = selectedSeason?.toString() ?? "Kokku";
+  // a running game takes the room beside the button, so the season chip steps aside
+  const compact = !!session && session.phase !== "sujefa";
+
+  const other = onGames
+    ? { label: "Tulemused", icon: "trophy" as const, path: "/" }
+    : { label: "Mängud", icon: "stack" as const, path: "/games" };
   const flip = () => navigate(other.path);
-  const spin = () => navigate("/games?spin=1", { replace: true });
 
-  // no live blur on the button or veil: over a sliding page it costs frames
   // bottom to top
-  const items: Item[] = [
+  const items: Action[] = [
     { id: "page", label: other.label, icon: other.icon, run: flip },
-    { id: "spin", label: "Keeruta mängu", icon: Dices, run: spin },
+    { id: "spin", label: "Keeruta mängu", icon: "dice", run: () => navigate("/games?spin=1", { replace: true }) },
     {
       id: "new",
       label: "Lisa mäng",
-      icon: Plus,
+      icon: "plus",
       run: () => {
         holdKeyboard();
         navigate("/games?new=1");
@@ -52,17 +79,48 @@ const NavButton = () => {
     },
   ];
 
+  const filters = [
+    { key: "season", label: "Hooaeg", options: SEASONS, current: selectedSeason?.toString() ?? "all" },
+    onGames
+      ? { key: "sort", label: "Järjesta", options: SORTS, current: sortBy }
+      : { key: "view", label: "Vaade", options: VIEWS, current: view },
+  ];
+
+  const apply = (key: string, value: string) => {
+    if (key === "season") setSelectedSeason(value === "all" ? null : parseInt(value));
+    else if (key === "view") setView(value as StandingsView);
+    else setSort(value as GameSort, "desc");
+  };
+  const restore = () => {
+    setSelectedSeason(before.current.season);
+    setView(before.current.view);
+    setSort(before.current.sortBy, before.current.roundsDirection);
+  };
+
+  const openMenu = () => {
+    before.current = { season: selectedSeason, view, sortBy, roundsDirection };
+    setOpen(true);
+  };
   const close = () => {
     setOpen(false);
     setHovered(null);
   };
-  const choose = (item: Item) => {
+  const choose = (item: Action) => {
     close();
     item.run();
   };
 
   const itemAt = (x: number, y: number) =>
     document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-nav-item]")?.dataset.navItem ?? null;
+
+  const hover = (id: string | null) => {
+    if (id === hovered) return;
+    setHovered(id);
+    if (id?.includes(":")) {
+      const [key, value] = id.split(":");
+      apply(key, value);
+    }
+  };
 
   const down = (event: PointerEvent<HTMLButtonElement>) => {
     try {
@@ -73,16 +131,19 @@ const NavButton = () => {
     }
     press.current = { wasOpen: open, held: false };
     window.clearTimeout(timer.current);
-    if (onGames && !open) {
+    if (!open) {
       timer.current = window.setTimeout(() => {
         if (press.current) press.current.held = true;
-        setOpen(true);
+        openMenu();
         navigator.vibrate?.(10);
       }, HOLD_MS);
     }
   };
   const move = (event: PointerEvent) => {
-    if (press.current && open) setHovered(itemAt(event.clientX, event.clientY));
+    if (!press.current || !open) return;
+    const id = itemAt(event.clientX, event.clientY);
+    if (id !== hovered) navigator.vibrate?.(6);
+    hover(id);
   };
   const up = (event: PointerEvent<HTMLButtonElement>) => {
     window.clearTimeout(timer.current);
@@ -95,25 +156,36 @@ const NavButton = () => {
       event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
 
     if (started.wasOpen || started.held) {
-      const item = items.find((i) => i.id === itemAt(event.clientX, event.clientY));
-      if (item) choose(item);
-      // letting go on the button keeps the menu open, to tap an item instead
-      else if (started.wasOpen || !onButton) close();
-      else setHovered(null);
+      const id = itemAt(event.clientX, event.clientY);
+      const action = items.find((i) => i.id === id);
+      if (action) choose(action);
+      else if (id?.includes(":")) close(); // the filters are already applied
+      else if (onButton && started.held && !started.wasOpen) setHovered(null); // lifted on the button: menu stays for taps
+      else {
+        // let go on empty space: the live changes are taken back
+        if (started.held) restore();
+        close();
+      }
     } else if (onButton) {
       flip();
     }
   };
   const cancel = () => {
     window.clearTimeout(timer.current);
+    if (press.current?.held) restore();
     press.current = null;
     close();
   };
 
-  const Icon = open ? X : other.icon;
+  // taps while the menu stays open
+  const tapChip = (key: string, value: string) => {
+    if (key === "sort" && value === "rounds" && sortBy === "rounds") setSort("rounds", roundsDirection === "desc" ? "asc" : "desc");
+    else apply(key, value);
+  };
 
   return (
     <>
+      <DuoDefs />
       <AnimatePresence>
         {open && (
           <motion.div
@@ -122,14 +194,14 @@ const NavButton = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={close}
-            className="fixed inset-0 z-[9998] touch-none bg-background/85"
+            className="fixed inset-0 z-[9998] touch-none bg-background/80"
           />
         )}
       </AnimatePresence>
 
       <div className={cn("safe-area-bottom pointer-events-none fixed bottom-0 right-0 z-[9999] pb-5 pr-4", noCallout)}>
         <div className="relative">
-          <div className="absolute bottom-[76px] right-0 flex flex-col-reverse items-end gap-3">
+          <div className="absolute bottom-[72px] right-0 flex flex-col-reverse items-end gap-3">
             <AnimatePresence>
               {open &&
                 items.map((item, i) => (
@@ -137,34 +209,71 @@ const NavButton = () => {
                     key={item.id}
                     type="button"
                     data-nav-item={item.id}
-                    initial={{ opacity: 0, y: 30, scale: 0.7 }}
+                    initial={{ opacity: 0, y: 30, scale: 0.8 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 20, scale: 0.8, transition: { duration: 0.15 } }}
-                    transition={{ ...pop, delay: i * 0.018 }}
+                    exit={{ opacity: 0, y: 20, scale: 0.85, transition: { duration: 0.15 } }}
+                    transition={{ ...spring.bouncy, delay: i * 0.02 }}
                     onClick={() => choose(item)}
-                    className="pointer-events-auto flex origin-right items-center gap-3 pr-1"
+                    className="pointer-events-auto flex origin-right items-center gap-3 pr-0.5"
                   >
                     <span className={cn("whitespace-nowrap text-body font-semibold transition-transform", hovered === item.id && "-translate-x-1")}>
                       {item.label}
                     </span>
                     <span
                       className={cn(
-                        "flex h-14 w-14 items-center justify-center rounded-full transition-[transform,background-color]",
+                        "flex h-14 w-14 items-center justify-center rounded-full transition-[transform,background-color,color]",
                         glass,
-                        hovered === item.id && "scale-[1.14] bg-foreground/[0.14]",
+                        hovered === item.id && "scale-[1.14] bg-foreground text-background",
                       )}
                     >
-                      <item.icon className="h-6 w-6" />
+                      <Icon name={item.icon} size={26} />
                     </span>
                   </motion.button>
                 ))}
+              {open && (
+                <motion.div
+                  key="filters"
+                  initial={{ opacity: 0, y: 30, scale: 0.85 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 20, scale: 0.9, transition: { duration: 0.15 } }}
+                  transition={{ ...spring.bouncy, delay: 0.07 }}
+                  className={cn("pointer-events-auto w-[min(318px,calc(100vw-32px))] origin-bottom-right space-y-3 rounded-[28px] p-3.5", glass)}
+                >
+                  {filters.map((group) => (
+                    <div key={group.key}>
+                      <div className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-foreground/50">{group.label}</div>
+                      <div className="flex gap-1.5">
+                        {group.options.map((option) => {
+                          const id = `${group.key}:${option.value}`;
+                          const selected = group.current === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              data-nav-item={id}
+                              onClick={() => tapChip(group.key, option.value)}
+                              className={cn(
+                                "flex h-[42px] flex-1 items-center justify-center rounded-full px-1.5 text-center text-body-sm font-bold leading-tight transition-[transform,background-color,color]",
+                                selected ? "bg-foreground/[0.15]" : "bg-foreground/[0.06]",
+                                hovered === id && "scale-[1.07] bg-foreground text-background",
+                              )}
+                            >
+                              {group.key === "sort" && option.value === "rounds" && sortBy === "rounds" && roundsDirection === "asc" ? "Vähim mängitud" : option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
 
           <motion.button
             type="button"
-            aria-label={open ? "Sulge menüü" : other.label}
-            aria-expanded={onGames ? open : undefined}
+            aria-label={open ? "Sulge menüü" : `${other.label}, hooaeg ${season}`}
+            aria-expanded={open}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
@@ -172,22 +281,25 @@ const NavButton = () => {
             // keyboard only: touches are handled above
             onClick={(event) => event.detail === 0 && (open ? close() : flip())}
             onContextMenu={(event) => event.preventDefault()}
-            whileTap={{ scale: 0.92 }}
-            className="pointer-events-auto relative flex h-[72px] w-[72px] flex-col items-center justify-center gap-0.5 rounded-full bg-foreground text-background shadow-[0_10px_28px_-12px_rgba(60,35,15,0.6)]"
+            whileTap={{ scale: 0.94 }}
+            className={cn("pointer-events-auto relative flex h-[60px] items-center gap-2.5 rounded-[24px] pl-4 pr-2.5 text-foreground", compact && "pr-4", glass)}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
-                key={open ? "close" : other.label}
-                initial={{ opacity: 0, scale: 0.6, rotate: -30 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                exit={{ opacity: 0, scale: 0.6, rotate: 30 }}
+                key={other.label}
+                initial={{ opacity: 0, scale: 0.7, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.7, y: -6 }}
                 transition={{ duration: 0.13 }}
-                className="pointer-events-none flex flex-col items-center gap-0.5"
+                className="pointer-events-none flex items-center gap-2.5"
               >
-                <Icon className="h-6 w-6" />
-                {!open && <span className="text-caption font-semibold leading-none tracking-tight">{other.label}</span>}
+                <Icon name={other.icon} size={26} />
+                <span className="text-body font-bold leading-none">{other.label}</span>
               </motion.span>
             </AnimatePresence>
+            {!compact && (
+              <span className="pointer-events-none rounded-[14px] bg-foreground/[0.07] px-2.5 py-1.5 text-caption font-bold leading-none tabular-nums">{season}</span>
+            )}
           </motion.button>
         </div>
       </div>

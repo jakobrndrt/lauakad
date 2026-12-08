@@ -82,6 +82,11 @@ All colors MUST be HSL.
 }
 
 @layer utilities {
+  /* the second tone of duotone icons */
+  .duo { fill: url(#duoSunrise); }
+  .duo[stroke], .duo [stroke] { stroke: url(#duoSunrise); }
+  .duo path { fill: url(#duoSunrise); }
+
   /* Press feedback: one spring-like curve, three depths (see src/lib/motion.ts). */
   .tap-nav, .tap-button, .tap-row {
     --tap-scale: 1;
