@@ -17,7 +17,7 @@ export default {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
         heading: ['Unbounded', '"Plus Jakarta Sans"', 'sans-serif'],
-        score: ['Modak', 'cursive'],
+        score: ['Unbounded', '"Plus Jakarta Sans"', 'sans-serif'],
       },
       // The whole app's type scale. Anything bigger than these is a display size (scores, wrap slides).
       fontSize: {

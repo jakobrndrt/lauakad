@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { motion, useAnimationControls, useReducedMotion, useTransform, type MotionValue } from "motion/react";
+import { motion, useAnimationControls, useReducedMotion } from "motion/react";
 import LeaderRibbon from "@/components/LeaderRibbon";
 import type { Game } from "@/data/gamesData";
 import { getGameIcon } from "@/lib/gameIcons";
@@ -10,7 +10,6 @@ import { spring } from "@/lib/motion";
 interface Props {
   game: Game;
   sleeve: Sleeve;
-  sway: MotionValue<number>;
   delay?: number;
   onOpen: () => void;
 }
@@ -19,7 +18,7 @@ const PULL_TO_OPEN = 60;
 
 export const BOX_HEIGHT = 68;
 export const boxClass =
-  "relative flex w-full items-center gap-3 overflow-hidden rounded-[8px] px-3 text-left shadow-[0_5px_8px_-3px_rgba(60,40,20,0.28),inset_0_-4px_0_rgba(0,0,0,0.07),inset_0_2px_0_rgba(255,255,255,0.7)]";
+  "relative flex w-full items-center gap-3.5 overflow-hidden rounded-[8px] px-4 text-left shadow-[0_5px_8px_-3px_rgba(60,40,20,0.28),inset_0_-4px_0_rgba(0,0,0,0.07),inset_0_2px_0_rgba(255,255,255,0.7)]";
 
 /** How a box lies in a stack: small differences, always the same for a given game. */
 export const boxLie = (name: string) => {
@@ -29,6 +28,7 @@ export const boxLie = (name: string) => {
     shift: ((hash >> 4) % 7) - 3,
     tilt: (((hash >> 7) % 3) - 1) * 0.15,
     width: 92 + (hash % 3) * 2,
+    // only the spinner sways its boxes
     wobble: 4 + (hash % 5),
   };
 };
@@ -47,38 +47,38 @@ export const BoxFace = ({ game }: { game: Game }) => {
       <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/[0.07]" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]" />
       <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
-      {icon ? <img data-flight="icon" src={icon} alt="" draggable={false} className="relative ml-1 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="h-11 w-11 shrink-0" />}
-      <span className="relative flex min-w-0 flex-1 flex-col">
+      {icon ? <img data-flight="icon" src={icon} alt="" draggable={false} className="relative ml-2 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="ml-2 h-11 w-11 shrink-0" />}
+      <span className="relative flex min-w-0 flex-1 items-center gap-2">
         <span data-flight="title" className="truncate font-heading text-body font-bold leading-[1.55]">
           {game.name}
           {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
         </span>
         {rounds > 0 && (
-          <span className="text-caption font-semibold leading-tight tabular-nums opacity-70">
-            {rounds} {rounds === 1 ? "kord" : "korda"}
+          <span
+            aria-label={`${rounds} ${rounds === 1 ? "kord" : "korda"}`}
+            className="flex h-5 min-w-[22px] shrink-0 items-center justify-center rounded-full bg-black/[0.08] px-1.5 text-caption font-bold leading-none tabular-nums"
+          >
+            {rounds}
           </span>
         )}
       </span>
       {leaders.length > 0 ? (
-        <span className="relative mr-2 self-start">
+        <span className="relative mr-1 self-start">
           <LeaderRibbon names={leaders} />
         </span>
       ) : (
-        <span className="mr-2 w-[30px] shrink-0" />
+        <span className="mr-1 w-[24px] shrink-0" />
       )}
     </>
   );
 };
 
 /** One board game box lying in the stack. Tap it, or pull it out sideways. */
-const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
-  const hash = hashName(game.name);
-
+const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
   // Small differences keep it looking like a stack, and each box always sits the same way.
   const { side, shift, tilt, width } = boxLie(game.name);
 
   const reducedMotion = useReducedMotion();
-  const wobble = useTransform(sway, (v) => (reducedMotion ? 0 : v * side * boxLie(game.name).wobble));
   const controls = useAnimationControls();
   const dragged = useRef(false);
   const busy = useRef(false);
@@ -103,7 +103,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
       className="relative mx-auto"
       style={{ width: `${width}%`, left: shift }}
     >
-      <motion.div style={{ x: wobble }}>
+      <div>
         <motion.button
           type="button"
           data-game-box={game.id}
@@ -128,7 +128,7 @@ const GameBox = ({ game, sleeve, sway, delay = 0, onOpen }: Props) => {
         >
           <BoxFace game={game} />
         </motion.button>
-      </motion.div>
+      </div>
     </motion.div>
   );
 };

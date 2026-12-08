@@ -26,7 +26,7 @@ const TimerBar = () => {
       >
         {icon && <img src={icon} alt="" className="h-9 w-9 shrink-0 object-contain" />}
         <span className="min-w-0 flex-1">
-          <span className="block font-score text-title-xl leading-none tabular-nums">{formatDuration(elapsed)}</span>
+          <span className="block font-score font-bold tracking-tight text-[20px] leading-none tabular-nums">{formatDuration(elapsed)}</span>
           <span className="block truncate text-caption font-semibold">{state}</span>
         </span>
       </Link>

@@ -106,7 +106,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
         <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
           <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 mix-blend-overlay [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" style={grainStyle} />
-            <p data-flight-target="score" className="font-score text-[120px] leading-none tabular-nums">{total}</p>
+            <p data-flight-target="score" className="font-score font-bold tracking-tight text-[84px] leading-none tabular-nums">{total}</p>
             <DrawerTitle data-flight-target="title" className="mt-1 text-title-xl font-bold leading-snug">{getDisplayName(player)}</DrawerTitle>
             <p className="mt-1 text-body-sm">
               {rank}. koht · {margin > 0 ? `${margin} p ees` : margin === 0 ? "viigis" : `${-margin} p liidrist maas`}
@@ -114,7 +114,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
             <div className="mt-4 flex justify-center gap-8">
               {stats.map(({ value, label }) => (
                 <div key={label}>
-                  <p className="font-score text-title-xl tabular-nums">{value}</p>
+                  <p className="font-score font-bold tracking-tight text-[20px] tabular-nums">{value}</p>
                   <p className="text-caption font-semibold">{label}</p>
                 </div>
               ))}
@@ -171,7 +171,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
                           <span className="block h-2 rounded-full" style={{ width: `${share * 100}%`, background: color }} />
                         </span>
                       </span>
-                      <span className={cn("w-8 shrink-0 text-right font-score text-title-xl tabular-nums", getPlayerTextColor(player))}>{score}</span>
+                      <span className={cn("w-8 shrink-0 text-right font-score font-bold tracking-tight text-[20px] tabular-nums", getPlayerTextColor(player))}>{score}</span>
                     </button>
                   );
                 })}

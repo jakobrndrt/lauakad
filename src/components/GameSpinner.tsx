@@ -295,7 +295,7 @@ const Picker = ({ games, covers, onClose }: { games: Game[]; covers: Record<stri
                   className={cn("flex flex-col items-center gap-1 py-3", i === 0 && p.total > (stats.points[1]?.total ?? 0) && "overflow-hidden rounded-[22px]")}
                   style={i === 0 && p.total > (stats.points[1]?.total ?? 0) ? getPlayerGradientStyle(p.name) : undefined}
                 >
-                  <span className={cn("font-score text-4xl leading-none tabular-nums", getPlayerTextColor(p.name))}>{p.total}</span>
+                  <span className={cn("font-score font-bold tracking-tight text-[26px] leading-none tabular-nums", getPlayerTextColor(p.name))}>{p.total}</span>
                   <span className={cn("max-w-full truncate text-caption font-semibold", getPlayerTextColor(p.name))}>{getDisplayName(p.name)}</span>
                 </div>
               ))}

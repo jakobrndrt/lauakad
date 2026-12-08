@@ -258,7 +258,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                         className={cn("flex flex-col items-center gap-1 px-1 py-3", i === 0 && leads && "overflow-hidden rounded-[22px]")}
                         style={i === 0 && leads ? getPlayerGradientStyle(player.name) : undefined}
                       >
-                        <span className={cn("font-score text-4xl leading-none tabular-nums", getPlayerTextColor(player.name))}>{player.total}</span>
+                        <span className={cn("font-score font-bold tracking-tight text-[26px] leading-none tabular-nums", getPlayerTextColor(player.name))}>{player.total}</span>
                         <span className={cn("max-w-full truncate text-caption font-semibold", getPlayerTextColor(player.name))}>{getDisplayName(player.name)}</span>
                       </div>
                     ))}

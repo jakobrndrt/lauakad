@@ -19,7 +19,7 @@ import GameSpinner from "@/components/GameSpinner";
 import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";
 
-import { motion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
+import { motion, useScroll } from "motion/react";
 
 
 const Games = () => {
@@ -72,11 +72,8 @@ const Games = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  // Scrolling nudges the stack, and it wobbles back into place.
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll({ container: scrollRef });
-  const scrollSpeed = useVelocity(scrollY);
-  const sway = useSpring(useTransform(scrollSpeed, [-1800, 0, 1800], [-1, 0, 1]), { stiffness: 260, damping: 9 });
 
   const seasonFilteredGames = useMemo(() => {
     if (selectedSeason === null) return games;
@@ -252,7 +249,6 @@ const Games = () => {
                           <GameBox
                             game={game}
                             sleeve={getSleeve(game.id, games)}
-                            sway={sway}
                             delay={Math.max(0, Math.min(playedGames.length, 10) - 1 - index) * 0.022}
                             onOpen={() => openDetail(game.id, true)}
                           />
@@ -278,7 +274,6 @@ const Games = () => {
                               key={game.id}
                               game={game}
                               sleeve={getSleeve(game.id, games)}
-                              sway={sway}
                               delay={Math.max(0, Math.min(unplayedGames.length, 10) - 1 - index) * 0.022}
                               onOpen={() => openDetail(game.id, true)}
                             />

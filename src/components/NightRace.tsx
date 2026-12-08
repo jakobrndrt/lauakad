@@ -238,7 +238,7 @@ const NightRace = ({ games, standings, sujefaResults, season, onOpenPlayer }: Pr
               </span>
               <span
                 data-flight="score"
-                className="absolute top-1/2 -translate-x-full -translate-y-1/2 pr-4 font-score text-[54px] tabular-nums leading-none"
+                className="absolute top-1/2 -translate-x-full -translate-y-1/2 pr-4 font-score font-bold tracking-tight text-[38px] tabular-nums leading-none"
                 style={{ left: numberAt }}
               >
                 {Math.round(score)}

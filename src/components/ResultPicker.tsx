@@ -96,7 +96,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                         onChange(next);
                       }}
                       className={cn(
-                        "h-12 flex-1 rounded-full font-score text-title tabular-nums tap-nav",
+                        "h-12 flex-1 rounded-full font-score font-bold tracking-tight text-title tabular-nums tap-nav",
                         selected ? "text-white shadow-md" : "bg-foreground/[0.07] text-foreground",
                         !selected && scores[name] !== undefined && "text-muted-foreground",
                       )}
@@ -158,7 +158,7 @@ const ResultPicker = ({ game, scores, onChange, ink, heading }: Props) => {
                   {placed && <span className="block text-caption font-bold leading-tight opacity-70">{5 - value}. koht</span>}
                 </span>
                 {placed ? (
-                  <span className="font-score text-[38px] leading-none tabular-nums">+{value}</span>
+                  <span className="font-score font-bold tracking-tight text-[27px] leading-none tabular-nums">+{value}</span>
                 ) : (
                   <span aria-hidden className="h-8 w-8 rounded-full border-[2.5px] border-dashed border-foreground/20" />
                 )}

@@ -61,7 +61,7 @@ const NavButton = () => {
 
   const other = onGames
     ? { label: "Tulemused", icon: "Trophy" as const, path: "/" }
-    : { label: "Mängud", icon: "Layers" as const, path: "/games" };
+    : { label: "Mängud", icon: "Puzzle" as const, path: "/games" };
   const flip = () => navigate(other.path);
 
   // bottom to top

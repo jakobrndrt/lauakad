@@ -68,7 +68,7 @@ const SujefaSheet = ({ player, wins, season, open, onOpenChange, onSave }: Props
             <button type="button" aria-label="Vähenda" disabled={value === 0} onClick={() => step(-1)} className={roundButton}>
               <Minus className="h-7 w-7" strokeWidth={3} />
             </button>
-            <output aria-live="polite" className="relative block h-[120px] min-w-0 flex-1 overflow-hidden font-score text-[110px] leading-[120px] tabular-nums">
+            <output aria-live="polite" className="relative block h-[120px] min-w-0 flex-1 overflow-hidden font-score font-bold tracking-tight text-[77px] leading-[120px] tabular-nums">
               <AnimatePresence initial={false} custom={direction} mode="popLayout">
                 <motion.span
                   key={value}

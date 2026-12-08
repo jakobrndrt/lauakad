@@ -27,7 +27,7 @@ const LeaderRibbon = ({ names }: { names: string[] }) => (
   <span
     role="img"
     aria-label={`${names.length > 1 ? "Viik" : "Juhib"}: ${names.map(getDisplayName).join(", ")}`}
-    className="relative block h-[62px] w-[30px] shrink-0"
+    className="relative block h-[44px] w-[24px] shrink-0"
     style={{ filter: `drop-shadow(0 3px 5px ${mix(tone(names[0]), "transparent 75%")})` }}
   >
     <span

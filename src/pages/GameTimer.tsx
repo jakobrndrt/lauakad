@@ -168,7 +168,7 @@ const GameTimerPage = () => {
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 1.6, opacity: 0 }}
                     transition={{ duration: 0.25 }}
-                    className={cn("font-score leading-none tabular-nums", elapsed >= 3600 ? "text-[88px]" : "text-[120px]", paused && "opacity-35")}
+                    className={cn("font-score font-bold tracking-tight leading-none tabular-nums", elapsed >= 3600 ? "text-[62px]" : "text-[84px]", paused && "opacity-35")}
                   >
                     {countdown || formatDuration(elapsed)}
                   </motion.p>

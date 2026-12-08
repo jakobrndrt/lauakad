@@ -63,7 +63,7 @@ const ScoreMosaic = ({ standings, sujefaStandings, onEditSujefa, onOpenPlayer }:
                     )}
                   </div>
                   <div className="text-right">
-                    <p data-flight="score" className="font-score text-[min(44cqw,36cqh)] tabular-nums leading-none">{score}</p>
+                    <p data-flight="score" className="font-score font-bold tracking-tight text-[min(30cqw,25cqh)] tabular-nums leading-none">{score}</p>
                   </div>
                 </div>
               </motion.div>
