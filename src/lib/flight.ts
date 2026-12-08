@@ -6,7 +6,7 @@
 
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 // close to the sheet's own 0.3 s, so the picture and the sheet arrive together and the hand-over cannot be seen
-const IN_MS = 340;
+const IN_MS = 320;
 const OUT_MS = 300;
 const PARTS = ["icon", "title", "score"] as const;
 type Part = (typeof PARTS)[number];
@@ -126,8 +126,14 @@ export function flight(selector: string, sheet: HTMLElement, direction: "in" | "
       atTarget.push(target);
     }
 
-    const away = { transform: onSource, opacity: 1 };
-    const landed = { transform: "none", opacity: fades ? 0 : 1 };
+    // a shadow on the sheet's picture grows with the flight instead of appearing when the copy is swapped out
+    const shadow = part === "icon" ? getComputedStyle(target).filter : "none";
+    const away: Keyframe = { transform: onSource, opacity: 1 };
+    const landed: Keyframe = { transform: "none", opacity: fades ? 0 : 1 };
+    if (shadow && shadow !== "none") {
+      away.filter = "none";
+      landed.filter = shadow;
+    }
     const frames = direction === "in" ? [away, landed] : [landed.opacity ? landed : { ...landed, opacity: 0.4 }, away];
     copy.animate(frames, { duration: direction === "in" ? IN_MS : OUT_MS, easing: EASE, fill: "both" });
   }

@@ -1,12 +1,10 @@
-import { useRef } from "react";
-import { motion, useAnimationControls, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import LeaderRibbon from "@/components/LeaderRibbon";
 import type { Game } from "@/data/gamesData";
-import { prepareArt } from "@/lib/artFrames";
-import { getArtSlug, getGameIcon } from "@/lib/gameIcons";
+import { getGameIcon } from "@/lib/gameIcons";
 import { grainStyle } from "@/lib/grain";
-import { hashName, type Sleeve } from "@/lib/sleeves";
 import { spring } from "@/lib/motion";
+import { hashName, type Sleeve } from "@/lib/sleeves";
 
 interface Props {
   game: Game;
@@ -14,8 +12,6 @@ interface Props {
   delay?: number;
   onOpen: () => void;
 }
-
-const PULL_TO_OPEN = 60;
 
 export const BOX_HEIGHT = 68;
 export const boxClass =
@@ -101,34 +97,12 @@ export const BoxFace = ({ game }: { game: Game }) => {
   );
 };
 
-/** One board game box lying in the stack. Tap it, or pull it out sideways. */
+/** One board game box lying in the stack. Tap it and its icon and name travel into the sheet. */
 const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
   // Small differences keep it looking like a stack, and each box always sits the same way.
   const { side, shift, tilt, width } = boxLie(game.name);
 
   const reducedMotion = useReducedMotion();
-  const controls = useAnimationControls();
-  const dragged = useRef(false);
-  const busy = useRef(false);
-
-  const pullOut = async (direction: number) => {
-    if (busy.current) return;
-    busy.current = true;
-    if (!reducedMotion) {
-      await controls.start({
-        x: direction * 70,
-        scale: 1.04,
-        transition: { duration: 0.1, ease: "easeOut" },
-      });
-    }
-    onOpen();
-    await controls.start({
-      x: 0,
-      scale: 1,
-      transition: { delay: 0.2, ...spring.soft },
-    });
-    busy.current = false;
-  };
 
   return (
     // falls onto the stack
@@ -146,31 +120,11 @@ const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
       style={{ width: `${width}%`, left: shift }}
     >
       <div>
-        <motion.button
+        <button
           type="button"
           data-game-box={game.id}
-          animate={controls}
-          drag="x"
-          dragSnapToOrigin
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.65}
-          whileTap={{ scale: 0.98 }}
-          onPointerDown={() => {
-            dragged.current = false;
-            // decode the picture's angles now, so nothing has to while the sheet moves
-            const slug = getArtSlug(game.name);
-            if (slug) prepareArt(slug).catch(() => {});
-          }}
-          onDragStart={() => (dragged.current = true)}
-          onDragEnd={(_, info) => {
-            if (Math.abs(info.offset.x) > PULL_TO_OPEN) {
-              onOpen();
-            }
-          }}
-          onClick={() => {
-            if (!dragged.current) pullOut(side);
-          }}
-          className={boxClass}
+          onClick={onOpen}
+          className={`${boxClass} tap-row`}
           style={{
             height: BOX_HEIGHT,
             background: sleeve.fill,
@@ -178,7 +132,7 @@ const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
           }}
         >
           <BoxFace game={game} />
-        </motion.button>
+        </button>
       </div>
     </motion.div>
   );

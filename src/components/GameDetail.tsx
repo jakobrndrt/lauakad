@@ -12,8 +12,7 @@ import { formatEstonianDate } from "@/lib/estonianDate";
 import { BULK_LOAD_END } from "@/lib/season";
 import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
-import { getArtSlug, getGameIcon } from "@/lib/gameIcons";
-import SpinPicture from "./SpinPicture";
+import { getArtSlug, getGameIcon, artFrame, ART_FRONT } from "@/lib/gameIcons";
 import { getGameStats } from "@/lib/gameStats";
 import { grainStyle } from "@/lib/grain";
 import { gameQuestionLinks } from "@/lib/askClaude";
@@ -187,7 +186,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                       animate={{ scale: 1, y: 0, opacity: 1 }}
                       transition={spring.soft}
                     >
-                      <SpinPicture key={artSlug} slug={artSlug} className="h-56 w-56 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)]" />
+                      <img data-flight-target="icon" src={artFrame(artSlug, ART_FRONT)} alt="" draggable={false} className="h-56 w-56 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.3)]" />
                     </motion.div>
                   ) : icon && (
                     <motion.img
