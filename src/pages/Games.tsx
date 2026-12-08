@@ -12,9 +12,7 @@ import { getGameIcon } from "@/lib/gameIcons";
 import { cn } from "@/lib/utils";
 import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
-import { holdKeyboard } from "@/lib/keyboard";
 import { useSearchParams } from "react-router-dom";
-import { ChevronDown, Plus } from "@/lib/icons";
 import GameSpinner from "@/components/GameSpinner";
 import TopFade from "@/components/TopFade";
 import { formatEstonianDate } from "@/lib/estonianDate";
@@ -44,7 +42,6 @@ const Games = () => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [openedFromBox, setOpenedFromBox] = useState(false);
   const covers = useGameCovers();
-  const [unplayedOpen, setUnplayedOpen] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
 
@@ -139,6 +136,12 @@ const Games = () => {
     [sortedGames],
   );
 
+  // unplayed games sit in the list with a 0; by play count they fall where the count puts them, otherwise last
+  const listGames = useMemo(
+    () => (sortBy === "rounds" ? sortedGames : [...playedGames, ...unplayedGames]),
+    [sortBy, sortedGames, playedGames, unplayedGames],
+  );
+
   const handleDeleteClick = (gameId: string) => {
     setGameToDelete(gameId);
     setDeleteDialogOpen(true);
@@ -214,12 +217,12 @@ const Games = () => {
                   className="space-y-0"
                 >
                   <div className="flex flex-col">
-                    {playedGames.map((game, index) => {
+                    {listGames.map((game, index) => {
                       const getGameWinner = (g: typeof game) => {
                         if (!g.players || g.players.length === 0) return "";
                         return [...g.players].sort((a, b) => b.total - a.total)[0]?.name || "";
                       };
-                      const prevGame = index > 0 ? playedGames[index - 1] : null;
+                      const prevGame = index > 0 ? listGames[index - 1] : null;
                       const getRoundCount = (g: typeof game) => g.players[0]?.scores.length || 0;
                       const isNewWinnerGroup =
                         sortBy === "winner" && index > 0 && prevGame && getGameWinner(game) !== getGameWinner(prevGame);
@@ -249,57 +252,16 @@ const Games = () => {
                           <GameBox
                             game={game}
                             sleeve={getSleeve(game.id, games)}
-                            delay={Math.max(0, Math.min(playedGames.length, 10) - 1 - index) * 0.022}
+                            delay={Math.max(0, Math.min(listGames.length, 10) - 1 - index) * 0.022}
                             onOpen={() => openDetail(game.id, true)}
                           />
                         </div>
                       );
                     })}
                   </div>
-
-                  {unplayedGames.length > 0 && (
-                    <div className="pt-2">
-                      <div className="my-4 border-t border-dashed border-border/60" aria-hidden="true" />
-                      <button
-                        onClick={() => setUnplayedOpen((o) => !o)}
-                        className="w-full flex items-center justify-between px-3 py-2.5 text-body-sm text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <span className="font-medium">Mängimata ({unplayedGames.length})</span>
-                        <ChevronDown className={cn("w-4 h-4 transition-transform", unplayedOpen && "rotate-180")} />
-                      </button>
-                      {unplayedOpen && (
-                        <div className="mt-2 flex flex-col">
-                          {unplayedGames.map((game, index) => (
-                            <GameBox
-                              key={game.id}
-                              game={game}
-                              sleeve={getSleeve(game.id, games)}
-                              delay={Math.max(0, Math.min(unplayedGames.length, 10) - 1 - index) * 0.022}
-                              onOpen={() => openDetail(game.id, true)}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </motion.div>
               );
             })()
-          )}
-          {!loading && (
-            <button
-              type="button"
-              onClick={() => {
-                holdKeyboard();
-                setNewGameOpen(true);
-              }}
-              className="flex h-[68px] w-full items-center justify-center gap-3 rounded-[14px] border-[2.5px] border-dashed border-foreground/20 text-body font-semibold tap-row"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background">
-                <Plus className="h-5 w-5" strokeWidth={2.5} />
-              </span>
-              Lisa uus mäng
-            </button>
           )}
         </div>
       </div>

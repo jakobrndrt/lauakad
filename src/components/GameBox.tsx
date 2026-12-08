@@ -37,30 +37,57 @@ export const boxLie = (name: string) => {
 export const BoxFace = ({ game }: { game: Game }) => {
   const rounds = game.players[0]?.scores.length || 0;
   const best = Math.max(...game.players.map((p) => p.total));
-  const leaders = rounds > 0 ? game.players.filter((p) => p.total === best).map((p) => p.name) : [];
+  const leaders =
+    rounds > 0
+      ? game.players.filter((p) => p.total === best).map((p) => p.name)
+      : [];
   const icon = getGameIcon(game.name, game.iconUrl);
 
   return (
     <>
       {/* edges of the lid */}
-      <span aria-hidden className="absolute inset-y-0 left-2 w-px bg-black/[0.07]" />
-      <span aria-hidden className="absolute inset-y-0 right-2 w-px bg-black/[0.07]" />
-      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]" />
-      <span aria-hidden className="absolute inset-0 opacity-50 mix-blend-overlay" style={grainStyle} />
-      {icon ? <img data-flight="icon" src={icon} alt="" draggable={false} className="relative ml-2 h-11 w-11 shrink-0 object-contain drop-shadow" /> : <span className="ml-2 h-11 w-11 shrink-0" />}
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-2 w-px bg-black/[0.07]"
+      />
+      <span
+        aria-hidden
+        className="absolute inset-y-0 right-2 w-px bg-black/[0.07]"
+      />
+      <span
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-r from-black/[0.05] via-white/10 to-black/[0.05]"
+      />
+      <span
+        aria-hidden
+        className="absolute inset-0 opacity-50 mix-blend-overlay"
+        style={grainStyle}
+      />
+      {icon ? (
+        <img
+          data-flight="icon"
+          src={icon}
+          alt=""
+          draggable={false}
+          className="relative ml-2 h-11 w-11 shrink-0 object-contain drop-shadow"
+        />
+      ) : (
+        <span className="ml-2 h-11 w-11 shrink-0" />
+      )}
       <span className="relative flex min-w-0 flex-1 items-center gap-2">
-        <span data-flight="title" className="truncate font-heading text-body font-bold leading-[1.55]">
+        <span
+          data-flight="title"
+          className="truncate font-heading text-body font-bold leading-[1.55]"
+        >
           {game.name}
           {game.isSmallGame && <span className="ml-1 opacity-70">*</span>}
         </span>
-        {rounds > 0 && (
-          <span
-            aria-label={`${rounds} ${rounds === 1 ? "kord" : "korda"}`}
-            className="flex h-5 min-w-[22px] shrink-0 items-center justify-center rounded-full bg-black/[0.08] px-1.5 text-caption font-bold leading-none tabular-nums"
-          >
-            {rounds}
-          </span>
-        )}
+        <span
+          aria-label={`${rounds} ${rounds === 1 ? "kord" : "korda"}`}
+          className="flex h-5 min-w-[22px] shrink-0 items-center justify-center rounded-full bg-black/[0.08] px-1.5 text-caption font-bold leading-none tabular-nums"
+        >
+          {rounds}
+        </span>
       </span>
       {leaders.length > 0 ? (
         <span className="relative mr-1 self-start">
@@ -87,19 +114,33 @@ const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
     if (busy.current) return;
     busy.current = true;
     if (!reducedMotion) {
-      await controls.start({ x: direction * 70, scale: 1.04, transition: { duration: 0.1, ease: "easeOut" } });
+      await controls.start({
+        x: direction * 70,
+        scale: 1.04,
+        transition: { duration: 0.1, ease: "easeOut" },
+      });
     }
     onOpen();
-    await controls.start({ x: 0, scale: 1, transition: { delay: 0.2, ...spring.soft } });
+    await controls.start({
+      x: 0,
+      scale: 1,
+      transition: { delay: 0.2, ...spring.soft },
+    });
     busy.current = false;
   };
 
   return (
     // falls onto the stack
     <motion.div
-      initial={reducedMotion ? false : { opacity: 0, y: -140, rotate: side * 4 }}
+      initial={
+        reducedMotion ? false : { opacity: 0, y: -140, rotate: side * 4 }
+      }
       animate={{ opacity: 1, y: 0, rotate: tilt }}
-      transition={{ delay, ...spring.sheet, opacity: { delay, duration: 0.08 } }}
+      transition={{
+        delay,
+        ...spring.sheet,
+        opacity: { delay, duration: 0.08 },
+      }}
       className="relative mx-auto"
       style={{ width: `${width}%`, left: shift }}
     >
@@ -124,7 +165,11 @@ const GameBox = ({ game, sleeve, delay = 0, onOpen }: Props) => {
             if (!dragged.current) pullOut(side);
           }}
           className={boxClass}
-          style={{ height: BOX_HEIGHT, background: sleeve.fill, color: sleeve.ink }}
+          style={{
+            height: BOX_HEIGHT,
+            background: sleeve.fill,
+            color: sleeve.ink,
+          }}
         >
           <BoxFace game={game} />
         </motion.button>
