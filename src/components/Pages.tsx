@@ -26,7 +26,7 @@ const Pages = () => {
           // contained, so anything fixed inside a page travels with it
           className={cn(
             "absolute inset-0 will-change-transform [contain:layout_paint]",
-            "transition-[transform,opacity] duration-[350ms,250ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+            "page-swap",
             i !== index && "pointer-events-none",
           )}
           {...(i !== index && { inert: "", "aria-hidden": true })}
