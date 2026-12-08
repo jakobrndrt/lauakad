@@ -9,6 +9,7 @@ import PinLogin from "./components/PinLogin";
 import Pages from "./components/Pages";
 import { ConnectionError, LoadingShapes } from "./components/StateScreens";
 import TabBar from "./components/TabBar";
+import ConnectionStrip from "./components/ConnectionStrip";
 import { ViewSettingsProvider } from "./contexts/ViewSettingsContext";
 import AnimatedBackground from "./components/AnimatedBackground";
 import { supabase } from "./integrations/supabase/client";
@@ -90,6 +91,7 @@ const App = () => {
                 <Route path="/timer" element={<Suspense fallback={<LoadingShapes shape="bars" />}><GameTimer /></Suspense>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              <ConnectionStrip />
               <TabBar />
               </ViewSettingsProvider>
             </TimerProvider>
