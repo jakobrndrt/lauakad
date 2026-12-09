@@ -1,1 +1,5 @@
 project_id = "lauakad"
+
+# Read-only MCP server. It checks its own private key (secret LAUAKAD_MCP_KEY), not a Supabase login.
+[functions.lauakad-mcp]
+verify_jwt = false
