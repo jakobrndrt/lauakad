@@ -18,9 +18,10 @@ const PIECES = [
   { slug: "game-of-trains", x: 0.5, y: 0.89, r: 3 },
 ] as const;
 
-const FULL_MIN_MS = 1700;
-const SHORT_MIN_MS = 700;
-const SHORT_SPEED = 1.5;
+// real milliseconds from the start until the exit may begin; the entrance is slowed to fit
+const FULL_MIN_MS = 2800;
+const SHORT_MIN_MS = 1800;
+const FULL_SPEED = 0.8;
 const VEIL =
   "radial-gradient(90% 40% at 80% 30%, #ffe3a8, transparent 70%), radial-gradient(100% 45% at 20% 60%, #ffc4bb, transparent 70%), hsl(35 35% 96%)";
 
@@ -67,8 +68,8 @@ const el = (parent: HTMLElement, css: Partial<CSSStyleDeclaration>, cls = "") =>
 
 export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => void) => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const speed = plan === "short" ? SHORT_SPEED : 1;
-  const minMs = (plan === "short" ? SHORT_MIN_MS : FULL_MIN_MS) / speed;
+  const speed = plan === "short" ? 1 : FULL_SPEED;
+  const minMs = plan === "short" ? SHORT_MIN_MS : FULL_MIN_MS;
   const t0 = performance.now();
   const anims: Animation[] = [];
   const timers: number[] = [];
