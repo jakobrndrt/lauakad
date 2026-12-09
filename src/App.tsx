@@ -15,6 +15,7 @@ import LazyBackground from "./components/LazyBackground";
 import { supabase } from "./integrations/supabase/client";
 import { loadPlayers, restorePlayers } from "./lib/loadPlayers";
 import { clearCache } from "./lib/cache";
+import { markLaunchReady } from "./lib/launch";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,12 @@ const App = () => {
         setLoadFailed(true);
       });
   }, [isAuthenticated, attempt]);
+
+  // the launch splash waits for this: signed out, loaded, or failed all count as "something to show"
+  const launchReady = authChecked && (!isAuthenticated || playersReady || loadFailed);
+  useEffect(() => {
+    if (launchReady) markLaunchReady();
+  }, [launchReady]);
 
   if (!authChecked) {
     return <LoadingShapes shape="bars" />;

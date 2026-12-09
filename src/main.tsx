@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
 import App from "./App.tsx";
+import LaunchSplash from "./components/LaunchSplash";
 import { DuoDefs } from "./lib/icons";
 // served from the app itself: no third-party request before the first paint
 import "@fontsource-variable/unbounded/wght.css";
@@ -28,5 +29,6 @@ createRoot(document.getElementById("root")!).render(
   <MotionConfig reducedMotion="user">
     <DuoDefs />
     <App />
+    <LaunchSplash />
   </MotionConfig>,
 );

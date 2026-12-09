@@ -216,7 +216,7 @@ const PageNav = () => {
             onContextMenu={(event) => event.preventDefault()}
             className="pointer-events-auto flex h-[54px] w-[76px] items-center justify-center"
           >
-            <span className="pointer-events-none flex items-center gap-1.5">
+            <span data-launch-target className="pointer-events-none flex items-center gap-1.5">
               {[false, true].map((games) => (
                 <span
                   key={String(games)}
