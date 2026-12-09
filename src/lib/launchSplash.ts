@@ -10,18 +10,18 @@ import { artFrame } from "@/lib/gameIcons";
 export type SplashPlan = "full" | "short";
 
 const PIECES = [
-  { slug: "catan", x: 0.2, y: 0.24, r: -8 },
-  { slug: "azul", x: 0.8, y: 0.2, r: 7 },
-  { slug: "pikoko", x: 0.5, y: 0.1, r: -3 },
-  { slug: "carcassonne", x: 0.18, y: 0.74, r: 6 },
-  { slug: "splendor", x: 0.82, y: 0.76, r: -6 },
-  { slug: "game-of-trains", x: 0.5, y: 0.89, r: 3 },
+  { slug: "catan", x: 0.2, y: 0.3, r: -8 },
+  { slug: "azul", x: 0.8, y: 0.27, r: 7 },
+  { slug: "pikoko", x: 0.5, y: 0.12, r: -3 },
+  { slug: "carcassonne", x: 0.22, y: 0.74, r: 6 },
+  { slug: "splendor", x: 0.8, y: 0.72, r: -6 },
+  { slug: "game-of-trains", x: 0.5, y: 0.9, r: 3 },
 ] as const;
 
 // real milliseconds from the start until the exit may begin; the entrance is slowed to fit
 const FULL_MIN_MS = 2800;
 const SHORT_MIN_MS = 1800;
-const FULL_SPEED = 0.8;
+const FULL_SPEED = 1;
 const VEIL =
   "radial-gradient(90% 40% at 80% 30%, #ffe3a8, transparent 70%), radial-gradient(100% 45% at 20% 60%, #ffc4bb, transparent 70%), hsl(35 35% 96%)";
 
@@ -100,7 +100,10 @@ export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => v
   const w = Math.min(host.clientWidth || window.innerWidth, 480);
   const h = host.clientHeight || window.innerHeight;
   const left = ((host.clientWidth || window.innerWidth) - w) / 2;
-  const size = Math.max(84, Math.min(128, w * 0.3));
+  const size = Math.max(92, Math.min(144, w * 0.34));
+  // on tall phones the pieces stay close to the greeting instead of hugging the edges
+  const stageH = Math.min(h, w * 1.75);
+  const top = (h - stageH) / 2;
 
   const veil = el(host, { position: "absolute", inset: "0", background: VEIL });
   const stage = el(host, { position: "absolute", left: `${left}px`, top: "0", width: `${w}px`, height: `${h}px` });
@@ -109,7 +112,7 @@ export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => v
     const box = el(stage, {
       position: "absolute",
       left: `${p.x * w - size / 2}px`,
-      top: `${p.y * h - size / 2}px`,
+      top: `${top + p.y * stageH - size / 2}px`,
       width: `${size}px`,
       height: `${size}px`,
       willChange: "transform, opacity",
@@ -121,14 +124,14 @@ export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => v
     img.draggable = false;
     Object.assign(img.style, { display: "block", width: "100%", height: "100%", filter: "drop-shadow(0 14px 12px rgba(60,35,10,.18))" });
     box.appendChild(img);
-    return { p, box, img, cx: p.x * w, cy: p.y * h };
+    return { p, box, img, cx: p.x * w, cy: top + p.y * stageH };
   });
 
   let greeting: HTMLElement | null = null;
-  if (plan === "full") {
+  {
     greeting = el(stage, {
       position: "absolute", left: "0", right: "0", top: `${h * 0.5}px`, transform: "translateY(-50%)", textAlign: "center",
-      fontSize: `${Math.max(24, Math.min(34, w * 0.085))}px`, lineHeight: "1.18", letterSpacing: "-0.01em",
+      fontSize: `${Math.max(26, Math.min(40, w * 0.105))}px`, lineHeight: "1.18", letterSpacing: "-0.01em",
     }, "font-heading font-bold text-foreground");
     const words = ["Head", "lauakate", "õhtut!"];
     words.forEach((word, i) => {
@@ -138,7 +141,7 @@ export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => v
       greeting!.appendChild(s);
       if (i === 1) greeting!.appendChild(document.createElement("br"));
       if (reduced) play(s, [{ opacity: 0 }, { opacity: 1 }], 250);
-      else flyTo(s, { y: 26, s: 0.88 }, { y: 0, s: 1 }, "bouncy", 420 + i * 90, true);
+      else flyTo(s, { y: 40, s: 0.6, r: i === 1 ? 4 : -4 }, { y: 0, s: 1, r: 0 }, "launchSoft", 120 + i * 90, true);
     });
   }
 
@@ -147,7 +150,7 @@ export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => v
     pieces.forEach(({ box }) => play(box, [{ opacity: 0 }, { opacity: 1 }], 250));
   } else {
     pieces.forEach(({ p, box, img, cx, cy }, i) => {
-      flyTo(box, { x: (w / 2 - cx) * 0.45, y: h - cy + size, r: p.r - 28, s: 0.8 }, { r: p.r }, "bouncy", i * 70, true);
+      flyTo(box, { x: (w / 2 - cx) * 0.45, y: h - cy + size, r: p.r - 28, s: 0.7 }, { r: p.r }, "launch", i * 60, true);
       play(img, [{ transform: "translateY(0)" }, { transform: "translateY(-7px)" }, { transform: "translateY(0)" }], 2200, 900 + i * 180, { iterations: Infinity, easing: "ease-in-out", direction: "normal" });
     });
   }
@@ -172,13 +175,15 @@ export const startSplash = (host: HTMLElement, plan: SplashPlan, onDone: () => v
     const dots = document.querySelector<HTMLElement>("[data-launch-target]");
     const rect = dots?.getBoundingClientRect();
     let end = 0;
-    pieces.forEach(({ p, box, cx, cy }, i) => {
-      const delay = 80 + i * 60;
+    pieces.forEach(({ p, box, img, cx, cy }, i) => {
+      // a little happy hop, then off they go
+      play(img, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-16px) scale(1.07)", offset: 0.5 }, { transform: "translateY(0) scale(1)" }], 280, i * 40, { easing: "ease-out" });
+      const delay = 240 + i * 50;
       if (rect && rect.width > 0) {
         // into the page dots: the other page lives there
         const tx = rect.left + rect.width / 2 - left - cx;
         const ty = rect.top + rect.height / 2 - cy;
-        const landed = flyTo(box, { r: p.r }, { x: tx, y: ty, r: 0, s: 0.06 }, "soft", delay, false, true);
+        const landed = flyTo(box, { r: p.r }, { x: tx, y: ty, r: 0, s: 0.06 }, "launchSoft", delay, false, true);
         end = Math.max(end, landed);
         later(landed - 120, () => dots!.animate([{ transform: "scale(1)" }, { transform: "scale(1.22)", offset: 0.35 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" }));
       } else {

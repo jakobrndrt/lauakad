@@ -19,6 +19,10 @@ export const spring = {
   bouncy: { type: "spring", stiffness: 260, damping: 15 },
   /** rewards only: winners, crowns, landings */
   reward: { type: "spring", stiffness: 180, damping: 12 },
+  /** the launch splash: light and playful, a long happy wobble */
+  launch: { type: "spring", stiffness: 170, damping: 9 },
+  /** the launch splash words, and the pieces flying home */
+  launchSoft: { type: "spring", stiffness: 190, damping: 13 },
 } as const;
 
 export const ease = {
