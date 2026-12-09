@@ -72,3 +72,19 @@ without repository activity; re-enable it under Actions.
 
 Paste this repository's link into your AI tool and ask it to help you set it up, change it, or add features.
 [`AGENTS.md`](AGENTS.md) is written for it: how the project is laid out, how to set it up with you, and what to avoid.
+
+## Ask Claude about your scores (optional MCP connector)
+
+`supabase/functions/lauakad-mcp/` is a small read-only [MCP](https://modelcontextprotocol.io) server. Add it to Claude as a custom
+connector and ask things like "who leads this season?" or "how did last night go?". Tools: `get_standings`, `list_game_nights`,
+`get_game_night`, `list_games`, `get_game_history`, `get_player_stats`. It cannot change any data.
+
+It is protected by its own private key (not the PIN). Set it up with the [Supabase CLI](https://supabase.com/docs/guides/cli):
+
+1. Make a key: `openssl rand -hex 24`. Keep it private.
+2. `supabase secrets set LAUAKAD_MCP_KEY=<the key> --project-ref <your-project-ref>`
+3. `supabase functions deploy lauakad-mcp --project-ref <your-project-ref> --no-verify-jwt`
+4. In Claude: Settings > Connectors > Add custom connector, URL
+   `https://<your-project-ref>.supabase.co/functions/v1/lauakad-mcp?key=<the key>`
+
+Anyone with that URL can read your scores, so treat it like a password. To revoke it, set a new key (step 2).
