@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import AuthShell, { fieldClass } from "@/components/AuthShell";
 import { supabase } from "@/integrations/supabase/client";
+import { setAnalyticsGroup, track } from "@/lib/analytics";
 import { ensureSession, groupError, joinWithCode, joinWithInvite, clearEntryParams, type Group } from "@/lib/group";
 
 type View = "start" | "code" | "signup" | "signin" | "mail";
@@ -28,6 +29,8 @@ const Welcome = ({ entry, onJoined }: Props) => {
       await ensureSession();
       const group = await run();
       clearEntryParams();
+      setAnalyticsGroup(group.id);
+      track("group_joined", { props: { via: entry.invite ? "invite" : "code" } });
       onJoined(group);
     } catch (error) {
       console.error("Join failed:", error);

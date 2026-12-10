@@ -12,6 +12,7 @@ import { getDisplayName } from "@/lib/playerNames";
 import type { RaceFrame, Slide } from "@/lib/wrap";
 import { cn } from "@/lib/utils";
 import { spring } from "@/lib/motion";
+import NightCard, { CARD_H, CARD_W } from "@/components/NightCard";
 
 interface Props {
   slides: Slide[];
@@ -599,6 +600,9 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
         </div>
       );
 
+    case "card":
+      return null; // drawn by the story itself, at a fixed size
+
     case "outro":
       return (
         <div className="flex h-full flex-col items-center justify-center gap-6 pb-10 pt-20 text-center">
@@ -613,12 +617,37 @@ const SlideBody = ({ slide, names }: { slide: Slide; names: string[] }) => {
   }
 };
 
+/** The share card, scaled to the screen; the saved picture is always the full-size card. */
+const CardView = ({ slide, cardRef }: { slide: Extract<Slide, { kind: "card" }>; cardRef: React.RefObject<HTMLDivElement> }) => {
+  const reduced = useReducedMotion();
+  // the story has the top bar above and the save button below
+  const scale = Math.min((window.innerWidth - 40) / CARD_W, (window.innerHeight - 170) / CARD_H, 0.62);
+  return (
+    <div className="flex h-full items-center justify-center pb-16 pt-14">
+      <motion.div
+        initial={reduced ? false : { opacity: 0, scale: 0.88, rotate: -2, y: 30 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
+        transition={{ type: "spring", stiffness: 170, damping: 16, delay: 0.15 }}
+        style={{ width: CARD_W * scale, height: CARD_H * scale }}
+        className="relative shrink-0 overflow-hidden rounded-[22px] shadow-[0_24px_50px_-18px_rgba(60,40,20,0.45)]"
+      >
+        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: CARD_W, height: CARD_H }}>
+          <NightCard ref={cardRef} slide={slide} />
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
 /** Full-screen story: tap the right side for the next card, the left for the one before. */
 const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
   const [index, setIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const slide = slides[index];
+  const isCard = slide.kind === "card";
+  const canShare = typeof navigator !== "undefined" && !!navigator.canShare && !/Mac|Win|Linux x86/.test(navigator.platform ?? "");
 
   const theme = themeOf(slide, names);
 
@@ -634,14 +663,15 @@ const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
   };
 
   const save = async () => {
-    if (!frame.current || saving) return;
+    const target = isCard ? card.current : frame.current;
+    if (!target || saving) return;
     setSaving(true);
     try {
-      const dataUrl = await toPng(frame.current, { pixelRatio: 2, cacheBust: true });
+      const dataUrl = await toPng(target, isCard ? { pixelRatio: 1, cacheBust: true, width: CARD_W, height: CARD_H, style: { transform: "none" } } : { pixelRatio: 2, cacheBust: true });
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `${fileName} ${index + 1}.png`, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] });
+        await navigator.share(isCard ? { files: [file], text: "Kes täna võitis? lauakad.ee" } : { files: [file] });
       } else {
         const a = document.createElement("a");
         a.href = dataUrl;
@@ -679,7 +709,7 @@ const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
           >
             <div className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-multiply" style={grainStyle} />
             <div className={cn("relative mx-auto h-full max-w-lg px-7", theme.fg)}>
-              <SlideBody slide={slide} names={names} />
+              {slide.kind === "card" ? <CardView slide={slide} cardRef={card} /> : <SlideBody slide={slide} names={names} />}
             </div>
           </motion.div>
         </AnimatePresence>
@@ -719,7 +749,7 @@ const WrapStory = ({ slides, names, fileName, onClose }: Props) => {
         className="absolute bottom-[max(env(safe-area-inset-bottom),24px)] right-5 flex h-14 items-center gap-2 rounded-full bg-white px-6 text-body font-semibold text-[#1d1612] shadow-lg tap-button disabled:opacity-60"
       >
         <Download className="h-5 w-5" strokeWidth={2.5} />
-        Salvesta pilt
+        {isCard && canShare ? "Jaga gruppi" : "Salvesta pilt"}
       </button>
     </motion.div>,
     document.body,

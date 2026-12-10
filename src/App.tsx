@@ -15,6 +15,7 @@ import { GroupProvider } from "./contexts/GroupContext";
 import { useGames } from "./contexts/GamesContext";
 import { cachedGroup, fetchMyGroup, readEntryParams, type Group } from "./lib/group";
 import { players } from "./data/gamesData";
+import { setAnalyticsGroup } from "./lib/analytics";
 import { readCache, writeCache } from "./lib/cache";
 import Pages from "./components/Pages";
 import { ConnectionError, LoadingShapes } from "./components/StateScreens";
@@ -116,6 +117,9 @@ const App = () => {
         setLoadFailed(true);
       });
   }, [group?.id, attempt]);
+
+  // events carry the group's id, never its room code
+  useEffect(() => setAnalyticsGroup(group?.id ?? null), [group?.id]);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();

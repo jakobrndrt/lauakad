@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import AuthShell, { fieldClass } from "@/components/AuthShell";
 import { Plus, X } from "@/lib/icons";
 import { supabase } from "@/integrations/supabase/client";
+import { setAnalyticsGroup, track } from "@/lib/analytics";
 import { createGroup, groupError, type Group } from "@/lib/group";
 
 const MAX_PLAYERS = 4;
@@ -38,7 +39,10 @@ const Onboarding = ({ group, onGroup, onPlayers, signOut }: Props) => {
     setBusy(true);
     setProblem("");
     try {
-      onGroup(await createGroup(groupName));
+      const created = await createGroup(groupName);
+      setAnalyticsGroup(created.id);
+      track("group_created");
+      onGroup(created);
     } catch (error) {
       console.error("Creating the group failed:", error);
       setProblem(groupError(error));
