@@ -332,7 +332,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
         onSubmit={handleSubmit}
       />
 
-      <StoreSheet open={shopOpen} onOpenChange={setShopOpen} game={game.name} icon={artSlug ? artFrame(artSlug, ART_FRONT) : icon ?? undefined} />
+      <StoreSheet open={shopOpen} onOpenChange={setShopOpen} game={game.name} />
 
       <ConfirmSheet
         open={deleteRoundOpen}

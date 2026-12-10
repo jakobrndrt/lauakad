@@ -75,7 +75,7 @@ const PageHeader = () => {
       <div className="pointer-events-auto absolute right-4 flex gap-2" style={{ top: "calc(env(safe-area-inset-top) + 14px)" }}>
         <button
           type="button"
-          aria-label="Leia poest uus mäng"
+          aria-label="Leia uus mäng"
           onClick={() => navigate("/games?shop=1", { replace: true })}
           className={`flex h-11 w-11 items-center justify-center rounded-[16px] text-foreground tap-nav ${glass}`}
         >

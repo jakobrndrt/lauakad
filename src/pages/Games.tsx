@@ -302,7 +302,7 @@ const Games = () => {
 
       <AddGameDrawer open={newGameOpen} onOpenChange={setNewGameOpen} games={games} onAdd={handleSaveGame} />
 
-      <StoreSheet open={shopOpen} onOpenChange={setShopOpen} />
+      <StoreSheet open={shopOpen} onOpenChange={setShopOpen} owned={games.map((g) => g.name)} />
 
       <GameSpinner open={spinOpen} onOpenChange={setSpinOpen} games={games} covers={covers} />
     </div>

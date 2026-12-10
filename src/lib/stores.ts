@@ -17,6 +17,15 @@ export interface Store {
 const q = encodeURIComponent;
 const site = (domain: string) => (query: string) => `https://www.google.com/search?q=${q(`site:${domain} ${query}`)}`;
 
+export const PRIMARY_STORE: Store = {
+  id: "brain-games",
+  name: "Brain Games",
+  blurb: "brain-games.ee",
+  hue: 14,
+  url: (s) => `https://www.brain-games.ee/search?q=${q(s)}`,
+};
+
+/** The other shops, shown smaller under the main one. */
 export const STORES: Store[] = [
   { id: "hinnavaatlus", name: "Hinnavaatlus", blurb: "Võrdleb kõikide poodide hindu", hue: 28, url: (s) => `https://www.hinnavaatlus.ee/search/?q=${q(s)}` },
   { id: "lauamangud", name: "Lauamängud.ee", blurb: "Lauamängude eripood", hue: 160, url: site("lauamangud.ee") },
