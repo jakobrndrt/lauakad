@@ -112,10 +112,10 @@ describe("buildSessionWrap", () => {
   const plays = getPlays(games);
   const [session] = getSessions(plays);
 
-  it("builds intro first and outro last", () => {
-    const slides = buildSessionWrap(session, NAMES, plays, extra);
-    expect(slides[0].kind).toBe("intro");
-    expect(slides[slides.length - 1].kind).toBe("outro");
+  it("opens with the intro and ends with the outro and the shareable card", () => {
+    const kinds = buildSessionWrap(session, NAMES, plays, extra).map((s) => s.kind);
+    expect(kinds[0]).toBe("intro");
+    expect(kinds.slice(-2)).toEqual(["outro", "card"]);
   });
 
   it("crowns the player with most wins", () => {
