@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8f5f1" />
+  <title>Lauakad: lauamängude pingerida sõpradega</title>
+  <meta name="description" content="Sisesta mängu tulemus 5 sekundiga. Lauakad hoiab hooaja pingerida, näitab vahet liidriga ja teeb igast mänguõhtust kokkuvõtte. Tasuta, eesti keeles." />
+  <link rel="icon" href="%BASE_URL%app/favicon.ico" />
+  <link rel="apple-touch-icon" href="%BASE_URL%app/icons/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="et_EE" />
+  <meta property="og:title" content="Tõesta lõpuks, kes on parim lauamängija" />
+  <meta property="og:description" content="Lauakad hoiab sõprade lauamängude pingerida. Tasuta, eesti keeles." />
+  <meta property="og:image" content="%BASE_URL%og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" as="image" href="%BASE_URL%app/art/saboteur/12.webp" />
+  <script type="module" src="./landing.js"></script>
+</head>
+<body>
+  <header class="nav" id="nav">
+    <a class="brand" href="#top" aria-label="Lauakad">
+      <img src="%BASE_URL%app/icons/icon-192.png" alt="" width="32" height="32" />
+      <span>Lauakad</span>
+    </a>
+    <nav class="nav-actions">
+      <a class="nav-link" href="%BASE_URL%app/">Sisene</a>
+      <a class="btn btn-small" href="%BASE_URL%app/" data-cta="nav">Loo oma grupp</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="blob blob-a" aria-hidden="true"></div>
+      <div class="blob blob-b" aria-hidden="true"></div>
+      <img class="float f1" src="%BASE_URL%app/art/catan/12.webp" alt="" width="120" height="120" aria-hidden="true" />
+      <img class="float f2" src="%BASE_URL%app/art/uno/12.webp" alt="" width="110" height="110" aria-hidden="true" />
+      <img class="float f3" src="%BASE_URL%app/art/splendor/12.webp" alt="" width="110" height="110" aria-hidden="true" />
+      <img class="float f4" src="%BASE_URL%app/art/azul/12.webp" alt="" width="120" height="120" aria-hidden="true" />
+
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="chips"><span>Tasuta</span><span>Eesti keeles</span><span>Ilma allalaadimiseta</span></p>
+          <h1>Tõesta lõpuks, kes on <em>parim</em> lauamängija.</h1>
+          <p class="lede">Sisesta mängu tulemus 5 sekundiga. Lauakad hoiab hooaja pingerida, näitab, kui palju liider ees on, ja teeb igast õhtust kokkuvõtte, millega uhkustada.</p>
+          <div class="cta-row">
+            <a class="btn btn-big" href="%BASE_URL%app/" data-cta="hero">
+              Loo oma grupp
+              <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </a>
+            <p class="micro">Tasuta. Eesti keeles. Võtab alla minuti.</p>
+          </div>
+          <a class="try-link" href="#demo">või proovi kohe siin kõrval <span aria-hidden="true">↓</span></a>
+        </div>
+
+        <div class="demo-col" id="demo">
+          <p class="demo-hint" id="demoHint"><span>Proovi! Puuduta, kes võitis</span>
+            <svg viewBox="0 0 80 60" width="64" height="48" aria-hidden="true"><path d="M6 8c26-8 52 4 56 34m0 0-12-9m12 9 7-14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </p>
+          <div class="phone" aria-label="Lauakadi demo">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <div class="screen" id="screen"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW -->
+    <section class="section" id="kuidas">
+      <div class="wrap">
+        <h2 class="reveal">Kolm sammu. Kõik teevad.</h2>
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step-n">1</span>
+            <h3>Loo grupp</h3>
+            <p>Anna grupile nimi ja saada sõpradele link. Konto pole vaja kõigil.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-n">2</span>
+            <h3>Mängi ja puuduta kohad</h3>
+            <p>Mäng läbi? Puuduta, kes sai mitmenda koha. Valmis. Täpselt nagu demos.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-n">3</span>
+            <h3>Vaata, kes juhib</h3>
+            <p>Pingerida uueneb kohe ja kõik näevad, kui palju liider ees on.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section section-tint">
+      <div class="wrap">
+        <h2 class="reveal">Rohkem kui punktitabel.</h2>
+        <p class="section-sub reveal">Lauakad on tehtud mänguõhtu jaoks. Kiire, ilus ja ei jää vahele.</p>
+        <div class="bento">
+          <article class="card c-wide reveal" style="--tint:#ffe9d6">
+            <div class="card-text">
+              <h3>Näe kohe, kes juhib</h3>
+              <p>Hooaja pingerida, mille juures on alati kirjas vahe liidriga. Iga mäng liigutab kedagi ja kõik näevad seda.</p>
+            </div>
+            <img src="%BASE_URL%app/art/outfoxed/12.webp" alt="" loading="lazy" width="200" height="200" />
+          </article>
+          <article class="card reveal" style="--tint:#e3ecff">
+            <img src="%BASE_URL%app/art/saboteur/12.webp" alt="" loading="lazy" width="160" height="160" />
+            <h3>Õhtu lõpeb kokkuvõttega</h3>
+            <p>Kes võitis, kes tuli tagant ja kes kaotas kõige rohkem. Jagatav pilt grupivestlusesse.</p>
+          </article>
+          <article class="card reveal" style="--tint:#fff3c9">
+            <img src="%BASE_URL%app/art/game-of-trains/12.webp" alt="" loading="lazy" width="160" height="160" />
+            <h3>Sinu mängude riiul</h3>
+            <p>Iga mängu ajalugu, taimer laua kõrvale ja otsetee poodi, kui riiulis midagi puudub.</p>
+          </article>
+          <article class="card c-wide reveal" style="--tint:#e6f5e6">
+            <div class="card-text">
+              <h3>Töötab ka keldris</h3>
+              <p>Võrku pole? Tulemus salvestub telefoni ja läheb ära, kui ühendus tagasi tuleb. Lisa avaekraanile ja see avaneb nagu päris äpp.</p>
+            </div>
+            <img src="%BASE_URL%app/art/magic-keys/12.webp" alt="" loading="lazy" width="200" height="200" />
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHELF -->
+    <section class="shelf" aria-label="Mängude pildid">
+      <h2 class="reveal">Igal mängul oma savist pilt.</h2>
+      <div class="track" data-dir="1" aria-hidden="true"></div>
+      <div class="track" data-dir="-1" aria-hidden="true"></div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="kkk">
+      <div class="wrap faq-wrap">
+        <h2 class="reveal">Enne kui küsid</h2>
+        <div class="faq reveal">
+          <details><summary>Kui palju see maksab?</summary><p>Mitte midagi. Lauakad on tasuta ja ilma reklaamideta.</p></details>
+          <details><summary>Kas kõik peavad konto tegema?</summary><p>Ei. Grupi looja teeb grupi ja saadab sõpradele lingi. Ülejäänud liituvad sealt.</p></details>
+          <details><summary>Kas pean midagi alla laadima?</summary><p>Ei. Lauakad avaneb telefoni brauseris. Soovi korral lisad selle avaekraanile ja siis käitub see nagu tavaline äpp.</p></details>
+          <details><summary>Kuidas punkte loetakse?</summary><p>Loeb ainult koht, mitte mängu enda skoor. Võitja saab 4 punkti, teine 3, kolmas 2 ja neljas 1. Kiirmängudes saab võitja 1 punkti. Nii on punktid ausad ka väga erinevate mängude vahel.</p></details>
+          <details><summary>Mis mängud sobivad?</summary><p>Iga mäng, mille lõpus on selge järjekord. Kui mängu nimekirjas pole, lisad selle ise.</p></details>
+          <details><summary>Kas see töötab ilma internetita?</summary><p>Jah. Tulemus salvestub telefoni ja saadetakse ära, kui ühendus tagasi tuleb.</p></details>
+          <details><summary>Kes meie tulemusi näevad?</summary><p>Ainult teie grupp. Avalikku edetabelit pole.</p></details>
+          <details><summary>Kas see on ka inglise keeles?</summary><p>Praegu ainult eesti keeles.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="final">
+      <div class="confetti-bg" aria-hidden="true"></div>
+      <div class="wrap final-inner">
+        <img class="final-art" src="%BASE_URL%app/art/pikoko/12.webp" alt="" loading="lazy" width="140" height="140" />
+        <h2 class="reveal">Järgmine mänguõhtu läheb arvesse.</h2>
+        <p class="final-sub reveal">Loo grupp enne, kui keegi hakkab väitma, et eelmine kord võitis tema.</p>
+        <a class="btn btn-big btn-light reveal" href="%BASE_URL%app/" data-cta="final">
+          Loo oma grupp
+          <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+        <p class="micro micro-light reveal">Tasuta. Võtab alla minuti.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <span>Lauakad. Tehtud Eestis lauamängude armastusest.</span>
+      <a href="%BASE_URL%app/">Sisene</a>
+    </div>
+  </footer>
+
+  <!-- sticky mobile CTA, shows after the hero CTA has scrolled out -->
+  <div class="sticky-cta" id="stickyCta">
+    <a class="btn btn-big" href="%BASE_URL%app/" data-cta="sticky">Loo oma grupp</a>
+  </div>
+</body>
+</html>
