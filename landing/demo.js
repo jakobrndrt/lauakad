@@ -16,6 +16,7 @@ const PLAYERS = [
   { id: "liisa", name: "Liisa", c: PRESETS.yellow, total: 22 },
   { id: "jaan", name: "Jaan", c: PRESETS.red, total: 19 },
 ];
+PLAYERS.forEach((p) => (p.def = p.name));
 const byId = Object.fromEntries(PLAYERS.map((p) => [p.id, p]));
 const GAMES = [
   { id: "saboteur", name: "Saboteur", rounds: 6, leader: "kaspar" },
@@ -187,7 +188,7 @@ export function mountDemo(screen, hint, onSave) {
       <section class="pg pg-stand">
         <div class="wrapcards" id="wrapcards"><button class="wrapbtn" id="wrapBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Viimane õhtu</button></div>
         <div class="mosaic" id="mosaic"></div>
-        <a class="mini-cta" id="miniCta" href="${BASE}app/" data-cta="demo">Nii lihtne see ongi. Loo oma grupp <span>→</span></a>
+        <a class="mini-cta" id="miniCta" href="${BASE}app/" data-cta="demo"><em id="miniTxt">Meeldib? Loo oma grupp</em> <span>→</span></a>
       </section>
     </div>
     <nav class="pagenav glass" aria-label="Leht"><button type="button" aria-label="Mängud" class="on"></button><button type="button" aria-label="Üldseis"></button></nav>
@@ -199,6 +200,7 @@ export function mountDemo(screen, hint, onSave) {
       <button class="savebtn" id="save" type="button" disabled>Salvesta</button>
     </div>
     <div class="story" id="story" aria-hidden="true"></div>
+    <span class="ghost" id="ghost" aria-hidden="true"></span>
   </div>`;
   const $ = (id) => screen.querySelector("#" + id);
   const pagesEl = $("pages");
@@ -363,7 +365,12 @@ export function mountDemo(screen, hint, onSave) {
         layoutMosaic(true);
         $("wrapcards").classList.add("show");
         if (saved === 1) $("wrapBtn").classList.add("nudge");
-        if (saved >= 2) { $("miniCta").classList.add("show"); mosaic.parentElement.classList.add("has-cta"); }
+        // the call to action comes at the peak, once the numbers have settled
+        setTimeout(() => {
+          $("miniTxt").textContent = saved >= 2 ? "Nii lihtne see ongi. Loo oma grupp" : "Meeldib? Loo oma grupp";
+          $("miniCta").classList.add("show");
+          mosaic.parentElement.classList.add("has-cta");
+        }, saved >= 2 ? 600 : 2400);
       }, 380);
     }, reduce ? 0 : 900);
   });
@@ -378,6 +385,14 @@ export function mountDemo(screen, hint, onSave) {
   }
   screen.querySelectorAll(".pagenav button").forEach((b, i) => b.addEventListener("click", () => goPage(i)));
   goPage(0);
+
+  // a touch dot taps the first box if nobody has touched the phone for a while
+  let ghostTimer = setTimeout(() => { if (!screen.classList.contains("touched")) $("ghost").classList.add("go"); }, reduce ? 99999 : 4200);
+  screen.addEventListener("pointerdown", () => {
+    screen.classList.add("touched");
+    $("ghost").classList.remove("go");
+    clearTimeout(ghostTimer);
+  }, { once: true });
 
   /* ---- game night story */
   const story = $("story");
@@ -413,7 +428,14 @@ export function mountDemo(screen, hint, onSave) {
   }
   $("wrapBtn").addEventListener("click", () => { $("wrapBtn").classList.remove("nudge"); openStory(); });
 
-  return { dropBoxes };
+  const setNames = (list) => {
+    PLAYERS.forEach((p, i) => {
+      p.name = (list[i] || "").trim() || p.def;
+      screen.querySelector(`.prow[data-id="${p.id}"] b`).textContent = p.name;
+      tiles[p.id].querySelector(".tn").textContent = p.name;
+    });
+  };
+  return { dropBoxes, setNames, defaults: PLAYERS.map((p) => p.def) };
 }
 
 // the looping story shown in the features section: same slides, fixed data

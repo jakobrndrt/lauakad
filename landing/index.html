@@ -49,7 +49,7 @@
               Loo oma grupp
               <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </a>
-            <p class="micro">Tasuta ja valmis minutiga.</p>
+            <p class="micro">Tasuta. Ilma kaardita. Valmis minutiga.</p>
           </div>
           <a class="try-link" href="#demo">või proovi kohe siin kõrval <span aria-hidden="true">↓</span></a>
         </div>
@@ -62,6 +62,8 @@
             <div class="phone-notch" aria-hidden="true"></div>
             <div class="screen" id="screen"></div>
           </div>
+          <button class="rename" id="renameBtn" type="button" aria-expanded="false">Pane oma sõprade nimed</button>
+          <form class="nameform" id="nameForm" hidden></form>
         </div>
       </div>
     </section>
@@ -75,6 +77,7 @@
           <li class="step reveal"><span class="step-n">2</span><h3>Puuduta kohad</h3><p>Mäng läbi? Puuduta, kes mitmendaks tuli.</p></li>
           <li class="step reveal"><span class="step-n">3</span><h3>Vaata pingerida</h3><p>Tulemus on kohe kõigile näha.</p></li>
         </ol>
+        <div class="inline-cta reveal"><a class="btn btn-big" href="%BASE_URL%app/" data-cta="steps">Loo oma grupp<span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
       </div>
     </section>
 
@@ -90,6 +93,7 @@
             <li>Tiitlid igaühele</li>
             <li>Aasta lõpus terve aasta lugu</li>
           </ul>
+          <div class="inline-cta left reveal"><a class="btn btn-big" href="%BASE_URL%app/" data-cta="story">Loo oma grupp<span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
         </div>
         <div class="reveal story-phone"><div class="pvphone" id="storyPreview" aria-label="Õhtu kokkuvõtte näide"></div></div>
       </div>
@@ -128,6 +132,19 @@
       <div class="track" data-dir="-1" aria-hidden="true"></div>
     </section>
 
+    <!-- WHAT IT REPLACES -->
+    <section class="section replaces">
+      <div class="wrap">
+        <h2 class="reveal">Aitab vihikust ja vaidlustest</h2>
+        <div class="old reveal">
+          <span class="strike">Märkmik laua all</span>
+          <span class="strike">Exceli tabel</span>
+          <span class="strike">„Mina võitsin eelmisel korral!“</span>
+          <span class="new">Lauakad</span>
+        </div>
+      </div>
+    </section>
+
     <!-- FAQ -->
     <section class="section" id="kkk">
       <div class="wrap faq-wrap">
@@ -156,7 +173,7 @@
           Loo oma grupp
           <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </a>
-        <p class="micro micro-light reveal">Tasuta ja valmis minutiga.</p>
+        <p class="micro micro-light reveal">Tasuta. Ilma kaardita. Ilma allalaadimiseta.</p>
       </div>
     </section>
   </main>

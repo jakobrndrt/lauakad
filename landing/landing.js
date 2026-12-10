@@ -14,7 +14,21 @@ document.documentElement.classList.add("js");
 
 import { mountDemo, mountStoryPreview } from "./demo.js";
 const demoHint = document.getElementById("demoHint");
-mountDemo(document.getElementById("screen"), demoHint, () => {});
+const demo = mountDemo(document.getElementById("screen"), demoHint, () => {});
+// the demo can use the visitor's own friends: seeing their names on the standings is the best sales pitch there is
+const nameForm = document.getElementById("nameForm");
+const renameBtn = document.getElementById("renameBtn");
+demo.defaults.forEach((d, i) => {
+  const input = Object.assign(document.createElement("input"), { maxLength: 9, placeholder: d, ariaLabel: `Mängija ${i + 1}`, autocomplete: "off", enterKeyHint: "done" });
+  input.addEventListener("input", () => demo.setNames([...nameForm.querySelectorAll("input")].map((n) => n.value)));
+  nameForm.append(input);
+});
+nameForm.addEventListener("submit", (e) => e.preventDefault());
+renameBtn.addEventListener("click", () => {
+  nameForm.hidden = !nameForm.hidden;
+  renameBtn.setAttribute("aria-expanded", String(!nameForm.hidden));
+  if (!nameForm.hidden) nameForm.querySelector("input").focus({ preventScroll: true });
+});
 mountStoryPreview(document.getElementById("storyPreview"));
 
 /* ---------------------------------------------------------------- page chrome */
