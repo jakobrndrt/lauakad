@@ -1,4 +1,5 @@
 // The demo: the real Lauakad screens, rebuilt in plain DOM. Same colours, boxes, result sheet, tiles and game night story as the app.
+import { demoStep, demoDone } from "./analytics.js";
 const BASE = import.meta.env.BASE_URL;
 const ART = `${BASE}app/art`;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -365,6 +366,7 @@ export function mountDemo(screen, hint) {
     }
   }
   function openDetail(g) {
+    demoStep("game");
     openGame = g;
     const head = screen.querySelector(".d-head");
     head.style.background = `linear-gradient(to bottom, transparent 55%, ${SAND.paper} 100%), ${sandFill}`;
@@ -425,6 +427,7 @@ export function mountDemo(screen, hint) {
     renderSheet();
   }
   function openSheet() {
+    demoStep("sheet");
     placed = {};
     renderSheet();
     screen.classList.add("sheet-open");
@@ -472,6 +475,7 @@ export function mountDemo(screen, hint) {
   /* ---- save: points land in the game's totals, then the results page shows the season move */
   $("save").addEventListener("click", () => {
     if (Object.keys(placed).length < 4) return;
+    demoStep("saved");
     const g = openGame;
     const before = seasonTotals();
     const winnerId = Object.keys(placed).find((k) => placed[k] === 1);
@@ -540,6 +544,7 @@ export function mountDemo(screen, hint) {
 
   /* ---- pages */
   function goPage(n) {
+    if (n === 1) demoStep("standings");
     page = n;
     pagesEl.style.setProperty("--p", n);
     screen.dataset.page = n;
@@ -568,9 +573,11 @@ export function mountDemo(screen, hint) {
     body.append(el(`<span class="grain"></span>`), slideEl(s));
     story.prepend(body);
     story.querySelectorAll(".seg i").forEach((b, i) => b.style.setProperty("--w", i <= idx ? "100%" : "0%"));
+    if (idx === slides.length - 1) demoDone();
     if (s.kind === "champion") setTimeout(() => fireConfetti(s.player, { x: 0.5, y: 0.45 }), 250);
   }
   function openStory() {
+    demoStep("story");
     slides = nightSlides(plays);
     slides[slides.length - 1].cta = true;
     idx = 0;
