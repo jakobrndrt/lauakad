@@ -7,6 +7,8 @@ import { Button } from "./ui/button";
 import { headerFill, type Sleeve } from "@/lib/sleeves";
 import ScoreDrawer from "./ScoreDrawer";
 import ConfirmSheet from "./ConfirmSheet";
+import StoreSheet from "./StoreSheet";
+import { Icon } from "@/lib/icons";
 import type { Scores } from "./ResultPicker";
 import { formatEstonianDate } from "@/lib/estonianDate";
 import { BULK_LOAD_END } from "@/lib/season";
@@ -75,6 +77,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
   // kept after closing, so the sheet does not blank out while it slides away
   const [editing, setEditing] = useState<{ round: number; title: string; scores: Scores } | null>(null);
   const [deleteRoundOpen, setDeleteRoundOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
 
   const sheet = useSheetFlight(detailOpen, `[data-game-box="${game.id}"]`, fromBox);
 
@@ -228,6 +231,12 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                     </span>
                     Lisa tulemus
                   </button>
+                  <button type="button" onClick={() => setShopOpen(true)} className={actionClass}>
+                    <span className={actionIcon} style={glass}>
+                      <Icon name="Search" size={20} />
+                    </span>
+                    Osta
+                  </button>
                   {[
                     { label: "Reeglid", Icon: BookOpen, href: links.rules },
                     { label: "Punktid", Icon: Calculator, href: links.scoring },
@@ -322,6 +331,8 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
         onChange={setScores}
         onSubmit={handleSubmit}
       />
+
+      <StoreSheet open={shopOpen} onOpenChange={setShopOpen} game={game.name} icon={artSlug ? artFrame(artSlug, ART_FRONT) : icon ?? undefined} />
 
       <ConfirmSheet
         open={deleteRoundOpen}
