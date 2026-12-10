@@ -184,8 +184,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         for (const p of dbPlayers) {
           const key = p.name.toLowerCase();
           if (p.color && p.color !== 'default') colorMap[key] = p.color as ColorKey;
-          if ((p as any).display_name) {
-            nameMap[key] = (p as any).display_name;
+          if (p.display_name) {
+            nameMap[key] = p.display_name;
           }
         }
         setPlayerColorMap(colorMap);
@@ -216,7 +216,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
           name: game.name,
           countedInTotal: game.counted_in_total,
           isSmallGame: game.is_small_game || false,
-          iconUrl: resolveIconUrl((game as any).icon_url),
+          iconUrl: resolveIconUrl(game.icon_url),
           players: gamePlayers
         };
       });
@@ -238,7 +238,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .from('players')
         .select('id, name');
       if (playersError) throw playersError;
-      const idToName = new Map((dbPlayers || []).map((p: any) => [p.id, p.name]));
+      const idToName = new Map((dbPlayers || []).map((p) => [p.id, p.name]));
 
       // Fetch sujefa results
       const { data, error } = await supabase
@@ -247,7 +247,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         .order('created_at', { ascending: false });
       if (error) throw error;
 
-      const results = (data || []).map((item: any) => ({
+      const results = (data || []).map((item) => ({
         player_name: idToName.get(item.player_id) || '',
         created_at: item.created_at,
       }));
