@@ -88,3 +88,10 @@ It is protected by its own private key (not the PIN). Set it up with the [Supaba
    `https://<your-project-ref>.supabase.co/functions/v1/lauakad-mcp?key=<the key>`
 
 Anyone with that URL can read your scores, so treat it like a password. To revoke it, set a new key (step 2).
+
+## Analytics
+
+Lauakad counts a few events in its own database (`public.events`): no cookies, no IP address, no names, so no consent banner is needed.
+The app reports `app_open` and `game_logged` (with the game night and, once groups exist, the group id). Only the project owner can read them.
+In the Supabase SQL editor run `select * from analytics_second_night;` (groups that logged a second night within 14 days of their first, by week)
+or `select * from analytics_landing_funnel;`. Code: `src/lib/analytics.ts`.

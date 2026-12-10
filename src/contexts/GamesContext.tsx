@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { players, Game, Player } from '@/data/gamesData';
@@ -367,7 +368,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         dropPending(round.createdAt);
         setPendingSaves(readPending().length);
         changed = true;
-        if (outcome === 'saved') days.add(sessionDayOf(round.createdAt));
+        if (outcome === 'saved') {
+          days.add(sessionDayOf(round.createdAt));
+          track('game_logged', { night: sessionDayOf(round.createdAt) });
+        }
         else saveFailed();
       }
     } finally {
