@@ -4,6 +4,7 @@ const ART_SLUGS: Record<string, string> = {
   "7 Wonders": "7-wonders",
   "Azul": "azul",
   "Carcassone": "carcassonne",
+  "Carcassonne": "carcassonne",
   "Catan": "catan",
   "Dos": "dos",
   "Game of Trains": "game-of-trains",
