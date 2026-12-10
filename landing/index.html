@@ -26,7 +26,7 @@
     </a>
     <nav class="nav-actions">
       <a class="nav-link" href="%BASE_URL%app/">Sisene</a>
-      <a class="btn btn-small" href="%BASE_URL%app/" data-cta="nav">Loo oma grupp</a>
+      <a class="btn btn-small" href="%BASE_URL%app/?loo=1" data-cta="nav">Loo oma grupp</a>
     </nav>
   </header>
 
@@ -46,7 +46,7 @@
           <h1>Tõesta lõpuks, kes on <em>parim</em> lauamängija.</h1>
           <p class="lede">Puuduta, kes mitmendaks tuli. Lauakad peab hooaja pingerida ja teeb igast õhtust kokkuvõtte.</p>
           <div class="cta-row">
-            <a class="btn btn-big" href="%BASE_URL%app/" data-cta="hero">
+            <a class="btn btn-big" href="%BASE_URL%app/?loo=1" data-cta="hero">
               Loo oma grupp
               <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </a>
@@ -73,11 +73,11 @@
       <div class="wrap">
         <h2 class="reveal">Nii see käib</h2>
         <ol class="steps">
-          <li class="step reveal"><span class="step-n">1</span><h3>Loo grupp</h3><p>Anna grupile nimi ja saada sõpradele link.</p></li>
+          <li class="step reveal"><span class="step-n">1</span><h3>Loo grupp</h3><p>Anna grupile nimi ja jaga sõpradega toakoodi.</p></li>
           <li class="step reveal"><span class="step-n">2</span><h3>Puuduta kohad</h3><p>Mäng läbi? Puuduta, kes mitmendaks tuli.</p></li>
           <li class="step reveal"><span class="step-n">3</span><h3>Vaata pingerida</h3><p>Tulemus on kohe kõigile näha.</p></li>
         </ol>
-        <div class="inline-cta reveal"><a class="btn btn-big" href="%BASE_URL%app/" data-cta="steps">Loo oma grupp<span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
+        <div class="inline-cta reveal"><a class="btn btn-big" href="%BASE_URL%app/?loo=1" data-cta="steps">Loo oma grupp<span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
       </div>
     </section>
 
@@ -93,7 +93,7 @@
             <li>Tiitlid igaühele</li>
             <li>Aasta lõpus terve aasta lugu</li>
           </ul>
-          <div class="inline-cta left reveal"><a class="btn btn-big" href="%BASE_URL%app/" data-cta="story">Loo oma grupp<span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
+          <div class="inline-cta left reveal"><a class="btn btn-big" href="%BASE_URL%app/?loo=1" data-cta="story">Loo oma grupp<span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
         </div>
         <div class="reveal story-phone"><div class="pvphone" id="storyPreview" aria-label="Õhtu kokkuvõtte näide"></div></div>
       </div>
@@ -159,12 +159,12 @@
         <h2 class="reveal">Veel küsimusi?</h2>
         <div class="faq reveal">
           <details><summary>Kui palju see maksab?</summary><p>Mitte midagi. Lauakad on tasuta ja ilma reklaamideta.</p></details>
-          <details><summary>Kas kõik peavad konto tegema?</summary><p>Ei. Grupi looja teeb grupi ja saadab sõpradele lingi.</p></details>
+          <details><summary>Kas kõik peavad konto tegema?</summary><p>Ei. Grupi looja teeb grupi, sõbrad liituvad 6-märgilise toakoodiga. Pealtvaatajatele saad saata ainult lugemise lingi.</p></details>
           <details><summary>Kas pean midagi alla laadima?</summary><p>Ei. Lauakad avaneb brauseris. Soovi korral lisad selle avaekraanile, siis on see nagu päris äpp.</p></details>
           <details><summary>Kuidas punkte loetakse?</summary><p>Loeb koht, mitte mängu skoor. Võitja saab 4 punkti, siis 3, 2 ja 1. Kiirmängus saab võitja 1 punkti.</p></details>
           <details><summary>Mis mängud sobivad?</summary><p>Iga mäng, mille lõpus on selge järjekord. Puuduva mängu lisad ise.</p></details>
           <details><summary>Kas see töötab ilma internetita?</summary><p>Jah. Tulemus salvestub telefoni ja saadetakse, kui võrk tagasi tuleb.</p></details>
-          <details><summary>Kes meie tulemusi näevad?</summary><p>Ainult teie grupp. Avalikku edetabelit pole.</p></details>
+          <details><summary>Kes meie tulemusi näevad?</summary><p>Ainult teie grupp ja need, kellele saadate lugemise lingi. Avalikku edetabelit pole.</p></details>
           <details><summary>Kas see on ka inglise keeles?</summary><p>Praegu ainult eesti keeles.</p></details>
         </div>
       </div>
@@ -177,7 +177,7 @@
         <img class="final-art" src="%BASE_URL%app/art/pikoko/12.webp" alt="" loading="lazy" width="140" height="140" />
         <h2 class="reveal">Järgmine mänguõhtu läheb arvesse.</h2>
         <p class="final-sub reveal">Loo grupp, enne kui keegi väidab, et eelmisel korral võitis tema.</p>
-        <a class="btn btn-big btn-light reveal" href="%BASE_URL%app/" data-cta="final">
+        <a class="btn btn-big btn-light reveal" href="%BASE_URL%app/?loo=1" data-cta="final">
           Loo oma grupp
           <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </a>
@@ -196,7 +196,7 @@
 
   <!-- sticky mobile CTA, shows after the hero CTA has scrolled out -->
   <div class="sticky-cta" id="stickyCta">
-    <a class="btn btn-big" href="%BASE_URL%app/" data-cta="sticky">Loo oma grupp</a>
+    <a class="btn btn-big" href="%BASE_URL%app/?loo=1" data-cta="sticky">Loo oma grupp</a>
   </div>
 </body>
 </html>
