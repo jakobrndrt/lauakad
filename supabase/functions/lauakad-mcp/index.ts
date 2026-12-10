@@ -156,6 +156,7 @@ const call = async (name: string, args: Record<string, unknown>) => {
 const ok = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const err = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON-RPC input; this file runs on Deno
 const handle = async (msg: any) => {
   const { id, method, params } = msg ?? {};
   if (id === undefined) return null; // notification
