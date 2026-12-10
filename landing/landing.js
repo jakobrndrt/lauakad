@@ -1,4 +1,5 @@
 import "./landing.css";
+import "./analytics.js";
 
 const BASE = import.meta.env.BASE_URL;
 const ART = `${BASE}app/art`;

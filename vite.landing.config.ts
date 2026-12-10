@@ -6,6 +6,7 @@ import path from "path";
 export default defineConfig({
   root: path.resolve(__dirname, "landing"),
   base: "/lauakad/",
+  envDir: __dirname, // the same .env as the app
   publicDir: path.resolve(__dirname, "landing/public"),
   server: { host: "::", port: 8081 },
   build: {
