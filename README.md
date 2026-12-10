@@ -32,7 +32,7 @@ The screen text is in Estonian; see [Translating](#translating) if you want anot
    `insert into public.app_members select id from auth.users where email = 'lauakad@shared.local';`
 6. **Connect the site to the database.** In Supabase, Project Settings > API, copy the Project URL and the publishable (anon) key. In your GitHub fork, Settings > Secrets and variables > Actions > **Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with those two values.
 7. **Turn on hosting.** GitHub fork > Settings > Pages > Source: **GitHub Actions**. Then Actions > "Deploy to GitHub Pages" > **Run workflow**.
-8. **Open it** at `https://<your-github-name>.github.io/lauakad/` and enter the PIN. On iPhone: Share > Add to Home Screen.
+8. **Open it** at `https://www.lauakad.ee/` (or `https://<your-github-name>.github.io/lauakad/` before you add a custom domain) and enter the PIN. On iPhone: Share > Add to Home Screen.
 
 To change the PIN later, edit the user's password in Supabase > Authentication > Users.
 
@@ -48,7 +48,7 @@ npm run dev
 
 ## Using another name
 
-The site is served from `/lauakad/`. If you rename the repository, change that path in `vite.config.ts` (`base`) and in `public/manifest.webmanifest` (`id`, `start_url`, `scope`).
+The site is served from the root of `www.lauakad.ee` (`CNAME` file in `landing/public/`), with the app under `/app/`. If you use another domain or a `github.io/<repo>/` address, change `base` in `vite.config.ts` and `vite.landing.config.ts`, and `id`, `start_url`, `scope` in `public/manifest.webmanifest`.
 
 ## Translating
 
