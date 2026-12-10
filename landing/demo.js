@@ -316,12 +316,17 @@ export function mountDemo(screen, hint) {
   const FRAMES = 25;
   const frameSrc = (id, f) => `${ART}/${id}/${String(f).padStart(2, "0")}.webp`;
   let frameRun = 0;
+  let spinReady = false;
   function spinPicture(g) {
     const run = ++frameRun;
+    spinReady = false;
     dPic.src = frameSrc(g.id, 12);
     // load all 25 angles, then sweep through them once and settle on the front: the picture is a little turntable
-    Promise.all(Array.from({ length: FRAMES }, (_, f) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = frameSrc(g.id, f); }))).then(() => {
-      if (run !== frameRun || reduce) return;
+    Promise.all(Array.from({ length: FRAMES }, (_, f) => new Promise((res) => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = frameSrc(g.id, f); }))).then((ok) => {
+      // a missing angle (offline, say) leaves the picture standing still instead of flickering
+      if (run !== frameRun || ok.includes(false)) return;
+      spinReady = true;
+      if (reduce) return;
       const t0 = performance.now();
       const ms = 1500;
       const step = (now) => {
@@ -339,6 +344,7 @@ export function mountDemo(screen, hint) {
     dragging = true; frameRun++;
     const x0 = e.clientX, f0 = Math.round(+dPic.src.match(/(\d\d)\.webp/)[1]);
     const move = (ev) => {
+      if (!spinReady) return;
       const f = Math.max(0, Math.min(24, f0 - Math.round((ev.clientX - x0) / 8)));
       dPic.src = frameSrc(openGame.id, f);
     };
