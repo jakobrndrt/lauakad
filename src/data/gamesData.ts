@@ -14,6 +14,8 @@ export interface Game {
   countedInTotal: boolean;
   isSmallGame?: boolean;
   iconUrl?: string;
+  /** visitors by the number of the round they played in */
+  guestRounds?: Record<number, string[]>;
 }
 
 /**

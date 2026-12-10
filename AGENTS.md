@@ -5,7 +5,7 @@ wants to use or change it. Read `README.md` too. Follow this file when you act.
 
 ## What this project is
 Lauakad: a board game score tracker for a small group (built for 4 players). A static React site on GitHub Pages
-talking to a Supabase database. One shared login (email `lauakad@shared.local`, 6-digit PIN as the password).
+talking to a Supabase database. Many groups, each with its own data (row-level security by `group_id`). Owners sign up with email; friends join with a room code and viewers with a read-only invite link, both through anonymous sign-in. The old shared login (`lauakad@shared.local`, PIN) still works at `/?pin` for the first group.
 No server code of its own. UI text is Estonian.
 
 ## If the user wants to set it up
@@ -24,7 +24,7 @@ Ask first for: their GitHub name, and the four player names. Then:
 - Never ask the user to paste their PIN, a Supabase secret or service role key, or any API key into the chat. Only the publishable key and the project URL are safe to share, and they are public anyway.
 - Never commit secrets, a `.env` file, or database exports. The repository is public.
 - If they later add an LLM feature, keep the provider key in Supabase Edge Function secrets, never in a `VITE_` variable (those are published in the site). Such a function must reject callers who are not signed in.
-- Keep sign-ups turned off in Supabase.
+- Sign-ups and anonymous sign-ins are on in Supabase on purpose (see "Groups" in `README.md`). Anonymous accounts can only join a group; `create_group` rejects them.
 - Do not put real player names in code or commits.
 
 ## Layout
@@ -39,7 +39,7 @@ Ask first for: their GitHub name, and the four player names. Then:
 
 ## Data model (Supabase tables)
 `players`, `games` (`counted_in_total`, `is_small_game`), `game_scores` (one row per player per play: `score`, `round_number`, `created_at`),
-`play_sessions`, `sujefa_results`, `game_timers`, `app_settings`, `app_members` (who may read and write; row-level security checks it).
+`play_sessions`, `sujefa_results`, `game_timers`, `app_settings` (all carry `group_id`, defaulting to the caller's group), `groups` (name, room code, invite token), `group_members` (one row per account: owner, editor or viewer). Guests are `players` rows with `is_guest`: they have `game_scores` but never count in standings. Each account is in one group. `app_members` is legacy.
 
 Scores are placement points: a small game gives 1 to the winner and 0 to the rest, a big game gives 4-3-2-1.
 So only who finished where is meaningful, not the size of a gap between scores.

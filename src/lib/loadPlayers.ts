@@ -10,10 +10,11 @@ export function restorePlayers(): boolean {
   return true;
 }
 
-export async function loadPlayers(): Promise<void> {
-  const { data, error } = await supabase.from("players").select("name").order("created_at");
+/** Loads the group's own players (not visitors). Returns how many there are; a new group has none yet. */
+export async function loadPlayers(): Promise<number> {
+  const { data, error } = await supabase.from("players").select("name").eq("is_guest", false).order("created_at");
   if (error) throw error;
-  if (!data?.length) throw new Error("No players found");
-  players.splice(0, players.length, ...data.map((p) => p.name));
+  players.splice(0, players.length, ...(data ?? []).map((p) => p.name));
   writeCache("players", players);
+  return players.length;
 }

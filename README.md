@@ -13,7 +13,7 @@ The screen text is in Estonian; see [Translating](#translating) if you want anot
 - **Standings:** season totals, a night-by-night race chart, and past seasons.
 - **Timer:** start it when a game begins, lock the phone, and it still has the right time when the game ends.
 - **Game night and year wrap:** after a night, a tap-through story of who won, how the points moved and what the standings were before and after. There is also a yearly one. Every slide can be saved as a picture for the group chat.
-- **Shared login:** one 6-digit PIN for the whole group, nobody signs up.
+- **Groups:** anyone can start a group (email and password). Friends join with a 6-character room code; a read-only link lets others watch. Visitors can play a round as guests.
 
 ## What you need
 
@@ -27,7 +27,7 @@ The screen text is in Estonian; see [Translating](#translating) if you want anot
 2. **Create the database.** In Supabase, open **SQL Editor** and run the files in `supabase/migrations/` in order (oldest first).
 3. **Add your players.** In the SQL Editor, one row per player (the app is built for four):
    `insert into public.players (name) values ('Ann'), ('Ben'), ('Cleo'), ('Dan');`
-4. **Create the shared login.** Supabase > Authentication > Users > add user `lauakad@shared.local`, with your 6-digit PIN as the password, auto-confirm on. Then turn **off** new sign-ups (Authentication > Sign In / Providers).
+4. **Create the shared login.** Supabase > Authentication > Users > add user `lauakad@shared.local`, with your 6-digit PIN as the password, auto-confirm on. This account is the old login for your first group (it is kept working as `/?pin`).
 5. **Let that login in.** In the SQL Editor:
    `insert into public.app_members select id from auth.users where email = 'lauakad@shared.local';`
 6. **Connect the site to the database.** In Supabase, Project Settings > API, copy the Project URL and the publishable (anon) key. In your GitHub fork, Settings > Secrets and variables > Actions > **Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with those two values.
@@ -35,6 +35,15 @@ The screen text is in Estonian; see [Translating](#translating) if you want anot
 8. **Open it** at `https://<your-github-name>.github.io/lauakad/` and enter the PIN. On iPhone: Share > Add to Home Screen.
 
 To change the PIN later, edit the user's password in Supabase > Authentication > Users.
+
+### Groups (Supabase settings)
+After running every file in `supabase/migrations/` in order, set these in Supabase > Authentication > Sign In / Providers:
+- **Email**: allow new sign-ups. For a quick start turn **Confirm email** off (the built-in mail sender allows only a few mails an hour); with it on, new owners must click a link first.
+- **Anonymous sign-ins**: turn **on**. Friends who join with a room code, and viewers with the invite link, get a session without an email. They can only join a group, never start one.
+
+The migration turns your existing data into the first group. To become its owner: sign up once in the app, then in the SQL editor run `select public.claim_first_group('your@email');`. It prints the room code.
+
+Links: `/?loo=1` starts a new group, `/?kood=ABC123` joins with a code, `/?kutse=<token>` opens the read-only view.
 
 ## Run it on your own computer (optional)
 

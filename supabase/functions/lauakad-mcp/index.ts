@@ -25,12 +25,23 @@ const authorised = async (req: Request) => {
   return diff === 0 ? ("ok" as const) : ("denied" as const);
 };
 
-const rest = async <T>(table: string, select: string): Promise<T[]> => {
+// The connector serves one group: the one in the secret LAUAKAD_GROUP_ID, or else the oldest (the original group).
+let groupId: string | undefined;
+const theGroup = async () => {
+  if (groupId) return groupId;
+  const fromEnv = Deno.env.get("LAUAKAD_GROUP_ID");
+  if (fromEnv) return (groupId = fromEnv);
+  const rows = await rest<{ id: string }>("groups", "id", "order=created_at.asc&limit=1");
+  if (!rows[0]) throw new Error("No group found");
+  return (groupId = rows[0].id);
+};
+
+const rest = async <T>(table: string, select: string, filter = ""): Promise<T[]> => {
   const base = Deno.env.get("SUPABASE_URL")!;
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
-    const res = await fetch(`${base}/rest/v1/${table}?select=${select}`, {
+    const res = await fetch(`${base}/rest/v1/${table}?select=${select}${filter ? `&${filter}` : ""}`, {
       headers: { apikey: key, authorization: `Bearer ${key}`, range: `${from}-${from + 999}`, "range-unit": "items" },
     });
     if (!res.ok) throw new Error(`Database read failed (${table}: ${res.status})`);
@@ -41,13 +52,16 @@ const rest = async <T>(table: string, select: string): Promise<T[]> => {
 };
 
 const load = async (): Promise<Data> => {
+  const f = `group_id=eq.${await theGroup()}`;
   const [players, games, scores, sujefa] = await Promise.all([
-    rest<PlayerRow>("players", "id,name,display_name"),
-    rest<GameRow>("games", "id,name,counted_in_total,is_small_game"),
-    rest<ScoreRow>("game_scores", "game_id,player_id,score,round_number,created_at"),
-    rest<SujefaRow>("sujefa_results", "player_id,created_at"),
+    rest<PlayerRow>("players", "id,name,display_name", `${f}&is_guest=eq.false`),
+    rest<GameRow>("games", "id,name,counted_in_total,is_small_game", f),
+    rest<ScoreRow>("game_scores", "game_id,player_id,score,round_number,created_at", f),
+    rest<SujefaRow>("sujefa_results", "player_id,created_at", f),
   ]);
-  return { players, games, scores, sujefa };
+  // visitors are not in the player list, and their rows stay out of the totals
+  const own = new Set(players.map((p) => p.id));
+  return { players, games, scores: scores.filter((r) => own.has(r.player_id)), sujefa };
 };
 
 const seasonArg = { type: ["integer", "string"], description: "Season year, e.g. 2026, or \"all\" for all time. Defaults to the current year." };
