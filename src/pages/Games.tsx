@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import AddGameDrawer from "@/components/AddGameDrawer";
 import GameBox from "@/components/GameBox";
 import GameDetail from "@/components/GameDetail";
+import StoreSheet from "@/components/StoreSheet";
 import { useGameCovers } from "@/hooks/useGameCovers";
 import { getSleeve } from "@/lib/sleeves";
 import { HEADER_SPACE } from "@/components/PageHeader";
@@ -43,6 +44,7 @@ const Games = () => {
   const covers = useGameCovers();
   const [newGameOpen, setNewGameOpen] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
 
   const openDetail = (id: string, fromBox = false) => {
     setOpenedFromBox(fromBox);
@@ -53,6 +55,10 @@ const Games = () => {
   useEffect(() => {
     const gameName = searchParams.get("game");
     const wantsNew = searchParams.get("new");
+    if (searchParams.get("shop")) {
+      setShopOpen(true);
+      setSearchParams({}, { replace: true });
+    }
     if (searchParams.get("spin")) {
       setSpinOpen(true);
       setSearchParams({}, { replace: true });
@@ -295,6 +301,8 @@ const Games = () => {
       </ConfirmSheet>
 
       <AddGameDrawer open={newGameOpen} onOpenChange={setNewGameOpen} games={games} onAdd={handleSaveGame} />
+
+      <StoreSheet open={shopOpen} onOpenChange={setShopOpen} owned={games.map((g) => g.name)} />
 
       <GameSpinner open={spinOpen} onOpenChange={setSpinOpen} games={games} covers={covers} />
     </div>

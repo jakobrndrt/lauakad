@@ -370,12 +370,181 @@ def splendor(P):
     place(gem(P['soft'],r=0.7),(-0.74,0.24,2.07),(0,0,22))          # rests on the stack
     place(gem(P['pop'],r=0.58),(-0.75,-1.15,0.3),(48,-30,12))
 
+
+# ---- Brain Games shelf ----
+def six(P):
+    c=P['cream']
+    def num(n,ink,heads):
+        def art(cy,z):
+            o=[text(n,0.78,ink,(0,cy+0.5,z),d=0.1)]
+            for i in range(heads): o.append(ball(0.14,ink,(-0.3+0.3*i,cy-0.55,z+0.04),sc=(1,1,0.5)))
+            return o
+        return card(c,art)
+    fan([num('12',P['soft'],1),num('55',P['main'],7) if False else num('55',P['main'],5),num('6',P['deep'],1)],(0,0,0))
+
+def saboteur(P):
+    c=P['cream']
+    def path(rot):
+        t=slab(1.5,1.5,0.3,P['soft'],r=0.2,bevel=0.07)
+        r1=flat([(-0.2,-0.75),(0.2,-0.75),(0.2,0.2),(-0.2,0.2)],0.1,P['deep'],loc=(0,0,0.18))
+        r2=flat([(-0.75,-0.2),(0.75,-0.2),(0.75,0.2),(-0.75,0.2)],0.1,P['deep'],loc=(0,0,0.18))
+        return group([t,r1,r2],rot=(0,0,rot))
+    group([path(0)],loc=(-0.95,0.3,0)); group([path(90)],loc=(0.65,0.3,0)); group([path(0)],loc=(0.65,1.95,0))
+    for loc,r,col in [((1.15,-1.25,0.3),0.5,P['pop']),((0.5,-1.5,0.22),0.34,P['pop']),((1.75,-0.75,0.2),0.3,P['pop'])]:
+        place(gem(col,r=r),loc,(14,20,40))
+    h=disc(0.1,2.6,'#b9802a',bevel=0.03); h.rotation_euler=(0,math.radians(90),0); h.location=(-1.3,-1.4,0.1)
+    for s_ in (-1,1): cone(0.2,0.02,0.9,P['deep'],(-2.5,-1.4+s_*0.45,0.1),rot=(-s_*90,0,0),bevel=0.03)
+
+def themind(P):
+    c=P['cream']
+    def num(n,col,ink):
+        return card(col,lambda cy,z:[text(n,1.2,ink,(0,cy,z+0.03),d=0.12)],border=c)
+    fan([num('12',P['soft'],P['deep']),num('64',P['main'],c),num('37',P['deep'],c)],(0,0,0),spread=16)
+    ball(0.3,P['pop'],(1.55,-0.9,0.3)); ball(0.2,P['pop'],(-1.5,-0.95,0.2))
+
+def duet(P):
+    c=P['cream']; n=5; step=0.5
+    def key(rows):
+        def art(cy,z):
+            o=[]
+            for i in range(n):
+                for j in range(n):
+                    col=rows[i][j]
+                    o.append(slab(0.42,0.42,0.1,col,r=0.08,bevel=0.03,loc=(-1*step+j*step-0.0,cy-1*step+0.5*step*0+ (2-i)*step,z+0.03)))
+            return o
+        return card(c,art,w=3.0,h=3.0,border=c)
+    A=P['main'];B=P['deep'];S=P['soft']
+    rows=[[S,A,S,S,B],[S,S,A,S,S],[B,S,S,A,S],[S,A,S,S,S],[S,S,S,B,A]]
+    g=key(rows)
+    inner=group(g,rot=(90-12,0,0)); group([inner],loc=(0,0,0),rot=(0,0,-8))
+    standing([meeple(P['pop'],depth=0.5)],(1.9,-0.7,0.05),yaw=-20,scale=0.8)
+
+def outfoxed(P):
+    c=P['cream']; O='#e07a2a'
+    ball(1.05,(O,O),(0,0,1.2),sc=(1.05,0.9,0.95))
+    for x,s in [(-0.75,-1),(0.75,1)]:
+        cone(0.4,0.02,1.0,(O,O),(x,0.05,2.25),rot=(0,s*10,0),bevel=0.04)
+        cone(0.22,0.02,0.7,P['deep'],(x,-0.17,2.2),rot=(0,s*10,0),bevel=0.03)
+    ball(0.55,c,(0,-0.62,0.88),sc=(1.15,0.95,0.72))
+    ball(0.17,P['deep'],(0,-1.08,1.05))
+    for x in [-0.38,0.38]:
+        ball(0.2,c,(x,-0.82,1.52)); ball(0.1,P['deep'],(x,-0.97,1.52))
+    r=bpy.ops.mesh.primitive_torus_add(major_radius=0.55,minor_radius=0.1,major_segments=48,minor_segments=16,location=(1.35,-1.15,0.75),rotation=(math.radians(90),0,0))
+    t=bpy.context.object; finish(t,P['pop'],0)
+    h=disc(0.09,0.8,P['deep'],bevel=0.03); h.location=(1.75,-1.15,0.3); h.rotation_euler=(0,math.radians(40),0)
+    ball(0.5,'#cfe6ee',(1.35,-1.19,0.75),sc=(1,0.12,1))
+
+def halligalli(P):
+    c=P['cream']
+    base(P['deep'],r=1.6,d=0.3,loc=(0,0,0.0))
+    ball(1.15,P['pop'],(0,0,0.55),sc=(1,1,0.85))
+    ball(0.28,c,(0,0,1.62)); disc_=disc(1.25,0.14,P['soft'],bevel=0.04); disc_.location=(0,0,0.28)
+    for loc,col,r in [((1.6,-1.2,0.35),P['main'],0.38),((-1.7,-1.0,0.3),P['soft'],0.32),((-1.1,-1.6,0.28),P['main'],0.28)]:
+        ball(r,col,loc); cone(0.05,0.02,0.2,P['deep'],(loc[0],loc[1],loc[2]+r+0.05),bevel=0.01)
+
+def mmm(P):
+    Y='#f0b53a'; Y2='#f7cc62'
+    w=prism([(-1.4,0),(1.4,0),(1.4,1.5)],2.0,(Y,Y2),bevel=0.1)
+    w.rotation_euler=(math.radians(90),0,0); w.location=(0,0.3,0)
+    for (x,z,r) in [(0.8,0.5,0.26),(0.2,0.3,0.18),(1.0,1.0,0.17),(-0.5,0.2,0.13)]:
+        h=disc(r,0.08,'#c98a1c',bevel=0.02); h.rotation_euler=(math.radians(90),0,0); h.location=(x,-0.72,z)
+    G='#b9bcc9'
+    ball(0.5,(G,G),(-1.6,-1.35,0.45),sc=(1.3,1,0.9))
+    for x in [-1.95,-1.4]: ball(0.26,P['soft'],(x,-1.3,0.95),sc=(1,0.35,1))
+    ball(0.12,P['deep'],(-2.1,-1.45,0.5)); ball(0.05,P['deep'],(-2.03,-1.62,0.65))
+
+def whodidit(P):
+    c=P['cream']; T='#c9915a'
+    ball(0.85,(T,T),(0,0.1,0.8),sc=(1,0.9,1.0))
+    ball(0.8,c,(0,-0.55,0.55),sc=(0.9,0.5,0.8))
+    for x in [-0.4,0.4]: ball(0.22,(T,T),(x,-0.4,0.12),sc=(1,1.3,0.55))
+    ball(0.95,(T,T),(0,-0.05,1.9))
+    for x,s_ in [(-0.95,-1),(0.95,1)]: ball(0.5,P['deep'],(x,0.0,1.8),sc=(0.55,0.5,1.25),rot=(0,s_*14,0))
+    ball(0.5,c,(0,-0.75,1.62),sc=(1.1,0.9,0.75)); ball(0.2,P['deep'],(0,-1.2,1.75))
+    for x in [-0.38,0.38]: ball(0.2,c,(x,-0.9,2.25)); ball(0.1,P['deep'],(x,-1.04,2.25))
+    pd=disc(0.85,0.06,P['main'],bevel=0.02); pd.location=(1.9,-1.1,0.03)
+    ball(0.3,P['main'],(1.35,-1.8,0.08),sc=(1,1,0.3))
+
+def qork(P):
+    c=P['cream']; K='#d6a265'
+    for x,y in [(-1.0,-0.8),(0.9,-0.9),(-0.1,0.3)]:
+        o=disc(0.34,0.8,(K,K),bevel=0.06); o.location=(x,y,0.4)
+    cone(1.1,0.75,1.5,P['main'],(0.9,0.35,0.78),rot=(0,0,0),bevel=0.08)
+    cu=disc(0.6,0.1,P['deep'],bevel=0.03); cu.location=(0.9,0.35,1.55)
+    d=cube(0.7,0.7,0.7,c,bevel=0.15); d.location=(-1.4,0.9,0.35); d.rotation_euler.z=math.radians(25)
+    for dx,dy in [(-0.15,-0.15),(0.15,0.15),(0,0)]:
+        p=disc(0.08,0.05,P['deep'],bevel=0.015); p.location=(-1.4+dx,0.9+dy,0.72); p.rotation_euler.z=math.radians(25)
+
+def hues(P):
+    cols=['#e9564a','#f08a3a','#f4c33c','#9cc94a','#35a37a','#3aa0c9','#4a63c9','#8a55c4','#d655a0']
+    for i,col in enumerate(cols):
+        r,c_=divmod(i,3)
+        slab(1.0,1.0,0.3,(col,col),r=0.18,bevel=0.08,loc=(-1.1+1.1*c_,1.1-1.1*r,0))
+    cone(0.0,0.3,1.0,P['deep'],(0.0,-1.0,0.9),bevel=0.04,rot=(180,0,0)); ball(0.32,P['pop'],(0.0,-1.0,1.55))
+
+def dobble(P):
+    c=P['cream']
+    for loc,col in [((-0.6,0.4,0),P['soft']),((0.8,-0.2,0.27),c)]:
+        base(col,r=1.55,d=0.26,loc=loc)
+    z=0.4
+    flat(star(5,0.42,0.18),0.1,P['pop'],loc=(0.45,0.0,z+0.01),rot=0)
+    flat(heart(0.45),0.1,P['main'],loc=(1.2,-0.7,z),bevel=0.03)
+    ball(0.28,P['deep'],(0.5,-0.78,z+0.1),sc=(1,1,0.4)); ball(0.2,P['soft'],(1.25,0.35,z+0.08),sc=(1,1,0.4))
+    flat(star(6,0.3,0.14),0.1,P['main'],loc=(-0.9,0.7,0.14),rot=20)
+    flat(heart(0.33),0.1,P['deep'],loc=(-0.3,0.2,0.14),bevel=0.03); ball(0.2,P['pop'],(-0.7,-0.1,0.18),sc=(1,1,0.4))
+
+def gotfive(P):
+    c=P['cream']
+    rack=cube(3.6,0.7,0.8,P['deep'],bevel=0.14); rack.location=(0,0.15,0.4)
+    for i,(n,col) in enumerate([('7',P['soft']),('2',c),('9',P['pop']),('4',c),('5',P['soft'])]):
+        x=-1.4+0.7*i
+        standing([slab(0.62,0.9,0.2,col,r=0.1,bevel=0.04), text(n,0.5,P['deep'],(0,0,0.12),d=0.08)],(x,-0.28,0.55+0.0),yaw=0,lean=-6)
+    standing([slab(0.7,1.0,0.2,P['main'],r=0.1,bevel=0.04), text('?',0.6,c,(0,0,0.12),d=0.08)],(1.3,-1.45,0.1),yaw=-14,lean=-6)
+
+def courtisans(P):
+    c=P['cream']
+    def cardd(col,sym):
+        return card(c,lambda cy,z:[flat(sym,0.1,col,loc=(0,cy,z+0.02),bevel=0.03)],border=col)
+    fan([cardd(P['soft'],heart(0.5)),cardd(P['main'],star(5,0.5,0.22))],(0.15,0.3,-0.5),spread=18)
+    ring=cone(0.95,0.8,0.7,P['pop'],(0,-1.2,0.35),bevel=0.07)
+    for i in range(5):
+        a=2*math.pi*i/5
+        cone(0.2,0.02,0.75,P['pop'],(0.88*math.cos(a)*0.95,-1.2+0.88*math.sin(a)*0.95,1.0),bevel=0.03)
+        ball(0.12,P['main'] if i%2 else c,(0.88*math.cos(a)*0.95,-1.2+0.88*math.sin(a)*0.95,1.45))
+
+def magickeys(P):
+    c=P['cream']
+    body=cube(2.2,1.5,1.0,P['main'],bevel=0.12); body.location=(0,0.3,0.5)
+    lid=disc(0.75,2.2,P['deep'],bevel=0.1); lid.rotation_euler=(0,math.radians(90),0); lid.location=(0,0.3,1.0); lid.scale=(1,1,1)
+    lock=cube(0.4,0.1,0.5,P['pop'],bevel=0.04); lock.location=(0,-0.5,0.95)
+    place(gem(P['pop'],r=0.6),(0.8,1.55,0.35),(10,15,20))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.34,minor_radius=0.1,major_segments=36,minor_segments=14,location=(-1.7,-1.25,0.12)); finish(bpy.context.object,P['pop'],0)
+    sh=cube(1.0,0.16,0.14,P['pop'],bevel=0.04); sh.location=(-1.0,-1.25,0.12)
+    for x in [-0.78,-0.55]:
+        t=cube(0.12,0.3,0.14,P['pop'],bevel=0.03); t.location=(x,-1.38,0.12)
+
+def pakapikk(P):
+    c=P['cream']; SK='#f2c7a2'
+    ball(0.8,(SK,SK),(0,0,1.45))
+    ball(0.12,P['deep'],(-0.28,-0.72,1.62)); ball(0.12,P['deep'],(0.28,-0.72,1.62))
+    ball(0.18,'#e7a082',(0,-0.8,1.4))
+    ball(0.8,c,(0,-0.3,0.95),sc=(1,0.7,0.9)); 
+    cone(0.95,0.04,2.0,P['main'],(0,0.05,2.8),rot=(8,0,0),bevel=0.05)
+    ball(0.2,c,(0.08,0.25,3.85))
+    ball(0.7,P['soft'],(0,0.1,0.45),sc=(1.05,0.8,1.0))
+    for x in [-0.45,0.45]: ball(0.25,P['deep'],(x,-0.25,0.05),sc=(0.9,1.3,0.55))
+    for x in [-0.95,0.95]: ball(0.25,SK,(x,-0.1,1.4))
+
 # folder name: (recipe, camera height in degrees, hue)
 GAMES={'carcassonne':(carcassonne,32,'blue'),'catan':(catan,40,'coral'),
       '7-wonders':(wonders,30,'amber'),'azul':(azul,48,'teal'),'dos':(dos,18,'violet'),'game-of-trains':(trains,24,'brick'),
       'metsas':(metsas,22,'moss'),'monopoly-deal':(monopoly,26,'teal'),'pikoko':(pikoko,20,'teal'),'planet':(planet,16,'sky'),
       'rummy':(rummy,22,'coral'),'stone-age':(stoneage,32,'brick'),'tiivulised':(tiivulised,22,'sky'),'uno':(uno,18,'coral'),
-      'splendor':(splendor,24,'green')}
+      'splendor':(splendor,24,'green'),
+      '6-votab':(six,20,'brick'),'saboteur':(saboteur,34,'moss'),'the-mind':(themind,18,'violet'),'codenames-duet':(duet,26,'teal'),
+      'outfoxed':(outfoxed,22,'coral'),'halli-galli':(halligalli,26,'green'),'mmm-juust':(mmm,24,'brick'),'who-did-it':(whodidit,22,'plum'),
+      'qork':(qork,28,'sky'),'hues-and-cues':(hues,30,'plum'),'dobble':(dobble,36,'violet'),'got-five':(gotfive,22,'amber'),
+      'courtisans':(courtisans,24,'plum'),'magic-keys':(magickeys,26,'teal'),'pakapikk':(pakapikk,18,'brick')}
 HUES['green']=(('#2b8a6f','#46ad8c'),('#8fcbb2','#b5dfcc'),'#1d5c4b')
 
 def build(name, res, samples):

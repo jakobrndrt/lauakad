@@ -37,7 +37,7 @@ const PageHeader = () => {
       <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-transparent" />
 
       <div
-        className="page-title absolute left-5 right-24 will-change-transform"
+        className="page-title absolute left-5 right-36 will-change-transform"
         style={{
           top: "calc(env(safe-area-inset-top) + 16px)",
           opacity: "clamp(0, calc(1 - var(--p) * 2.2), 1)",
@@ -52,7 +52,7 @@ const PageHeader = () => {
         )}
       </div>
       <div
-        className="page-title absolute left-5 right-24 will-change-transform"
+        className="page-title absolute left-5 right-36 will-change-transform"
         style={{
           top: "calc(env(safe-area-inset-top) + 16px)",
           opacity: "clamp(0, calc(var(--p) * 2.2 - 1.2), 1)",
@@ -73,6 +73,14 @@ const PageHeader = () => {
       </div>
 
       <div className="pointer-events-auto absolute right-4 flex gap-2" style={{ top: "calc(env(safe-area-inset-top) + 14px)" }}>
+        <button
+          type="button"
+          aria-label="Leia uus mäng"
+          onClick={() => navigate("/games?shop=1", { replace: true })}
+          className={`flex h-11 w-11 items-center justify-center rounded-[16px] text-foreground tap-nav ${glass}`}
+        >
+          <Icon name="Search" size={24} />
+        </button>
         <button
           type="button"
           aria-label="Keeruta mängu"
