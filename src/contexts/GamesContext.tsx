@@ -23,6 +23,8 @@ interface GamesContextType {
   /** the device's own idea of whether it has a connection */
   online: boolean;
   deleteGame: (gameId: string) => void;
+  /** takes back a round entered a moment ago, whether or not it has reached the database */
+  undoRound: (gameId: string, createdAt: string) => Promise<void>;
   deleteScoreFromGame: (gameId: string, roundIndex: number) => void;
   updateScoreForRound: (gameId: string, roundIndex: number, scores: Record<string, number>) => void;
   toggleCountedInTotal: (gameId: string) => void;
@@ -358,6 +360,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     let changed = false;
     try {
       for (const round of readPending()) {
+        // taken back while an earlier round was being sent
+        if (!readPending().some((r) => r.createdAt === round.createdAt)) continue;
         const outcome = await sendRound(round);
         if (outcome === 'offline') break;
         dropPending(round.createdAt);
@@ -465,7 +469,56 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     setPendingSaves(readPending().length);
     setGames((prev) => withPending(prev, [round]));
     void flushRef.current();
+    toast({
+      title: "Tulemus salvestatud",
+      duration: 8000,
+      action: (
+        <ToastAction altText="Võta tagasi" onClick={() => void undoRound(gameId, round.createdAt)}>
+          Võta tagasi
+        </ToastAction>
+      ),
+    });
     return true;
+  };
+
+  const undoRound = async (gameId: string, createdAt: string) => {
+    const stamp = (d: string) => new Date(d).getTime();
+    // gone from the screen at once; the rows are found by the time they were saved
+    setGames((prev) => prev.map((g) => g.id !== gameId ? g : {
+      ...g,
+      players: g.players.map((p) => {
+        const keep = (p.scoreDates ?? []).map((d) => !d || stamp(d) !== stamp(createdAt));
+        const pick = <T,>(list: T[]) => list.filter((_, i) => keep[i]);
+        const scores = pick(p.scores);
+        return {
+          ...p,
+          scores,
+          total: scores.reduce((s, v) => s + v, 0),
+          scoreDates: pick(p.scoreDates ?? []),
+          originalRoundIndices: pick(p.originalRoundIndices ?? []),
+        };
+      }),
+    }));
+    // a round that never left the device has nothing to remove from the database
+    const neverSent = readPending().some((r) => r.createdAt === createdAt) && !flushing.current;
+    dropPending(createdAt);
+    setPendingSaves(readPending().length);
+    if (neverSent) return;
+    try {
+      // a send that was already under way may still land; wait for it, then remove what it wrote
+      for (let i = 0; i < 100 && flushing.current; i++) await new Promise((r) => setTimeout(r, 100));
+      const { error } = await supabase
+        .from('game_scores')
+        .delete()
+        .eq('game_id', gameId)
+        .eq('created_at', createdAt);
+      if (error) throw error;
+      await loadGames();
+    } catch (error) {
+      await loadGames();
+      console.error('Error undoing round:', error);
+      saveFailed(() => void undoRound(gameId, createdAt));
+    }
   };
 
   const deleteGame = async (gameId: string) => {
@@ -778,7 +831,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, [saveFailed]);
 
   return (
-    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, pendingSaves, online, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
+    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, undoRound, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, pendingSaves, online, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
 
       {children}
     </GamesContext.Provider>
