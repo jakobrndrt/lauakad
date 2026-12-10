@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "@/lib/icons";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { PRIMARY_STORE, STORES, anyShopUrl } from "@/lib/stores";
-import { SHOP_GAMES, type ShopGame } from "@/data/shopGames";
-import { ART_FRONT, artFrame, getArtSlug } from "@/lib/gameIcons";
+import { BRAIN_GAMES_PRODUCTS, SHOP_GAMES, euro, type ShopGame } from "@/data/shopGames";
+import { ART_FRONT, artFrame } from "@/lib/gameIcons";
 import { spring, stagger } from "@/lib/motion";
 
 interface Props {
@@ -17,26 +17,12 @@ interface Props {
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const picture = (g: ShopGame) => {
-  const slug = getArtSlug(g.artName);
-  return slug ? artFrame(slug, ART_FRONT) : undefined;
-};
+const matches = (g: ShopGame, name: string) => same(g.name, name) || (g.aliases ?? []).some((a) => same(a, name));
+const picture = (g: ShopGame) => artFrame(g.art, ART_FRONT);
 
-/** A badge for games without a rendered picture. */
-const Initial = ({ game, size }: { game: ShopGame; size: number }) => (
-  <span
-    aria-hidden
-    className="flex items-center justify-center rounded-[24px] font-heading font-bold text-white"
-    style={{ width: size, height: size, fontSize: size * 0.42, background: `linear-gradient(145deg, hsl(${game.hue} 75% 62%), hsl(${game.hue} 70% 48%))` }}
-  >
-    {game.name[0]}
-  </span>
+const Art = ({ game, size }: { game: ShopGame; size: number }) => (
+  <img src={picture(game)} alt="" draggable={false} width={size} height={size} className="object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.25)]" style={{ width: size, height: size }} />
 );
-
-const Art = ({ game, size }: { game: ShopGame; size: number }) => {
-  const src = picture(game);
-  return src ? <img src={src} alt="" draggable={false} width={size} height={size} className="object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.25)]" style={{ width: size, height: size }} /> : <Initial game={game} size={size * 0.8} />;
-};
 
 const row = "flex items-center gap-3 rounded-[22px] p-3 tap-row";
 
@@ -56,6 +42,7 @@ const Detail = ({ game, onBack }: { game: ShopGame; onBack?: () => void }) => (
       <div className="mt-3 flex justify-center gap-2 text-body-sm font-medium">
         <span className="rounded-full bg-foreground/[0.07] px-3 py-1">{game.players} mängijat</span>
         <span className="rounded-full bg-foreground/[0.07] px-3 py-1">{game.minutes} min</span>
+        <span className="rounded-full bg-foreground/[0.07] px-3 py-1">{game.age}</span>
       </div>
     </div>
 
@@ -63,22 +50,23 @@ const Detail = ({ game, onBack }: { game: ShopGame; onBack?: () => void }) => (
       <p>{game.about}</p>
       <p className="mt-2 text-muted-foreground">{game.why}</p>
     </div>
-    <Shops query={game.name} />
+    <Shops query={game.name} href={BRAIN_GAMES_PRODUCTS + game.product} price={game.price} />
   </motion.div>
 );
 
 /** Only the shops, for a game we have no explainer for. */
-const Shops = ({ query }: { query: string }) => (
+const Shops = ({ query, href, price }: { query: string; href?: string; price?: number }) => (
   <div className="mt-4">
     <a
-      href={PRIMARY_STORE.url(query)}
+      href={href ?? PRIMARY_STORE.url(query)}
       target="_blank"
       rel="noopener noreferrer"
       className="flex items-center justify-center gap-2 rounded-[22px] bg-foreground px-4 py-4 text-body font-semibold text-background tap-row"
     >
-      Osta {PRIMARY_STORE.name}ist
+      Osta {PRIMARY_STORE.name}ist{price !== undefined && ` · ${euro(price)}`}
       <Icon name="ArrowRight" size={20} />
     </a>
+    {price !== undefined && <p className="mt-2 text-center text-caption text-muted-foreground">Hind Brain Gamesi lehelt 10. dets 2026, see võib muutuda</p>}
     <p className="mb-2 mt-4 px-1 text-body-sm font-medium text-muted-foreground">Või vaata ka</p>
     <div className="flex flex-wrap gap-2">
       {STORES.map((store) => (
@@ -103,7 +91,7 @@ const StoreSheet = ({ open, onOpenChange, game, owned = [] }: Props) => {
   useEffect(() => {
     if (!open) return;
     setFilter("");
-    const known = game ? SHOP_GAMES.find((g) => same(g.name, game) || (g.artName && same(g.artName, game))) : undefined;
+    const known = game ? SHOP_GAMES.find((g) => matches(g, game)) : undefined;
     setPicked(known ?? null);
     setCustom(game && !known ? game : null);
   }, [open, game]);
@@ -112,7 +100,7 @@ const StoreSheet = ({ open, onOpenChange, game, owned = [] }: Props) => {
     const f = filter.trim().toLowerCase();
     return f ? SHOP_GAMES.filter((g) => g.name.toLowerCase().includes(f) || g.tagline.toLowerCase().includes(f)) : SHOP_GAMES;
   }, [filter]);
-  const has = (g: ShopGame) => owned.some((n) => same(n, g.name) || (g.artName ? same(n, g.artName) : false));
+  const has = (g: ShopGame) => owned.some((n) => matches(g, n));
   // came in through a game: no list to go back to
   const entered = Boolean(game);
 
@@ -155,7 +143,7 @@ const StoreSheet = ({ open, onOpenChange, game, owned = [] }: Props) => {
                         <span aria-hidden className="absolute inset-x-0 top-0 h-20 opacity-25" style={{ background: `radial-gradient(circle at 50% 100%, hsl(${g.hue} 80% 60%), transparent 70%)` }} />
                         <span className="relative flex"><Art game={g} size={88} /></span>
                         <span className="relative text-body font-semibold leading-tight">{g.name}</span>
-                        <span className="relative text-caption text-muted-foreground">{g.players} · {g.minutes} min</span>
+                        <span className="relative text-caption text-muted-foreground">{euro(g.price)} · {g.players} mängijat</span>
                         {has(g) && <span className="relative rounded-full bg-foreground/[0.08] px-2 py-0.5 text-caption font-medium">Teil on</span>}
                       </button>
                     </motion.li>
