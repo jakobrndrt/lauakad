@@ -8,6 +8,7 @@ import "@fontsource-variable/unbounded/wght.css";
 import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "./index.css";
 import { readSession } from "./lib/timerSession";
+import { trackAppOpen } from "./lib/analytics";
 
 // iOS only shows :active press states once something listens for touches
 document.addEventListener("touchstart", () => {}, { passive: true });
@@ -24,6 +25,8 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => console.error("Service worker:", error));
   });
 }
+
+trackAppOpen();
 
 createRoot(document.getElementById("root")!).render(
   <MotionConfig reducedMotion="user">
