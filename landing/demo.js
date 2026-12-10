@@ -11,19 +11,27 @@ const PRESETS = {
   red: { main: "0 70% 45%", bg: "0 100% 97%", accents: ["340 75% 50%", "30 90% 58%", "10 80% 55%", "355 65% 48%", "20 85% 60%"], confetti: ["#b91c1c", "#dc2626", "#ef4444"] },
 };
 const PLAYERS = [
-  { id: "kaspar", name: "Kaspar", c: PRESETS.blue, total: 31 },
-  { id: "mari", name: "Mari", c: PRESETS.pink, total: 28, light: true },
-  { id: "liisa", name: "Liisa", c: PRESETS.yellow, total: 22 },
-  { id: "jaan", name: "Jaan", c: PRESETS.red, total: 19 },
+  { id: "kaspar", name: "Kaspar", c: PRESETS.blue },
+  { id: "mari", name: "Mari", c: PRESETS.pink, light: true },
+  { id: "liisa", name: "Liisa", c: PRESETS.yellow },
+  { id: "jaan", name: "Jaan", c: PRESETS.red },
 ];
-PLAYERS.forEach((p) => (p.def = p.name));
 const byId = Object.fromEntries(PLAYERS.map((p) => [p.id, p]));
+// a season in progress: every game has its own history, and tonight four games have already been played
 const GAMES = [
-  { id: "saboteur", name: "Saboteur", rounds: 6, leader: "kaspar" },
-  { id: "outfoxed", name: "Outfoxed", rounds: 4, leader: "mari" },
-  { id: "mmm-juust", name: "Mmm! Juust", rounds: 3, leader: "liisa" },
-  { id: "dobble", name: "Dobble", rounds: 5, leader: "kaspar" },
-  { id: "the-mind", name: "The Mind", rounds: 2, leader: "jaan" },
+  { id: "saboteur", name: "Saboteur", rounds: 9, totals: { kaspar: 28, mari: 25, liisa: 22, jaan: 15 }, hist: [["täna", "kaspar"], ["6. dets", "mari"], ["29. nov", "kaspar"], ["22. nov", "liisa"]] },
+  { id: "outfoxed", name: "Outfoxed", rounds: 7, totals: { kaspar: 20, mari: 22, liisa: 12, jaan: 16 }, hist: [["täna", "mari"], ["6. dets", "jaan"], ["29. nov", "mari"], ["15. nov", "kaspar"]] },
+  { id: "mmm-juust", name: "Mmm! Juust", rounds: 5, totals: { kaspar: 12, mari: 14, liisa: 17, jaan: 7 }, hist: [["täna", "liisa"], ["29. nov", "liisa"], ["22. nov", "mari"], ["8. nov", "kaspar"]] },
+  { id: "dobble", name: "Dobble", rounds: 8, totals: { kaspar: 26, mari: 15, liisa: 22, jaan: 17 }, hist: [["täna", "kaspar"], ["6. dets", "liisa"], ["29. nov", "kaspar"], ["22. nov", "jaan"]] },
+  { id: "the-mind", name: "The Mind", rounds: 3, totals: { kaspar: 9, mari: 6, liisa: 4, jaan: 11 }, hist: [["6. dets", "jaan"], ["15. nov", "kaspar"], ["8. nov", "mari"]] },
+];
+const leaderOf = (g) => PLAYERS.reduce((a, p) => (g.totals[p.id] > g.totals[a.id] ? p : a), PLAYERS[0]);
+// tonight, in order
+const SEED_PLAYS = [
+  { game: "saboteur", places: { kaspar: 1, mari: 2, liisa: 3, jaan: 4 } },
+  { game: "outfoxed", places: { mari: 1, kaspar: 2, jaan: 3, liisa: 4 } },
+  { game: "mmm-juust", places: { liisa: 1, mari: 2, kaspar: 3, jaan: 4 } },
+  { game: "dobble", places: { kaspar: 1, liisa: 2, jaan: 3, mari: 4 } },
 ];
 const POINTS = { 1: 4, 2: 3, 3: 2, 4: 1 };
 const MONTHS = ["jaanuar", "veebruar", "märts", "aprill", "mai", "juuni", "juuli", "august", "september", "oktoober", "november", "detsember"];
@@ -162,19 +170,59 @@ const slideBg = (s) => {
 };
 
 /* ------------------------------------------------------------ the phone */
-export function mountDemo(screen, hint, onSave) {
-  const totals = Object.fromEntries(PLAYERS.map((p) => [p.id, p.total]));
-  const plays = [];
+const fireWin = async (player) => {
+  if (reduce) return;
+  confettiFn ||= (await import("canvas-confetti")).default;
+  const o = { ticks: 100, gravity: 1.4, scalar: 0.8, colors: player.c.confetti, disableForReducedMotion: true, zIndex: 100, particleCount: 40, spread: 55 };
+  confettiFn({ ...o, origin: { x: 0.3, y: 0.7 } });
+  confettiFn({ ...o, origin: { x: 0.7, y: 0.7 } });
+};
+
+// "points land": each +N chip lifts off its row and arcs into that player's total (src/lib/landing.ts)
+function pointsLand(chips, after = 180) {
+  if (reduce) return;
+  chips.forEach((chip, i) => {
+    const a = chip.from?.getBoundingClientRect();
+    if (!a) return;
+    setTimeout(() => {
+      const b = chip.to.getBoundingClientRect();
+      const node = el(`<div aria-hidden="true">${chip.label}</div>`);
+      Object.assign(node.style, { position: "fixed", left: 0, top: 0, zIndex: 10002, pointerEvents: "none", padding: "4px 12px", borderRadius: "999px", background: hsl(chip.c.main), color: chip.light ? "#2a1b12" : "#fff", font: "700 18px/1.2 Unbounded Variable, Unbounded, sans-serif", boxShadow: "0 8px 18px -6px rgba(0,0,0,.35)" });
+      document.body.append(node);
+      const w = 44, h = 28;
+      const sx = a.left + a.width / 2 - w / 2, sy = a.top + a.height / 2 - h / 2;
+      const ex = b.left + b.width / 2 - w / 2, ey = b.top + b.height / 2 - h / 2;
+      const cx = (sx + ex) / 2, cy = Math.min(sy, ey) - 70;
+      const frames = Array.from({ length: 25 }, (_, k) => {
+        const t = k / 24;
+        const x = (1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t ** 2 * ex;
+        const y = (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t ** 2 * ey;
+        const s = 1 + 0.22 * Math.sin(Math.PI * Math.min(1, t * 1.2));
+        return { transform: `translate(${x}px, ${y}px) scale(${s})`, opacity: t > 0.9 ? 1 - (t - 0.9) * 10 : 1, offset: t };
+      });
+      node.animate(frames, { duration: 620, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }).onfinish = () => {
+        node.remove();
+        chip.to.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)", offset: 0.35 }, { transform: "scale(0.97)", offset: 0.7 }, { transform: "scale(1)" }], { duration: 450, easing: "ease-out" });
+        chip.onLand?.();
+      };
+    }, after + i * 90);
+  });
+}
+
+export function mountDemo(screen, hint) {
+  const plays = SEED_PLAYS.map((p) => ({ ...p }));
+  const seasonTotals = () => Object.fromEntries(PLAYERS.map((p) => [p.id, GAMES.reduce((s, g) => s + g.totals[p.id], 0)]));
   let page = 0; // 0 = Mängud, 1 = Üldseis
   let openGame = null;
   let placed = {};
   let saved = 0;
+  const rounds = () => GAMES.reduce((s, g) => s + g.rounds, 0);
 
   screen.innerHTML = `
   <div class="app">
     <header class="appbar">
       <div class="titles">
-        <div class="ttl t0"><h2 id="rounds">18 mängu</h2><p>Hooaeg 2026</p></div>
+        <div class="ttl t0"><h2 id="rounds">${rounds()} mängu</h2><p>Hooaeg 2026</p></div>
         <div class="ttl t1"><h2>Üldseis</h2><p>Hooaeg 2026</p></div>
       </div>
       <div class="glassbtns" aria-hidden="true">
@@ -186,12 +234,36 @@ export function mountDemo(screen, hint, onSave) {
     <div class="pages" id="pages">
       <section class="pg pg-games"><div class="stack" id="stack"></div></section>
       <section class="pg pg-stand">
-        <div class="wrapcards" id="wrapcards"><button class="wrapbtn" id="wrapBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Viimane õhtu</button></div>
+        <div class="wrapcards show" id="wrapcards"><button class="wrapbtn" id="wrapBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Viimane õhtu</button></div>
         <div class="mosaic" id="mosaic"></div>
         <a class="mini-cta" id="miniCta" href="${BASE}app/" data-cta="demo"><em id="miniTxt">Meeldib? Loo oma grupp</em> <span>→</span></a>
       </section>
     </div>
     <nav class="pagenav glass" aria-label="Leht"><button type="button" aria-label="Mängud" class="on"></button><button type="button" aria-label="Üldseis"></button></nav>
+
+    <div class="detail" id="detail" aria-hidden="true">
+      <button class="sheet-x" type="button" aria-label="Sulge" id="detailX"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="d-scroll" id="dScroll">
+        <header class="d-head">
+          <span class="grain"></span>
+          <div class="d-pic"><img id="dPic" alt="" width="150" height="150" draggable="false"></div>
+          <h3 id="dName"></h3>
+          <p id="dSub"></p>
+          <button class="d-start" type="button" data-soon>Alusta mängu</button>
+          <div class="d-actions">
+            <button type="button" id="dAdd"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Lisa tulemus</button>
+            <button type="button" data-soon><span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></span>Osta</button>
+            <button type="button" data-soon><span><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/></svg></span>Reeglid</button>
+            <button type="button" data-soon><span><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01"/></svg></span>Punktid</button>
+          </div>
+        </header>
+        <div class="d-body">
+          <section class="d-totals" id="dTotals"></section>
+          <ul class="d-rounds" id="dRounds"></ul>
+        </div>
+      </div>
+    </div>
+
     <div class="scrim" id="scrim"></div>
     <div class="sheet" id="sheet" aria-hidden="true">
       <button class="sheet-x" type="button" aria-label="Sulge" id="sheetX"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -200,23 +272,32 @@ export function mountDemo(screen, hint, onSave) {
       <button class="savebtn" id="save" type="button" disabled>Salvesta</button>
     </div>
     <div class="story" id="story" aria-hidden="true"></div>
+    <div class="toast" id="toast">Seda saad päris äpis</div>
     <span class="ghost" id="ghost" aria-hidden="true"></span>
   </div>`;
   const $ = (id) => screen.querySelector("#" + id);
   const pagesEl = $("pages");
 
-  /* ---- game boxes */
+  /* ---- toast for buttons that only exist in the real app */
+  let toastTimer;
+  screen.querySelectorAll("[data-soon]").forEach((b) => b.addEventListener("click", () => {
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1600);
+  }));
+
+  /* ---- game boxes (src/components/GameBox.tsx) */
   const stack = $("stack");
   const lie = (i) => [{ w: 94, s: -2, t: -0.15 }, { w: 96, s: 3, t: 0.15 }, { w: 92, s: -3, t: 0 }, { w: 94, s: 2, t: -0.15 }, { w: 95, s: -1, t: 0.15 }][i];
   GAMES.forEach((g, i) => {
     const l = lie(i);
-    const box = el(`<div class="boxwrap" style="width:${l.w}%;left:${l.s}px;--tilt:${l.t}deg;--d:${i * 90}ms">
+    const box = el(`<div class="boxwrap" style="width:${l.w}%;left:${l.s}px;--tilt:${l.t}deg">
       <button type="button" class="gbox" data-g="${g.id}"><span class="edge l"></span><span class="edge r"></span><span class="grain"></span>
         <img src="${ART}/${g.id}/12.webp" alt="" width="44" height="44" draggable="false"/>
         <span class="gname">${g.name}</span><span class="gcount">${g.rounds}</span>
-        <span class="ribbon"><i style="background:${ribbonCloud(byId[g.leader].c)}"></i></span>
+        <span class="ribbon"><i style="background:${ribbonCloud(leaderOf(g).c)}"></i></span>
       </button></div>`);
-    box.querySelector("button").addEventListener("click", () => openSheet(g));
+    box.querySelector("button").addEventListener("click", () => openDetail(g));
     stack.append(box);
     g.el = box;
   });
@@ -224,15 +305,78 @@ export function mountDemo(screen, hint, onSave) {
   const dropBoxes = () => {
     if (boxesIn) return;
     boxesIn = true;
-    GAMES.forEach((g, i) => {
-      animate(g.el, [
-        { opacity: 0, transform: `translateY(-150px) rotate(${i % 2 ? 4 : -4}deg)` },
-        { opacity: 1, transform: `translateY(0) rotate(var(--tilt))` },
-      ], { duration: 700, delay: i * 90, easing: "cubic-bezier(0.3, 1.45, 0.5, 1)", fill: "backwards" });
-    });
+    GAMES.forEach((g, i) => animate(g.el, [
+      { opacity: 0, transform: `translateY(-150px) rotate(${i % 2 ? 4 : -4}deg)` },
+      { opacity: 1, transform: `translateY(0) rotate(var(--tilt))` },
+    ], { duration: 700, delay: i * 90, easing: "cubic-bezier(0.3, 1.45, 0.5, 1)", fill: "backwards" }));
   };
 
-  /* ---- result sheet */
+  /* ---- game view (src/components/GameDetail.tsx): the picture turns, totals, rounds */
+  const dPic = $("dPic");
+  const FRAMES = 25;
+  const frameSrc = (id, f) => `${ART}/${id}/${String(f).padStart(2, "0")}.webp`;
+  let frameRun = 0;
+  function spinPicture(g) {
+    const run = ++frameRun;
+    dPic.src = frameSrc(g.id, 12);
+    // load all 25 angles, then sweep through them once and settle on the front: the picture is a little turntable
+    Promise.all(Array.from({ length: FRAMES }, (_, f) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = frameSrc(g.id, f); }))).then(() => {
+      if (run !== frameRun || reduce) return;
+      const t0 = performance.now();
+      const ms = 1500;
+      const step = (now) => {
+        if (run !== frameRun || dragging) return;
+        const t = Math.min(1, (now - t0) / ms);
+        const f = Math.round(12 + Math.sin(t * Math.PI * 2) * 12 * (1 - t * 0.4));
+        dPic.src = frameSrc(g.id, Math.max(0, Math.min(24, f)));
+        if (t < 1) requestAnimationFrame(step); else dPic.src = frameSrc(g.id, 12);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  let dragging = false;
+  dPic.parentElement.addEventListener("pointerdown", (e) => {
+    dragging = true; frameRun++;
+    const x0 = e.clientX, f0 = Math.round(+dPic.src.match(/(\d\d)\.webp/)[1]);
+    const move = (ev) => {
+      const f = Math.max(0, Math.min(24, f0 - Math.round((ev.clientX - x0) / 8)));
+      dPic.src = frameSrc(openGame.id, f);
+    };
+    const up = () => { dragging = false; removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+
+  function renderDetail(g, fresh) {
+    $("dName").textContent = g.name;
+    $("dSub").textContent = `${g.rounds} korda · viimati ${g.hist[0][0]}`;
+    const ordered = [...PLAYERS].sort((a, b) => g.totals[b.id] - g.totals[a.id]);
+    $("dTotals").innerHTML = ordered.map((p, i) => `<div data-total="${p.id}" class="dt${i === 0 ? " lead" : ""}" style="${i === 0 ? `background:${gradient(p.c)}` : ""};color:${hsl(p.c.main)}"><b class="n">${g.totals[p.id]}</b><span>${p.name}</span></div>`).join("");
+    const list = $("dRounds");
+    list.innerHTML = g.hist.map(([d, w]) => `<li><div class="rd" style="background:${gradient(byId[w].c)};color:${hsl(byId[w].c.main)}"><span><small>${d}</small><b>${byId[w].name} võitis</b></span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/></svg></div></li>`).join("");
+    if (fresh) {
+      const first = list.firstElementChild;
+      animate(first, [{ opacity: 0, transform: "translateY(-18px) scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
+    }
+  }
+  function openDetail(g) {
+    openGame = g;
+    const head = screen.querySelector(".d-head");
+    head.style.background = `linear-gradient(to bottom, transparent 55%, ${SAND.paper} 100%), ${sandFill}`;
+    renderDetail(g);
+    $("dScroll").scrollTop = 0;
+    screen.classList.add("detail-open");
+    $("detail").setAttribute("aria-hidden", "false");
+    spinPicture(g);
+    hint.classList.add("gone");
+  }
+  function closeDetail() {
+    screen.classList.remove("detail-open");
+    $("detail").setAttribute("aria-hidden", "true");
+    frameRun++;
+  }
+  $("detailX").addEventListener("click", closeDetail);
+
+  /* ---- result sheet (src/components/ResultPicker.tsx) */
   const rowsel = $("rowsel");
   PLAYERS.forEach((p) => {
     const b = el(`<button type="button" class="prow" data-id="${p.id}" style="color:${hsl(p.c.main)}"><span class="pr-l"><b>${p.name}</b><small></small></span><span class="pr-pts"></span><span class="pr-ring"></span></button>`);
@@ -272,44 +416,42 @@ export function mountDemo(screen, hint, onSave) {
       const open = PLAYERS.filter((p) => !placed[p.id]);
       if (open.length === 1) placed[open[0].id] = [1, 2, 3, 4].find((v) => !Object.values(placed).includes(v));
     }
-    hint.classList.add("gone");
     renderSheet();
   }
-  function openSheet(g) {
-    openGame = g;
+  function openSheet() {
     placed = {};
     renderSheet();
     screen.classList.add("sheet-open");
     $("sheet").setAttribute("aria-hidden", "false");
-    hint.classList.add("gone");
   }
   function closeSheet() {
     screen.classList.remove("sheet-open");
     $("sheet").setAttribute("aria-hidden", "true");
   }
+  $("dAdd").addEventListener("click", openSheet);
   $("sheetX").addEventListener("click", closeSheet);
   $("scrim").addEventListener("click", closeSheet);
 
   /* ---- standings mosaic (src/components/ScoreMosaic.tsx): a tile's area is the player's share of the points */
   const mosaic = $("mosaic");
   const tiles = {};
+  const totals = seasonTotals();
   PLAYERS.forEach((p) => {
-    const t = el(`<div class="tile" style="background:${gradient(p.c)};color:${hsl(p.c.main)}"><span class="grain"></span><p class="tn">${p.name}</p><p class="ts">${totals[p.id]}</p></div>`);
-    tiles[p.id] = t;
+    tiles[p.id] = el(`<div class="tile" style="background:${gradient(p.c)};color:${hsl(p.c.main)}"><span class="grain"></span><p class="tn">${p.name}</p><p class="ts">${totals[p.id]}</p></div>`);
   });
   const rowEls = [el(`<div class="mrow"></div>`), el(`<div class="mrow"></div>`)];
   mosaic.append(...rowEls);
-  const sorted = () => [...PLAYERS].sort((a, b) => totals[b.id] - totals[a.id] || PLAYERS.indexOf(a) - PLAYERS.indexOf(b));
-  const sum = () => Object.values(totals).reduce((a, b) => a + b, 0);
-  const weight = (s) => Math.max(s, sum() * 0.1);
-  function layoutMosaic(flip = true) {
+  const sorted = (t) => [...PLAYERS].sort((a, b) => t[b.id] - t[a.id] || PLAYERS.indexOf(a) - PLAYERS.indexOf(b));
+  function layoutMosaic(t, flip = true) {
+    const sum = Object.values(t).reduce((a, b) => a + b, 0);
+    const weight = (s) => Math.max(s, sum * 0.1);
     const before = Object.fromEntries(PLAYERS.map((p) => [p.id, tiles[p.id].getBoundingClientRect()]));
-    const o = sorted();
+    const o = sorted(t);
     rowEls[0].replaceChildren(tiles[o[0].id], tiles[o[1].id]);
     rowEls[1].replaceChildren(tiles[o[2].id], tiles[o[3].id]);
     [o.slice(0, 2), o.slice(2)].forEach((row, r) => {
-      rowEls[r].style.flexGrow = row.reduce((a, p) => a + weight(totals[p.id]), 0);
-      row.forEach((p) => (tiles[p.id].style.flexGrow = weight(totals[p.id])));
+      rowEls[r].style.flexGrow = row.reduce((a, p) => a + weight(t[p.id]), 0);
+      row.forEach((p) => (tiles[p.id].style.flexGrow = weight(t[p.id])));
     });
     if (flip && !reduce && page === 1) {
       requestAnimationFrame(() => PLAYERS.forEach((p) => {
@@ -319,60 +461,75 @@ export function mountDemo(screen, hint, onSave) {
       }));
     }
   }
-  layoutMosaic(false);
+  layoutMosaic(totals, false);
 
-  /* ---- save */
+  /* ---- save: points land in the game's totals, then the results page shows the season move */
   $("save").addEventListener("click", () => {
     if (Object.keys(placed).length < 4) return;
     const g = openGame;
-    const before = { ...totals };
-    PLAYERS.forEach((p) => (totals[p.id] += POINTS[placed[p.id]]));
+    const before = seasonTotals();
+    const winnerId = Object.keys(placed).find((k) => placed[k] === 1);
+    const winner = byId[winnerId];
+    const chips = PLAYERS.slice().sort((a, b) => placed[a.id] - placed[b.id]).map((p) => ({
+      from: rowsel.querySelector(`[data-id="${p.id}"]`), c: p.c, light: p.light, label: `+${POINTS[placed[p.id]]}`, id: p.id,
+    }));
     plays.push({ game: g.id, places: { ...placed } });
     saved++;
-    onSave?.(saved);
-    const winner = byId[Object.keys(placed).find((k) => placed[k] === 1)];
-    closeSheet();
 
-    // the box takes the new round, and the winner's ribbon drops
+    // the sheet leaves, the game view scrolls to its totals, and the chips fly there
+    const old = { ...g.totals };
+    closeSheet();
+    $("dScroll").scrollTo({ top: screen.querySelector(".d-body").offsetTop - 14, behavior: reduce ? "auto" : "smooth" });
+    PLAYERS.forEach((p) => (g.totals[p.id] += POINTS[placed[p.id]]));
     g.rounds++;
-    g.leader = winner.id;
+    g.hist.unshift(["täna", winnerId]);
+    renderDetail(g, true);
+    // totals show the old numbers until their chip lands
+    chips.forEach((c) => {
+      c.to = $("dTotals").querySelector(`[data-total="${c.id}"]`);
+      const n = c.to.querySelector(".n");
+      n.textContent = old[c.id];
+      c.onLand = () => roll(n, old[c.id], g.totals[c.id], 600);
+    });
+    if (reduce) chips.forEach((c) => (c.to.querySelector(".n").textContent = g.totals[c.id]));
+    pointsLand(chips, 420);
+    setTimeout(() => fireWin(winner), reduce ? 0 : 900);
+
+    // box on the shelf takes the new round and its ribbon changes hands
     setTimeout(() => {
       const count = g.el.querySelector(".gcount");
       count.textContent = g.rounds;
       animate(count, [{ transform: "scale(1.6)" }, { transform: "scale(1)" }], { duration: 520, easing: SPRING });
       const rib = g.el.querySelector(".ribbon i");
-      rib.style.background = ribbonCloud(winner.c);
-      animate(rib, [{ transform: "translateY(-30px)" }, { transform: "none" }], { duration: 600, easing: "cubic-bezier(0.3, 1.5, 0.5, 1)" });
-      animate(g.el, [{ transform: "scale(1.04) rotate(var(--tilt))" }, { transform: "rotate(var(--tilt))" }], { duration: 500, easing: SPRING });
-      $("rounds").textContent = `${18 + saved} mängu`;
-    }, 350);
+      rib.style.background = ribbonCloud(leaderOf(g).c);
+      $("rounds").textContent = `${rounds()} mängu`;
+    }, 700);
 
-    // then the page slides over to the results
+    // then the page slides over to the season
     setTimeout(() => {
+      closeDetail();
       goPage(1);
       PLAYERS.forEach((p) => { tiles[p.id].querySelector(".ts").textContent = before[p.id]; });
-      layoutMosaic(false);
+      layoutMosaic(before, false);
       setTimeout(() => {
+        const after = seasonTotals();
         PLAYERS.forEach((p) => {
-          const s = tiles[p.id].querySelector(".ts");
-          roll(s, before[p.id], totals[p.id]);
+          roll(tiles[p.id].querySelector(".ts"), before[p.id], after[p.id]);
           const d = el(`<span class="delta">+${POINTS[placed[p.id]]}</span>`);
           tiles[p.id].append(d);
           animate(d, [{ transform: "translateY(10px) scale(0.5)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1, offset: 0.25 }, { transform: "translateY(-28px)", opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = () => d.remove();
           if (reduce) d.remove();
           animate(tiles[p.id], [{ transform: "scale(0.96)" }, { transform: "scale(1)" }], { duration: 600, easing: SPRING });
         });
-        layoutMosaic(true);
-        $("wrapcards").classList.add("show");
-        if (saved === 1) $("wrapBtn").classList.add("nudge");
-        // the call to action comes at the peak, once the numbers have settled
+        layoutMosaic(after, true);
+        $("wrapBtn").classList.add("nudge");
         setTimeout(() => {
           $("miniTxt").textContent = saved >= 2 ? "Nii lihtne see ongi. Loo oma grupp" : "Meeldib? Loo oma grupp";
           $("miniCta").classList.add("show");
           mosaic.parentElement.classList.add("has-cta");
         }, saved >= 2 ? 600 : 2400);
       }, 380);
-    }, reduce ? 0 : 900);
+    }, reduce ? 0 : 2900);
   });
 
   /* ---- pages */
@@ -387,7 +544,7 @@ export function mountDemo(screen, hint, onSave) {
   goPage(0);
 
   // a touch dot taps the first box if nobody has touched the phone for a while
-  let ghostTimer = setTimeout(() => { if (!screen.classList.contains("touched")) $("ghost").classList.add("go"); }, reduce ? 99999 : 4200);
+  const ghostTimer = setTimeout(() => { if (!screen.classList.contains("touched")) $("ghost").classList.add("go"); }, reduce ? 99999 : 4200);
   screen.addEventListener("pointerdown", () => {
     screen.classList.add("touched");
     $("ghost").classList.remove("go");
@@ -428,25 +585,12 @@ export function mountDemo(screen, hint, onSave) {
   }
   $("wrapBtn").addEventListener("click", () => { $("wrapBtn").classList.remove("nudge"); openStory(); });
 
-  const setNames = (list) => {
-    PLAYERS.forEach((p, i) => {
-      p.name = (list[i] || "").trim() || p.def;
-      screen.querySelector(`.prow[data-id="${p.id}"] b`).textContent = p.name;
-      tiles[p.id].querySelector(".tn").textContent = p.name;
-    });
-  };
-  return { dropBoxes, setNames, defaults: PLAYERS.map((p) => p.def) };
+  return { dropBoxes };
 }
 
-// the looping story shown in the features section: same slides, fixed data
+// the looping story shown in the features section: the same night the demo starts from
 export function mountStoryPreview(host) {
-  const fake = [
-    { game: "saboteur", places: { kaspar: 1, mari: 2, liisa: 3, jaan: 4 } },
-    { game: "outfoxed", places: { mari: 1, kaspar: 2, jaan: 3, liisa: 4 } },
-    { game: "mmm-juust", places: { kaspar: 1, liisa: 2, mari: 3, jaan: 4 } },
-    { game: "dobble", places: { liisa: 1, kaspar: 2, jaan: 3, mari: 4 } },
-  ];
-  const slides = nightSlides(fake).filter((s) => s.kind !== "outro");
+  const slides = nightSlides(SEED_PLAYS).filter((s) => s.kind !== "outro");
   host.innerHTML = `<div class="pv-seg">${slides.map(() => "<i></i>").join("")}</div><div class="pv-body"></div>`;
   const body = host.querySelector(".pv-body");
   const segs = [...host.querySelectorAll(".pv-seg i")];

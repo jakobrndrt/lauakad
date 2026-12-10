@@ -15,6 +15,7 @@
   <meta property="og:image" content="%BASE_URL%og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="%BASE_URL%app/art/saboteur/12.webp" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lauakad","applicationCategory":"GameApplication","operatingSystem":"Web, iOS, Android","inLanguage":"et","description":"Lauamängude tulemuste ja hooaja pingerea jälgimine sõpradega. Tasuta.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
   <script type="module" src="./landing.js"></script>
 </head>
 <body>
@@ -55,15 +56,14 @@
         </div>
 
         <div class="demo-col" id="demo">
-          <p class="demo-hint" id="demoHint"><span>Proovi: vali mäng</span>
+          <p class="demo-hint" id="demoHint"><span>Õhtu käib. Lisa viies mäng</span>
             <svg viewBox="0 0 80 60" width="64" height="48" aria-hidden="true"><path d="M6 8c26-8 52 4 56 34m0 0-12-9m12 9 7-14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </p>
           <div class="phone" aria-label="Lauakadi demo">
             <div class="phone-notch" aria-hidden="true"></div>
             <div class="screen" id="screen"></div>
           </div>
-          <button class="rename" id="renameBtn" type="button" aria-expanded="false">Pane oma sõprade nimed</button>
-          <form class="nameform" id="nameForm" hidden></form>
+
         </div>
       </div>
     </section>
@@ -112,14 +112,22 @@
             <img src="%BASE_URL%app/art/outfoxed/12.webp" alt="" loading="lazy" width="200" height="200" />
           </article>
           <article class="card reveal" style="--tint:#fff3c9">
-            <img src="%BASE_URL%app/art/game-of-trains/12.webp" alt="" loading="lazy" width="160" height="160" />
-            <h3>Mängude riiul</h3>
-            <p>Iga mäng on oma karp. Näed, mitu korda seda on mängitud ja kes seal juhib.</p>
+            <div class="spin-win"><img id="spinImg" src="%BASE_URL%app/art/qork/12.webp" alt="" width="120" height="120" /></div>
+            <h3>Ei oska valida? Keeruta.</h3>
+            <p id="spinOut">Lauakad valib õhtu mängu sinu eest.</p>
+            <button class="btn btn-small spin-btn" id="spinBtn" type="button">Keeruta</button>
           </article>
-          <article class="card reveal" style="--tint:#e6f5e6">
-            <img src="%BASE_URL%app/art/magic-keys/12.webp" alt="" loading="lazy" width="160" height="160" />
-            <h3>Töötab ka keldris</h3>
-            <p>Võrku pole? Tulemus saadetakse, kui see tagasi tuleb.</p>
+          <article class="card reveal" style="--tint:#e3ecff">
+            <img src="%BASE_URL%app/art/halli-galli/12.webp" alt="" loading="lazy" width="160" height="160" />
+            <h3>Taimer laua kõrvale</h3>
+            <p>Käivita mäng ja lukusta telefon. Aeg jookseb edasi.</p>
+          </article>
+          <article class="card c-wide reveal" style="--tint:#e6f5e6">
+            <div class="card-text">
+              <h3>Töötab ka keldris</h3>
+              <p>Võrku pole? Tulemus saadetakse, kui see tagasi tuleb.</p>
+            </div>
+            <img src="%BASE_URL%app/art/magic-keys/12.webp" alt="" loading="lazy" width="200" height="200" />
           </article>
         </div>
       </div>
@@ -174,6 +182,7 @@
           <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </a>
         <p class="micro micro-light reveal">Tasuta. Ilma kaardita. Ilma allalaadimiseta.</p>
+        <button class="share reveal" id="shareBtn" type="button">Saada see sõbrale</button>
       </div>
     </section>
   </main>
