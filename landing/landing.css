@@ -2,7 +2,7 @@
 @import "@fontsource-variable/plus-jakarta-sans/wght.css";
 
 :root {
-  --bg: #f8f5f1;
+  --bg: #fbfaf8;
   --ink: #2a1f14;
   --muted: #6f655b;
   --card: #fffdfa;
@@ -454,3 +454,44 @@ h1, h2, h3 { font-family: var(--heading); font-weight: 700; letter-spacing: -0.0
 
 .tile .suj { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.7); font-family: var(--body); font-weight: 700; font-size: 12px; color: inherit; }
 .tile .suj svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ================= minimal page: one clay scene, a big headline, one CTA, the demo, a short FAQ ================= */
+.nav { background: transparent; }
+.nav.solid { background: rgba(251, 250, 248, 0.86); }
+main .hero { padding: 0 0 56px; overflow: clip; }
+main .hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: min(78vw, 520px); z-index: -1; background: radial-gradient(120% 100% at 50% 0%, #f4e9db 0%, #f8f2ea 55%, var(--bg) 100%); }
+.scene { position: relative; width: min(100%, 620px); height: min(74vw, 440px); margin: 0 auto; padding-top: 64px; }
+.scene .c { position: absolute; height: auto; filter: drop-shadow(0 22px 22px rgba(60, 40, 20, 0.16)); animation: bob 7s ease-in-out infinite; }
+.c3 { width: 54%; left: 23%; top: 14%; z-index: 3; }
+.c1 { width: 34%; left: 3%; top: 38%; --r: -10deg; animation-delay: -2s; z-index: 2; }
+.c2 { width: 31%; right: 5%; top: 34%; --r: 9deg; animation-delay: -4s; z-index: 2; }
+.c4 { width: 26%; left: 14%; top: 2%; --r: -6deg; animation-delay: -1s; opacity: 0.95; }
+.c5 { width: 28%; right: 12%; top: 2%; --r: 8deg; animation-delay: -3s; opacity: 0.95; }
+main .hero-copy { text-align: center; margin-top: 8px; display: flex; flex-direction: column; align-items: center; }
+main .hero-copy h1 { font-size: clamp(34px, 10vw, 68px); font-weight: 800; letter-spacing: -0.035em; max-width: 14em; text-wrap: balance; }
+main .lede { margin: 16px auto 0; max-width: 26em; font-size: clamp(16px, 4.4vw, 20px); color: var(--muted); }
+.cta-card { margin-top: 30px; width: min(100%, 460px); display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 14px; border-radius: 28px; background: #f3f1ee; box-shadow: 0 24px 50px -28px rgba(42, 31, 20, 0.35); text-align: left; }
+.cta-card img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.cta-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cta-txt b { font-size: 18px; font-weight: 800; }
+.cta-txt span { font-size: 14px; color: var(--muted); }
+.btn-go { padding: 14px 22px; font-size: 16px; background: var(--ink); color: #fff; border-radius: 999px; text-decoration: none; font-weight: 800; white-space: nowrap; box-shadow: none; }
+main .try-link { display: inline-block; margin-top: 18px; font-weight: 800; font-size: 15px; color: var(--ink); text-decoration: none; }
+main .try-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.demo-sec { padding: 24px 0 72px; display: flex; justify-content: center; padding-inline: var(--pad); }
+.demo-sec .demo-col { width: 100%; max-width: 372px; }
+.demo-hint { color: var(--muted); }
+.section { padding: 24px 0 72px; }
+.faq details { background: #f6f4f1; border: 0; }
+.faq summary::after { background: #fff; }
+.faq details[open] summary::after { background: var(--ink); color: #fff; }
+.end-cta { margin-top: 36px; display: flex; justify-content: center; }
+.foot { background: transparent; color: var(--muted); }
+.foot a { color: var(--ink); }
+.foot-row { border-top: 1px solid var(--line); }
+.btn-go { --s: 1; transform: scale(var(--s)); transition: transform 420ms var(--spring); }
+.btn-go:active { --s: 0.96; }
+@media (min-width: 880px) {
+  .scene { height: 380px; }
+  .cta-card { width: 480px; }
+}
