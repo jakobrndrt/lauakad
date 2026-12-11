@@ -9,7 +9,7 @@ import { Icon } from "@/lib/icons";
 import { holdKeyboard } from "@/lib/keyboard";
 
 /** Room the header takes at the top of a page; the pages pad their content by it. */
-export const HEADER_SPACE = "calc(env(safe-area-inset-top) + 74px)";
+export const HEADER_SPACE = "calc(env(safe-area-inset-top) + 84px)";
 
 const glass = "border border-black/[0.06] bg-card/[0.97] shadow-[0_10px_26px_-12px_rgba(60,35,15,0.6)]";
 
@@ -33,7 +33,7 @@ const PageHeader = () => {
   }, 0);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-30" style={{ height: "calc(env(safe-area-inset-top) + 104px)" }}>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-30" style={{ height: "calc(env(safe-area-inset-top) + 118px)" }}>
       {/* the content melts away under the titles instead of being cut off */}
       <div
         aria-hidden
@@ -42,9 +42,9 @@ const PageHeader = () => {
       <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-transparent" />
 
       <div
-        className="page-title absolute left-5 right-36 will-change-transform"
+        className="page-title absolute left-5 right-28 will-change-transform"
         style={{
-          top: "calc(env(safe-area-inset-top) + 16px)",
+          top: "calc(env(safe-area-inset-top) + 18px)",
           opacity: "clamp(0, calc(1 - var(--p) * 2.2), 1)",
           transform: "translate3d(calc(var(--p) * -28px), 0, 0)",
         }}
@@ -52,8 +52,7 @@ const PageHeader = () => {
         {view === "overall" && !loading && (
           <>
             <h1 className="text-title-xl font-bold">Üldseis</h1>
-            <div className="flex items-center gap-2">
-              <p className="shrink-0 text-body-sm text-muted-foreground">{sub}</p>
+            <div className="mt-1.5 flex items-center">
               <button
                 type="button"
                 onClick={() => setGroupOpen(true)}
@@ -68,9 +67,9 @@ const PageHeader = () => {
         )}
       </div>
       <div
-        className="page-title absolute left-5 right-36 will-change-transform"
+        className="page-title absolute left-5 right-28 will-change-transform"
         style={{
-          top: "calc(env(safe-area-inset-top) + 16px)",
+          top: "calc(env(safe-area-inset-top) + 18px)",
           opacity: "clamp(0, calc(var(--p) * 2.2 - 1.2), 1)",
           transform: "translate3d(calc((1 - var(--p)) * 28px), 0, 0)",
         }}
@@ -88,15 +87,8 @@ const PageHeader = () => {
         )}
       </div>
 
-      <div className="pointer-events-auto absolute right-4 flex gap-2" style={{ top: "calc(env(safe-area-inset-top) + 14px)" }}>
-        <button
-          type="button"
-          aria-label="Leia uus mäng"
-          onClick={() => navigate("/games?shop=1", { replace: true })}
-          className={`flex h-11 w-11 items-center justify-center rounded-[16px] text-foreground tap-nav ${glass}`}
-        >
-          <Icon name="Search" size={24} />
-        </button>
+      <div className="pointer-events-auto absolute right-4 flex gap-3" style={{ top: "calc(env(safe-area-inset-top) + 18px)" }}>
+        {/* shop finder search hidden for now; /games?shop=1 still works */}
         <button
           type="button"
           aria-label="Keeruta mängu"
