@@ -16,6 +16,7 @@ import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { useSearchParams } from "react-router-dom";
 import GameSpinner from "@/components/GameSpinner";
 import { formatEstonianDate } from "@/lib/estonianDate";
+import BackupLinks from "@/components/BackupLinks";
 
 import { motion } from "motion/react";
 
@@ -255,6 +256,7 @@ const Games = () => {
               );
             })()
           )}
+          {!loading && games.length > 0 && <BackupLinks />}
         </div>
       </div>
 

@@ -110,6 +110,7 @@ export type Slide = (
   | { kind: "favourite"; label: string; game: string; times: number; kings: string[] }
   | { kind: "kings"; label: string; rows: { game: string; name: string; wins: number; of: number }[] }
   | { kind: "titles"; label: string; rows: { name: string; title: string; note: string }[] }
+  | { kind: "card"; label: string; title: string; winners: string[]; wins: number; plays: number; games: string[]; rows: { name: string; value: number; unit: string }[] }
   | { kind: "outro"; title: string }
 ) & {
   /** whose colours the slide wears, when it is not already clear from the slide itself */
@@ -353,7 +354,12 @@ export const buildSessionWrap = (session: Session, names: string[], yearPlays: P
   const earlier = yearPlays.filter((p) => p.time < session.start);
   const season = seasonRows(earlier, plays, names);
   if (season.some((r) => r.after !== r.before)) slides.push({ kind: "season", label: "Hooaja seis enne ja pärast", rows: season });
-  slides.push({ kind: "outro", title: "Järgmise korrani!" });
+  // the card the group sends to its chat; it closes the story
+  const counted = plays.some((p) => p.counted);
+  const rows = counted
+    ? pointsRows(plays, names).map((r) => ({ name: r.name, value: r.points, unit: "p" }))
+    : names.map((name) => ({ name, value: wins[name] ?? 0, unit: "×" })).sort((a, b) => b.value - a.value);
+  slides.push({ kind: "card", label: "Jaga õhtu kaart", title: `${day.getDate()}. ${MONTHS[day.getMonth()]}`, winners: champs, wins: best, plays: plays.length, games: unique(plays.map((p) => p.gameName)), rows });
   return slides;
 };
 
