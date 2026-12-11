@@ -11,12 +11,13 @@ import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import { ColorKey, setGlobalPlayerColorMap } from '@/lib/playerColors';
 import { setGlobalPlayerDisplayNameMap } from '@/lib/playerNames';
+import { useGroup } from '@/contexts/GroupContext';
 
 interface GamesContextType {
   games: Game[];
   addGame: (name: string, countedInTotal?: boolean, isSmallGame?: boolean, extra?: { rulesSummary?: string; youtubeUrl?: string }) => Promise<{ id: string; name: string } | null>;
   /** resolves to whether the round is safe: saved, or kept on the device and sent as soon as there is a connection */
-  addScoresToGame: (gameId: string, scores: Record<string, number>, options?: { retryable?: boolean }) => Promise<boolean>;
+  addScoresToGame: (gameId: string, scores: Record<string, number>, options?: { retryable?: boolean; justCreated?: boolean }) => Promise<boolean>;
   /** nothing could be loaded and there is nothing saved from before */
   loadFailed: boolean;
   /** rounds entered on this device that the database has not confirmed yet */
@@ -49,6 +50,10 @@ interface GamesContextType {
   markIconPending: (gameId: string) => void;
   clearIconPending: (gameId: string) => void;
   refreshGames: () => Promise<void>;
+  /** visitors who have played with the group, most recent first */
+  guestNames: string[];
+  /** viewers (invite link) can look but not change anything */
+  canEdit: boolean;
 }
 
 const GamesContext = createContext<GamesContextType | undefined>(undefined);
@@ -59,6 +64,13 @@ type PlayerMaps = { colors: Record<string, ColorKey>; names: Record<string, stri
 const toPlayDates = (days: string[]) => days.map((day) => parseISO(day));
 
 export const GamesProvider = ({ children }: { children: ReactNode }) => {
+  const { group, canEdit } = useGroup();
+  /** viewers get a short note instead of a failed save */
+  const viewOnly = () => {
+    if (canEdit) return false;
+    toast({ title: "Sul on ainult vaatamisõigus" });
+    return true;
+  };
   // what was on screen last time, shown while the fresh data loads
   const [cached] = useState(() => {
     const maps = readCache<PlayerMaps>('playerMaps') ?? { colors: {}, names: {} };
@@ -79,6 +91,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [pendingSaves, setPendingSaves] = useState(() => readPending().length);
   const [online, setOnline] = useState(() => navigator.onLine);
+  const [guestNames, setGuestNames] = useState<string[]>(() => readCache<string[]>('guests') ?? []);
   // an older answer must not replace a newer one
   const loadSeq = useRef(0);
   const flushing = useRef(false);
@@ -134,6 +147,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const addPlayDate = async (day: string) => {
+    if (viewOnly()) return;
     // shown right away; the reload below confirms it
     setPlayDates((prev) => {
       const date = parseISO(day);
@@ -142,7 +156,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     });
     const { error } = await supabase
       .from('play_sessions')
-      .upsert({ played_on: day }, { onConflict: 'played_on', ignoreDuplicates: true });
+      .upsert({ played_on: day, group_id: group.id }, { onConflict: 'group_id,played_on', ignoreDuplicates: true });
     if (error) {
       console.error('Error saving play date:', error);
       toast({ title: "Viga kuupäeva salvestamisel", variant: "destructive" });
@@ -153,6 +167,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const removePlayDate = async (day: string) => {
+    if (viewOnly()) return;
     setPlayDates((prev) => prev.filter((d) => d.getTime() !== parseISO(day).getTime()));
     const { error } = await supabase.from('play_sessions').delete().eq('played_on', day);
     if (error) {
@@ -176,8 +191,19 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       if (seq !== loadSeq.current) return;
       const dbGames = gamesResult.data;
-      const dbPlayers = playersResult.data;
-      const dbScores = scoresResult.data;
+      // visitors have rows too, but they are not part of the group's own list
+      const allPlayers = playersResult.data ?? [];
+      const dbPlayers = allPlayers.filter((p) => !p.is_guest);
+      const guestIds = new Map(allPlayers.filter((p) => p.is_guest).map((p) => [p.id, p.name]));
+      const dbScores = (scoresResult.data ?? []).filter((s) => !guestIds.has(s.player_id));
+      const guestScores = (scoresResult.data ?? []).filter((s) => guestIds.has(s.player_id));
+      const guests = [...new Map(
+        allPlayers.filter((p) => p.is_guest)
+          .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+          .map((p) => [p.name, p.name]),
+      ).values()];
+      setGuestNames(guests);
+      writeCache('guests', guests);
 
       // Update player color and display name maps from DB
       if (dbPlayers) {
@@ -197,6 +223,16 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
         setGlobalPlayerDisplayNameMap(nameMap);
         writeCache('playerMaps', { colors: colorMap, names: nameMap });
       }
+
+      // who visited which round, by the round's number
+      const guestRoundsOf = (gameId: string) => {
+        const out: Record<number, string[]> = {};
+        for (const s of guestScores) {
+          if (s.game_id !== gameId) continue;
+          (out[s.round_number] ??= []).push(guestIds.get(s.player_id) ?? '');
+        }
+        return Object.keys(out).length ? out : undefined;
+      };
 
       // Transform database data into Game format
       const transformedGames: Game[] = (dbGames || []).map(game => {
@@ -220,7 +256,8 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
           countedInTotal: game.counted_in_total,
           isSmallGame: game.is_small_game || false,
           iconUrl: resolveIconUrl(game.icon_url),
-          players: gamePlayers
+          players: gamePlayers,
+          guestRounds: guestRoundsOf(game.id),
         };
       });
 
@@ -323,7 +360,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
           .order('round_number', { ascending: false }).limit(1),
         knownPlayers.current.length
           ? Promise.resolve(knownPlayers.current)
-          : supabase.from('players').select('id, name').then(({ data, error }) => {
+          : supabase.from('players').select('id, name').eq('is_guest', false).then(({ data, error }) => {
               if (error) throw error;
               return data ?? [];
             }),
@@ -334,8 +371,28 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       if (!dbPlayers.length) throw new Error('No players');
       const nextRound = last?.length ? last[0].round_number + 1 : 0;
 
+      // names in the result that are not the group's players are visitors
+      const regularNames = new Set(dbPlayers.map((p) => p.name.toLowerCase()));
+      const visitors = Object.keys(round.scores).filter((n) => !regularNames.has(n.toLowerCase()));
+      const guestRows: { id: string; name: string }[] = [];
+      for (const name of visitors) {
+        const { data: found, error: findError } = await supabase.from('players').select('id, name').eq('is_guest', true).eq('name', name).maybeSingle();
+        if (findError) throw findError;
+        if (found) {
+          guestRows.push(found);
+          continue;
+        }
+        const { data: made, error: makeError } = await supabase
+          .from('players')
+          .insert({ name, is_guest: true, group_id: group.id })
+          .select('id, name')
+          .single();
+        if (makeError) throw makeError;
+        guestRows.push(made);
+      }
+
       const { error } = await supabase.from('game_scores').insert(
-        dbPlayers.map((player) => ({
+        [...dbPlayers, ...guestRows].map((player) => ({
           game_id: round.gameId,
           player_id: player.id,
           score: round.scores[player.name] || 0,
@@ -431,15 +488,18 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     isSmallGame: boolean = false,
     extra?: { rulesSummary?: string; youtubeUrl?: string },
   ): Promise<{ id: string; name: string } | null> => {
+    if (viewOnly()) return null;
     try {
       const payload: {
         name: string;
+        group_id: string;
         counted_in_total: boolean;
         is_small_game: boolean;
         rules_summary?: string;
         youtube_url?: string;
       } = {
         name,
+        group_id: group.id,
         counted_in_total: countedInTotal,
         is_small_game: isSmallGame,
       };
@@ -448,7 +508,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
 
       const { data, error } = await supabase
         .from('games')
-        .upsert(payload, { onConflict: 'name' })
+        .upsert(payload, { onConflict: 'group_id,name' })
         .select('id, name')
         .single();
 
@@ -464,8 +524,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const addScoresToGame = async (gameId: string, scores: Record<string, number>, _options?: { retryable?: boolean }): Promise<boolean> => {
-    if (!games.some((g) => g.id === gameId)) return false;
+  const addScoresToGame = async (gameId: string, scores: Record<string, number>, options?: { retryable?: boolean; justCreated?: boolean }): Promise<boolean> => {
+    if (viewOnly()) return false;
+    // a game made a moment ago is not in this render's list yet
+    if (!options?.justCreated && !games.some((g) => g.id === gameId)) return false;
     // an earlier "not saved" note is about to be out of date
     dismiss();
     // kept on the device first, so nothing below can lose it
@@ -486,6 +548,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const undoRound = async (gameId: string, createdAt: string) => {
+    if (viewOnly()) return;
     const stamp = (d: string) => new Date(d).getTime();
     // gone from the screen at once; the rows are found by the time they were saved
     setGames((prev) => prev.map((g) => g.id !== gameId ? g : {
@@ -526,6 +589,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteGame = async (gameId: string) => {
+    if (viewOnly()) return;
     const before = games;
     setGames((prev) => prev.filter((g) => g.id !== gameId));
     try {
@@ -566,6 +630,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteScoreFromGame = async (gameId: string, roundIndex: number) => {
+    if (viewOnly()) return;
     const before = games;
     patchRound(gameId, roundIndex, null);
     try {
@@ -586,12 +651,15 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateScoreForRound = async (gameId: string, roundIndex: number, scores: Record<string, number>) => {
+    if (viewOnly()) return;
     const before = games;
     patchRound(gameId, roundIndex, scores);
     try {
+      // a visitor's points stay as they were saved
       const { data: dbPlayers } = await supabase
         .from('players')
-        .select('id, name');
+        .select('id, name')
+        .eq('is_guest', false);
 
       if (!dbPlayers) return;
 
@@ -616,6 +684,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const toggleCountedInTotal = async (gameId: string) => {
+    if (viewOnly()) return;
     const before = games;
     try {
       const game = games.find(g => g.id === gameId);
@@ -675,6 +744,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   }, [sujefaResults, selectedSeason]);
 
   const addSujefaWin = async (playerName: string) => {
+    if (viewOnly()) return;
     setSujefaResults((prev) => [{ player_name: playerName, created_at: new Date().toISOString() }, ...prev]);
     try {
       // Get player ID
@@ -721,6 +791,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateSujefaWins = async (playerName: string, newWins: number) => {
+    if (viewOnly()) return;
     // read before the screen changes
     const currentWins = sujefaStandings.find(s => s.name === playerName)?.wins || 0;
     if (newWins === currentWins) return;
@@ -788,6 +859,7 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updatePlayerColor = useCallback(async (playerName: string, colorKey: ColorKey) => {
+    if (!canEdit) return;
     setPlayerColorMap(prev => {
       const next = { ...prev, [playerName.toLowerCase()]: colorKey };
       setGlobalPlayerColorMap(next);
@@ -805,9 +877,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       console.error('Error updating player color:', error);
       saveFailed(() => void updatePlayerColor(playerName, colorKey));
     }
-  }, [saveFailed]);
+  }, [saveFailed, canEdit]);
 
   const updatePlayerDisplayName = useCallback(async (playerName: string, displayName: string) => {
+    if (!canEdit) return;
     const trimmed = displayName.trim().slice(0, 40);
     const key = playerName.toLowerCase();
     try {
@@ -832,10 +905,10 @@ export const GamesProvider = ({ children }: { children: ReactNode }) => {
       console.error('Error updating player display name:', error);
       saveFailed(() => void updatePlayerDisplayName(playerName, displayName));
     }
-  }, [saveFailed]);
+  }, [saveFailed, canEdit]);
 
   return (
-    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, undoRound, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, pendingSaves, online, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames }}>
+    <GamesContext.Provider value={{ games, addGame, addScoresToGame, deleteGame, undoRound, deleteScoreFromGame, updateScoreForRound, toggleCountedInTotal, totalStandings, sujefaStandings, sujefaResults, addSujefaWin, updateSujefaWins, playDates, addPlayDate, removePlayDate, loading, loadFailed, pendingSaves, online, selectedSeason, setSelectedSeason, playerColorMap, updatePlayerColor, playerDisplayNameMap, updatePlayerDisplayName, pendingIconGameIds, markIconPending, clearIconPending, refreshGames: loadGames, guestNames, canEdit }}>
 
       {children}
     </GamesContext.Provider>

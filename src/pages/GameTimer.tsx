@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, Calculator, ChevronDown, Flag, MoreHorizontal, Pause, Play, Trash2, X } from "@/lib/icons";
 import ConfirmSheet from "@/components/ConfirmSheet";
-import ResultPicker, { resultReady } from "@/components/ResultPicker";
+import ResultPicker, { resultReady, settleGuests } from "@/components/ResultPicker";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { players } from "@/data/gamesData";
@@ -67,12 +67,14 @@ const GameTimerPage = () => {
 
   const save = async () => {
     setSaving(true);
-    const saved = await addScoresToGame(game.id, scores, { retryable: false });
+    const final = settleGuests(game, scores);
+    const saved = await addScoresToGame(game.id, final, { retryable: false });
     setSaving(false);
     // a failed save keeps the result here, ready to try again
     if (!saved) return;
-    const best = Math.max(...Object.values(scores));
-    const winner = Object.keys(scores).find((n) => scores[n] === best);
+    const own = Object.entries(final).filter(([name]) => game.players.some((p) => p.name === name));
+    const best = Math.max(...own.map(([, v]) => v));
+    const winner = own.find(([, v]) => v === best)?.[0];
     reset();
     if (winner) firePlayerConfetti(winner);
     navigate(`/games?game=${encodeURIComponent(game.name)}`, { replace: true });
@@ -229,6 +231,7 @@ const GameTimerPage = () => {
                 scores={scores}
                 onChange={setScores}
                 ink={ink}
+                allowGuests
                 heading={(text) => <p className="mb-3 text-center text-body font-semibold">{text}</p>}
               />
             </div>

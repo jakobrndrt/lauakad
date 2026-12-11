@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import GroupSheet from "@/components/GroupSheet";
+import { useGroup } from "@/contexts/GroupContext";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
@@ -18,6 +21,8 @@ const PageHeader = () => {
   const navigate = useNavigate();
   const { games, loading, selectedSeason } = useGames();
   const { view } = useViewSettings();
+  const { group, canEdit } = useGroup();
+  const [groupOpen, setGroupOpen] = useState(false);
   const sub = selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad";
   // the same count the list shows: every round of the season
   const rounds = games.reduce((sum, game) => {
@@ -47,7 +52,18 @@ const PageHeader = () => {
         {view === "overall" && !loading && (
           <>
             <h1 className="text-title-xl font-bold">Üldseis</h1>
-            <p className="text-body-sm text-muted-foreground">{sub}</p>
+            <div className="flex items-center gap-2">
+              <p className="shrink-0 text-body-sm text-muted-foreground">{sub}</p>
+              <button
+                type="button"
+                onClick={() => setGroupOpen(true)}
+                aria-label={`Grupp ${group.name}`}
+                className="pointer-events-auto flex h-7 min-w-0 items-center gap-1 rounded-full bg-foreground/[0.07] px-2.5 text-caption font-semibold tap-nav"
+              >
+                <span className="truncate">{group.name}</span>
+                <Icon name="ChevronDown" size={14} />
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -89,7 +105,7 @@ const PageHeader = () => {
         >
           <Icon name="Dices" size={24} />
         </button>
-        <button
+        {canEdit && <button
           type="button"
           aria-label="Lisa mäng"
           onClick={() => {
@@ -99,8 +115,9 @@ const PageHeader = () => {
           className={`flex h-11 w-11 items-center justify-center rounded-[16px] text-foreground tap-nav ${glass}`}
         >
           <Icon name="Plus" size={24} />
-        </button>
+        </button>}
       </div>
+      <GroupSheet open={groupOpen} onOpenChange={setGroupOpen} />
     </div>
   );
 };

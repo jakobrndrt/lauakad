@@ -17,10 +17,12 @@ interface Props {
   onSubmit: () => void;
   /** Shows a "Kustuta" button next to the submit button, both the same width. */
   onDelete?: () => void;
+  /** a new result may seat a visitor; an edit of a saved one may not */
+  allowGuests?: boolean;
 }
 
 /** Sheet for entering one round's result, as tall as its content. */
-const ScoreDrawer = ({ open, onOpenChange, submitLabel, game, sleeve, scores, onChange, onSubmit, onDelete }: Props) => {
+const ScoreDrawer = ({ open, onOpenChange, submitLabel, game, sleeve, scores, onChange, onSubmit, onDelete, allowGuests }: Props) => {
   const { paper, ink } = sleeve;
   const ready = resultReady(game, scores);
   const submit = (e: FormEvent) => {
@@ -50,6 +52,7 @@ const ScoreDrawer = ({ open, onOpenChange, submitLabel, game, sleeve, scores, on
             scores={scores}
             onChange={onChange}
             ink={ink}
+            allowGuests={allowGuests}
             heading={(text) => (
               <DrawerTitle className="flex min-h-[72px] items-center justify-center px-12 text-center text-body font-bold leading-snug" style={{ color: ink }}>
                 {text}

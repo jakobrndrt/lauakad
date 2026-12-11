@@ -1,0 +1,23 @@
+import { createContext, useContext, type ReactNode } from "react";
+import type { Group } from "@/lib/group";
+
+interface GroupContextType {
+  group: Group;
+  /** owners and editors may change data; viewers only look */
+  canEdit: boolean;
+  isOwner: boolean;
+  setGroup: (group: Group) => void;
+  signOut: () => Promise<void>;
+}
+
+const GroupContext = createContext<GroupContextType | undefined>(undefined);
+
+export const GroupProvider = ({ value, children }: { value: GroupContextType; children: ReactNode }) => (
+  <GroupContext.Provider value={value}>{children}</GroupContext.Provider>
+);
+
+export const useGroup = () => {
+  const context = useContext(GroupContext);
+  if (!context) throw new Error("useGroup must be used within GroupProvider");
+  return context;
+};

@@ -171,6 +171,7 @@ export type Database = {
         Insert: {
           counted_in_total?: boolean | null
           created_at?: string | null
+          group_id?: string
           icon_url?: string | null
           id?: string
           is_small_game?: boolean | null
@@ -191,9 +192,9 @@ export type Database = {
         Relationships: []
       }
       play_sessions: {
-        Row: { played_on: string; created_at: string }
-        Insert: { played_on: string; created_at?: string }
-        Update: { played_on?: string; created_at?: string }
+        Row: { played_on: string; created_at: string; group_id: string }
+        Insert: { played_on: string; created_at?: string; group_id?: string }
+        Update: { played_on?: string; created_at?: string; group_id?: string }
         Relationships: []
       }
       players: {
@@ -202,7 +203,9 @@ export type Database = {
           created_at: string | null
           custom_colors: Json | null
           display_name: string | null
+          group_id: string
           id: string
+          is_guest: boolean
           name: string
         }
         Insert: {
@@ -210,7 +213,9 @@ export type Database = {
           created_at?: string | null
           custom_colors?: Json | null
           display_name?: string | null
+          group_id?: string
           id?: string
+          is_guest?: boolean
           name: string
         }
         Update: {
@@ -218,7 +223,9 @@ export type Database = {
           created_at?: string | null
           custom_colors?: Json | null
           display_name?: string | null
+          group_id?: string
           id?: string
+          is_guest?: boolean
           name?: string
         }
         Relationships: []
@@ -254,7 +261,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      my_group: { Args: Record<string, never>; Returns: Json }
+      create_group: { Args: { group_name: string }; Returns: Json }
+      join_with_code: { Args: { room_code: string }; Returns: Json }
+      join_with_invite: { Args: { token: string }; Returns: Json }
+      rename_group: { Args: { new_name: string }; Returns: Json }
+      reset_group_codes: { Args: Record<string, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never

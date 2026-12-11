@@ -9,7 +9,7 @@ import ScoreDrawer from "./ScoreDrawer";
 import ConfirmSheet from "./ConfirmSheet";
 import StoreSheet from "./StoreSheet";
 import { Icon } from "@/lib/icons";
-import type { Scores } from "./ResultPicker";
+import { settleGuests, type Scores } from "./ResultPicker";
 import { formatEstonianDate } from "@/lib/estonianDate";
 import { BULK_LOAD_END } from "@/lib/season";
 import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
@@ -64,9 +64,11 @@ const roundWinners = (game: Game, index: number) => {
 
 const roundTitle = (game: Game, index: number) => {
   const names = roundWinners(game, index).map(getDisplayName);
-  if (names.length === game.players.length) return "Viik";
-  if (names.length === 1) return `${names[0]} võitis`;
-  return `${names.slice(0, -1).join(", ")} ja ${names[names.length - 1]} võitsid`;
+  const visitors = game.guestRounds?.[game.players[0]?.originalRoundIndices?.[index] ?? index];
+  const withGuests = visitors?.length ? ` · külas ${visitors.join(", ")}` : "";
+  if (names.length === game.players.length) return `Viik${withGuests}`;
+  if (names.length === 1) return `${names[0]} võitis${withGuests}`;
+  return `${names.slice(0, -1).join(", ")} ja ${names[names.length - 1]} võitsid${withGuests}`;
 };
 
 const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenChange, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
@@ -86,15 +88,18 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
   const leads = roundCount > 0 && sortedPlayers[0].total > (sortedPlayers[1]?.total ?? 0);
 
   const handleSubmit = () => {
-    onAddScores(scores);
+    // a visitor's place is worth points only to themselves; the group's points are ranked without them
+    const final = settleGuests(game, scores);
+    onAddScores(final);
+    const own = Object.entries(final).filter(([name]) => game.players.some((p) => p.name === name));
     pointsLand(
-      Object.entries(scores)
+      own
         .filter(([, v]) => v > 0)
         .sort((a, b) => b[1] - a[1])
         .map(([name, v]) => ({ name, label: `+${v}`, color: `hsl(var(--p-${getPlayerSlot(name)}-main))` })),
     );
-    const best = Math.max(...Object.values(scores));
-    const winner = Object.keys(scores).find((n) => scores[n] === best);
+    const best = Math.max(...own.map(([, v]) => v));
+    const winner = own.find(([, v]) => v === best)?.[0];
     if (winner) fireWinConfetti(winner);
     setScores({});
     setOpen(false);
@@ -325,6 +330,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
         open={open}
         onOpenChange={setOpen}
         submitLabel="Lisa tulemus"
+        allowGuests
         game={game}
         sleeve={sleeve}
         scores={scores}
