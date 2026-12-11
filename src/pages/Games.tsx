@@ -24,6 +24,7 @@ import { motion } from "motion/react";
 const Games = () => {
   const {
     games,
+    canEdit,
     addGame,
     deleteGame,
     toggleCountedInTotal,
@@ -70,10 +71,10 @@ const Games = () => {
       setSearchParams({});
     }
     if (wantsNew) {
-      setNewGameOpen(true);
+      if (canEdit) setNewGameOpen(true);
       setSearchParams({});
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, canEdit]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
 

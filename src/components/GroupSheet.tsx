@@ -23,18 +23,6 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [problem, setProblem] = useState("");
 
-  const share = async (what: string, text: string, url: string) => {
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(what);
-        window.setTimeout(() => setCopied(null), 2000);
-      }
-    } catch {
-      // the share sheet was closed
-    }
-  };
   const copy = async (what: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -78,14 +66,14 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
               <Button
                 variant="secondary"
                 className="mt-3 w-full"
-                onClick={() => share("code", `Liitu meie lauakate grupiga "${group.name}". Kood: ${group.code}`, codeUrl(group.code!))}
+                onClick={() => copy("code", codeUrl(group.code!))}
               >
                 {copied === "code" ? (
                   <>
-                    <Check /> Link kopeeritud
+                    <Check /> Kopeeritud
                   </>
                 ) : (
-                  "Saada kutse koodiga"
+                  "Kopeeri liitumislink"
                 )}
               </Button>
             </div>
@@ -97,14 +85,14 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
             <Button
               variant="secondary"
               className="mt-3 w-full"
-              onClick={() => share("invite", `Vaata, kuidas meie lauakatel läheb: ${group.name}`, inviteUrl(group.invite_token))}
+              onClick={() => copy("invite", inviteUrl(group.invite_token))}
             >
               {copied === "invite" ? (
                 <>
-                  <Check /> Link kopeeritud
+                  <Check /> Kopeeritud
                 </>
               ) : (
-                "Jaga vaatamislinki"
+                "Kopeeri vaatamislink"
               )}
             </Button>
           </div>

@@ -3,6 +3,7 @@ import { MoreHorizontal, Palette, X } from "@/lib/icons";
 import { AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import ColorPicker from "@/components/ColorPicker";
+import { useGroup } from "@/contexts/GroupContext";
 import WrapStory from "@/components/LazyWrapStory";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -31,6 +32,7 @@ interface Props {
 const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStandings, season }: Props) => {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const { canEdit } = useGroup();
   const [wrap, setWrap] = useState<"night" | "year" | null>(null);
   const wraps = useWrapData(games, player);
   const sheet = useSheetFlight(open, `[data-player="${CSS.escape(player)}"]`);
@@ -88,7 +90,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
           <X className="h-5 w-5" />
         </button>
 
-        <DropdownMenu>
+        {canEdit && <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="Mängija seaded"
             className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
@@ -101,7 +103,7 @@ const PlayerSheet = ({ player, open, onOpenChange, games, standings, sujefaStand
               Nimi ja värv
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
 
         <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
           <header className={cn("relative isolate px-5 pb-6 pt-12 text-center", getPlayerTextColor(player))} style={{ background: headerBackground }}>
