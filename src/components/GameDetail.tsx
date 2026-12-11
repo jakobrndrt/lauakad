@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSheetFlight } from "@/hooks/useSheetFlight";
 import { useNavigate } from "react-router-dom";
+import { useGroup } from "@/contexts/GroupContext";
 import { BookOpen, Calculator, MoreHorizontal, Pencil, Plus, Trash2, X } from "@/lib/icons";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
@@ -73,6 +74,8 @@ const roundTitle = (game: Game, index: number) => {
 
 const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenChange, onDelete, onToggleCountedInTotal, onAddScores, onDeleteRound, onUpdateRound }: GameDetailProps) => {
   const navigate = useNavigate();
+  // viewers (read-only link) only look: no results, no edits, no settings
+  const { canEdit } = useGroup();
   const [open, setOpen] = useState(false);
   const [scores, setScores] = useState<Scores>({});
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
@@ -151,7 +154,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
           >
             <X className="h-5 w-5" />
           </button>
-          <DropdownMenu>
+          {canEdit && <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Mängu seaded"
               className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md tap-nav"
@@ -175,7 +178,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                 Kustuta mäng
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {/* Header: the box art bleeds to the edges and its colour carries down behind the actions */}
@@ -218,7 +221,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                     : `${roundCount} ${roundCount === 1 ? "kord" : "korda"} · viimati ${stats.lastLabel === "Ammu" ? "enne okt 2025" : stats.lastLabel}`}
                 </p>
 
-                <Button
+                {canEdit && <Button
                   size="lg"
                   className="mt-4 w-full hover:opacity-90"
                   style={{ background: sleeve.ink, color: sleeve.paper }}
@@ -228,14 +231,14 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                   }}
                 >
                   Alusta mängu
-                </Button>
+                </Button>}
                 <div className="mt-4 flex justify-center gap-6">
-                  <button type="button" onClick={() => setOpen(true)} className={actionClass}>
+                  {canEdit && <button type="button" onClick={() => setOpen(true)} className={actionClass}>
                     <span className={actionIcon} style={glass}>
                       <Plus className="h-5 w-5" />
                     </span>
                     Lisa tulemus
-                  </button>
+                  </button>}
                   <button type="button" onClick={() => setShopOpen(true)} className={actionClass}>
                     <span className={actionIcon} style={glass}>
                       <Icon name="Search" size={20} />
@@ -285,8 +288,9 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                         <li key={getOriginalRoundNumber(game, index)}>
                           <button
                             type="button"
-                            onClick={() => handleRoundClick(index)}
-                            aria-label={`Muuda: ${roundDate(game, index)}, ${roundTitle(game, index)}`}
+                            onClick={() => canEdit && handleRoundClick(index)}
+                            disabled={!canEdit}
+                            aria-label={`${canEdit ? "Muuda: " : ""}${roundDate(game, index)}, ${roundTitle(game, index)}`}
                             className={cn("flex min-h-[60px] w-full items-center gap-3 rounded-[22px] px-5 py-2 text-left tap-row", !solo && "bg-card/90")}
                             style={solo ? getPlayerGradientStyle(solo) : undefined}
                           >
@@ -294,7 +298,7 @@ const GameDetail = ({ game, sleeve, coverUrl, fromBox, open: detailOpen, onOpenC
                               <span className="block text-caption text-foreground/55">{roundDate(game, index)}</span>
                               <span className={cn("block truncate text-body font-bold", solo && getPlayerTextColor(solo))}>{roundTitle(game, index)}</span>
                             </span>
-                            <Pencil aria-hidden className="h-[18px] w-[18px] shrink-0 text-foreground/40" />
+                            {canEdit && <Pencil aria-hidden className="h-[18px] w-[18px] shrink-0 text-foreground/40" />}
                           </button>
                         </li>
                       );

@@ -25,6 +25,7 @@ const Standings = () => {
     loadFailed,
     refreshGames,
     updateSujefaWins,
+    canEdit,
     selectedSeason
   } = useGames();
   
@@ -79,7 +80,7 @@ const Standings = () => {
                     key={selectedSeason ?? "all"}
                     standings={totalStandings}
                     sujefaStandings={sujefaStandings}
-                    onEditSujefa={handleEditClick}
+                    onEditSujefa={canEdit ? handleEditClick : undefined}
                     onOpenPlayer={showPlayer}
                   />
                 )}
