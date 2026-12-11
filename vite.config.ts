@@ -2,12 +2,14 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 
-// Served from https://<user>.github.io/lauakad/
+// The app is served from https://www.lauakad.ee/app/ (the landing page lives at /, see vite.landing.config.ts)
 export default defineConfig({
-  base: "/lauakad/",
+  base: "/app/",
   server: { host: "::", port: 8080 },
   plugins: [react()],
   build: {
+    outDir: "dist/app",
+    emptyOutDir: true,
     rollupOptions: {
       output: {
         // libraries change less often than the app, so a new release leaves them cached on the phone
