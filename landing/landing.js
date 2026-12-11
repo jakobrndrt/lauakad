@@ -16,25 +16,30 @@ $$(".rv").forEach((n, i) => { n.style.setProperty("--d", `${(i % 3) * 90}ms`); i
 /* ---- the scroll story: real screens of the real app, one moment at a time ---- */
 // scene = which caption; tap = where a finger goes next (share of the screen), taken from the real screens
 const STATES = [
-  { scene: 0, tap: [0.503, 0.152] },   // list: open Catan
-  { scene: 0, tap: [0.14, 0.617] },    // game: Lisa tulemus
-  { scene: 1, tap: [0.5, 0.73] },      // who won
-  { scene: 1, tap: [0.5, 0.623] },
-  { scene: 1, tap: [0.5, 0.41] },
-  { scene: 1, tap: [0.5, 0.931] },     // save
-  { scene: 2, burst: true },           // saved
-  { scene: 3, tap: [0.27, 0.133] },    // standings: Viimane õhtu
+  { scene: 0, tap: [0.5, 0.15] },       // shelf: open Catan
+  { scene: 0, tap: [0.5, 0.52] },       // game: Alusta mängu
+  { scene: 1, tap: [0.73, 0.81] },      // who starts
+  { scene: 1, tap: [0.7, 0.93] },       // the timer runs: Lõpeta
+  { scene: 2, tap: [0.5, 0.505] },      // game over: who won?
+  { scene: 2, tap: [0.5, 0.4] },
+  { scene: 2, tap: [0.5, 0.185] },
+  { scene: 2, tap: [0.5, 0.93] },       // save
+  { scene: 2, burst: true },            // saved
+  { scene: 3, tap: [0.27, 0.133] },     // standings: Viimane õhtu
   { scene: 4 }, { scene: 4 }, { scene: 4 }, { scene: 4 }, { scene: 4 },
 ];
+const BURST_AT = 8;
 const N = STATES.length;
 const layers = $$(".layer");
 const accents = $$(".accents img"), caps = $$(".cap"), dots = $$(".dots li"), bgs = $$(".bgs i");
 const scrolly = $(".scrolly"), device = $("#device"), tapEl = $("#tap");
 scrolly.style.setProperty("--n", N);
 let scene = -1, burstDone = false;
-const setScene = (s) => { if (s === scene) return; scene = s; caps.forEach((c, k) => c.classList.toggle("on", k === s)); dots.forEach((d, k) => d.classList.toggle("on", k === s)); bgs.forEach((b, k) => b.classList.toggle("on", k === s)); accents.forEach((a, k) => a.classList.toggle("on", k === s)); };
+const setScene = (s) => { if (s === scene) return; scene = s; caps.forEach((c, k) => c.classList.toggle("on", k === s)); dots.forEach((d, k) => d.classList.toggle("on", k === s)); accents.forEach((a, k) => a.classList.toggle("on", k === s)); };
 setScene(0);
 layers[0].style.opacity = 1;
+// decode every screen up front so none of them pops in while you scroll
+layers.forEach((l) => (l.decode ? l.decode().catch(() => {}) : 0));
 
 let confettiFn;
 async function burst() {
@@ -54,6 +59,7 @@ function story() {
   const pos = Math.min(N - 1e-4, prog * N);
   const i = Math.floor(pos), f = pos - i;
   const blend = i < N - 1 ? smooth(0.66, 0.9, f) : 0;
+  { const wide = i < N - 1 ? smooth(0.25, 1, f) : 0, sPos = STATES[i].scene * (1 - wide) + STATES[Math.min(N - 1, i + 1)].scene * wide; bgs.forEach((b, k) => { b.style.opacity = Math.max(0, 1 - Math.abs(sPos - k)).toFixed(3); }); }
   if (i !== shown || Math.abs(blend - shownBlend) > 0.002) {
     layers.forEach((l, k) => {
       if (k === i) { l.style.opacity = 1; l.style.transform = `scale(${1 - blend * 0.015})`; l.style.zIndex = 1; }
@@ -62,9 +68,12 @@ function story() {
     });
     shown = i; shownBlend = blend;
     setScene(STATES[blend > 0.5 ? i + 1 : i].scene);
+    // the colour behind the phone glides from one scene to the next over a long stretch of scroll, never switches
+    const wide = i < N - 1 ? smooth(0.25, 1, f) : 0, sPos = STATES[i].scene * (1 - wide) + STATES[Math.min(N - 1, i + 1)].scene * wide;
+    bgs.forEach((b, k) => { b.style.opacity = Math.max(0, 1 - Math.abs(sPos - k)); });
     const cur = blend > 0.5 ? i + 1 : i;
     if (STATES[cur].burst && !burstDone) { burstDone = true; burst(); }
-    if (cur < 6) burstDone = false;
+    if (cur < BURST_AT) burstDone = false;
   }
   // the finger: appears on the screen it is about to tap, presses, and fades as the next screen arrives
   const t = STATES[i].tap;

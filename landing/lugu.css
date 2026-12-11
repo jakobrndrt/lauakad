@@ -48,8 +48,8 @@ h1, h2 { font-family: var(--heading); font-weight: 800; letter-spacing: -.035em;
 /* scrolly: the real app, one moment per scroll step */
 .scrolly { position: relative; height: calc(100svh + var(--n, 13) * 44svh); }
 .stick { position: sticky; top: 0; height: 100svh; overflow: clip; display: grid; align-items: center; }
-.bgs { position: absolute; inset: 0; } .bgs i { position: absolute; inset: 0; opacity: 0; transition: opacity .9s var(--out); } .bgs i.on { opacity: 1; }
-.bgs i:nth-child(1) { background: radial-gradient(90% 60% at 80% 30%, #fff0d6, transparent 70%), #f9f3e9; }
+.bgs { position: absolute; inset: 0; } .bgs i { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+.bgs i:nth-child(1) { background: radial-gradient(90% 60% at 80% 30%, #fff0d6, transparent 70%), #faf6f0; }
 .bgs i:nth-child(2) { background: radial-gradient(90% 60% at 20% 40%, #e3ecff, transparent 70%), #f6f4f2; }
 .bgs i:nth-child(3) { background: radial-gradient(90% 60% at 80% 40%, #ffe6d9, transparent 70%), #faf4ee; }
 .bgs i:nth-child(4) { background: radial-gradient(90% 60% at 20% 30%, #dff1ff, transparent 70%), #f5f6f7; }
@@ -79,7 +79,8 @@ h1, h2 { font-family: var(--heading); font-weight: 800; letter-spacing: -.035em;
 }
 
 /* faq */
-.faq-sec { padding: 112px 0 96px; background: var(--paper); } .faq-sec h2 { font-size: clamp(30px, 7vw, 46px); margin-bottom: 34px; text-align: center; }
+.faq-sec { position: relative; padding: 112px 0 96px; background: var(--paper); } .faq-sec::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 160px; background: linear-gradient(#faf2f4, var(--paper)); pointer-events: none; }
+.faq-sec .wrap { position: relative; } .faq-sec h2 { font-size: clamp(30px, 7vw, 46px); margin-bottom: 34px; text-align: center; }
 .faq { display: grid; gap: 12px; }
 .faq details { border-radius: 26px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; transition: background .3s; } .faq details[open] { background: #f5efe5; }
 .faq summary { list-style: none; cursor: pointer; padding: 22px 24px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: 16px; } .faq summary::-webkit-details-marker { display: none; }
