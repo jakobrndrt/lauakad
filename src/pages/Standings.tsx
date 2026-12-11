@@ -51,7 +51,7 @@ const Standings = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden animate-fade-in">
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-24" style={{ paddingTop: view === "overall" ? `calc(${HEADER_SPACE} + 16px)` : "1rem" }}>
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-24" style={{ paddingTop: view === "overall" ? `calc(${HEADER_SPACE} + 20px)` : "1rem" }}>
         {/* the views share out the height there is, so nothing needs to scroll */}
         <div className="flex w-full max-w-lg min-h-0 flex-1 flex-col mx-auto">
           {loading ? (
