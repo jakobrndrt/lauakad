@@ -9,69 +9,84 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) location.replace(`${BASE}app/`);
 document.documentElement.classList.add("js");
 
-// hero words come in one by one
 $$(".split span").forEach((s, i) => s.style.setProperty("--i", i));
-
-// reveal on scroll
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
 $$(".rv").forEach((n, i) => { n.style.setProperty("--d", `${(i % 3) * 90}ms`); io.observe(n); });
 
-// clay strip
-const SLUGS = ["catan","azul","splendor","uno","dos","rummy","tiivulised","planet","pikoko","metsas","monopoly-deal","7-wonders","carcassonne","game-of-trains","dobble","halli-galli","magic-keys","mmm-juust","outfoxed","qork","saboteur","the-mind","stone-age","who-did-it"];
-const track = $(".track");
-[...SLUGS, ...SLUGS].forEach((s) => { const i = new Image(); i.src = `${BASE}app/art/${s}/12.webp`; i.alt = ""; i.loading = "lazy"; i.width = i.height = 104; track.append(i); });
+/* ---- the scroll story: real screens of the real app, one moment at a time ---- */
+// scene = which caption; tap = where a finger goes next (share of the screen), taken from the real screens
+const STATES = [
+  { scene: 0, tap: [0.503, 0.152] },   // list: open Catan
+  { scene: 0, tap: [0.14, 0.617] },    // game: Lisa tulemus
+  { scene: 1, tap: [0.5, 0.73] },      // who won
+  { scene: 1, tap: [0.5, 0.623] },
+  { scene: 1, tap: [0.5, 0.41] },
+  { scene: 1, tap: [0.5, 0.931] },     // save
+  { scene: 2, burst: true },           // saved
+  { scene: 3, tap: [0.27, 0.133] },    // standings: Viimane õhtu
+  { scene: 4 }, { scene: 4 }, { scene: 4 }, { scene: 4 }, { scene: 4 },
+];
+const N = STATES.length;
+const layers = $$(".layer");
+const accents = $$(".accents img"), caps = $$(".cap"), dots = $$(".dots li"), bgs = $$(".bgs i");
+const scrolly = $(".scrolly"), device = $("#device"), tapEl = $("#tap");
+scrolly.style.setProperty("--n", N);
+let scene = -1, burstDone = false;
+const setScene = (s) => { if (s === scene) return; scene = s; caps.forEach((c, k) => c.classList.toggle("on", k === s)); dots.forEach((d, k) => d.classList.toggle("on", k === s)); bgs.forEach((b, k) => b.classList.toggle("on", k === s)); accents.forEach((a, k) => a.classList.toggle("on", k === s)); };
+setScene(0);
+layers[0].style.opacity = 1;
 
-// navbar: more solid once scrolled, tucks away on the way down and returns on the way up
-const nav = $("#nav");
-let lastY = scrollY;
-
-// the hero phone tilts up and floats as you scroll; the clay pieces drift at different speeds
-const stage = $("#heroStage");
-const floats = $$(".fl");
-// the scrolly: the real app, recorded, scrubbed by scroll
-const scrolly = $(".scrolly");
-const flow = $("#flow");
-const caps = $$(".cap");
-const dots = $$(".dots li");
-const SCENES = [[3.8, 10.5], [10.8, 23.5], [24, 33], [34, 42], [43, 57.5]];
-let cur = SCENES[0][0], target = cur, active = -1, ready = false;
-flow.addEventListener("loadedmetadata", () => { ready = true; flow.currentTime = cur; });
-// load the whole clip into memory so every browser can jump to any frame instantly
-const flowSrc = flow.getAttribute("src");
-fetch(flowSrc).then((r) => r.blob()).then((b) => { flow.src = URL.createObjectURL(b); flow.load(); }).catch(() => flow.load());
-const setActive = (i) => { if (i === active) return; active = i; caps.forEach((c, k) => c.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
-setActive(0);
-
-const lerp = (a, b, t) => a + (b - a) * t;
-function frame() {
-  const y = scrollY, vh = innerHeight;
-  nav.classList.toggle("solid", y > 24);
-  nav.classList.toggle("hide", y > lastY + 4 && y > 420 && !(scrolly.getBoundingClientRect().top < 0 && scrolly.getBoundingClientRect().bottom > vh));
-  if (y < lastY - 4) nav.classList.remove("hide");
-  lastY = y;
-  if (!reduce) {
-    const r = stage.getBoundingClientRect();
-    const p = Math.min(1, Math.max(0, 1 - r.top / vh)); // 0 when it enters, 1 when it reaches the top
-    stage.style.setProperty("--rx", `${lerp(14, 0, Math.min(1, p * 1.6))}deg`);
-    stage.style.setProperty("--ty", `${lerp(40, -20, p)}px`);
-    stage.style.setProperty("--sc", lerp(0.94, 1, Math.min(1, p * 1.4)));
-    floats.forEach((f, i) => { const fr = f.getBoundingClientRect(); const d = (fr.top + fr.height / 2 - vh / 2) / vh; f.style.setProperty("--py", `${d * (30 + i * 14)}px`); });
-  }
-  // scrolly progress
-  const r = scrolly.getBoundingClientRect();
-  const total = r.height - vh;
-  const prog = Math.min(1, Math.max(0, -r.top / total));
-  const x = prog * SCENES.length;
-  const idx = Math.min(SCENES.length - 1, Math.floor(x));
-  const u = Math.min(1, Math.max(0, (x - idx) * 1.18 - 0.05)); // short hold at both ends of every scene
-  target = lerp(SCENES[idx][0], SCENES[idx][1], u);
-  setActive(idx);
-  cur = reduce ? target : lerp(cur, target, 0.16);
-  if (ready && Math.abs(flow.currentTime - cur) > 0.025) flow.currentTime = cur;
-  requestAnimationFrame(frame);
+let confettiFn;
+async function burst() {
+  const canvas = $("#confetti");
+  if (reduce) return;
+  confettiFn ??= (await import("canvas-confetti")).default.create(canvas, { resize: true, useWorker: false });
+  const o = { particleCount: 70, spread: 80, startVelocity: 38, ticks: 140, scalar: 1, colors: ["#ffc46e", "#ff8f6b", "#f58fb0", "#7fb4ff", "#2a1f14"], origin: { x: 0.5, y: 0.45 } };
+  confettiFn(o); setTimeout(() => confettiFn({ ...o, particleCount: 40, spread: 120, startVelocity: 28 }), 140);
 }
-requestAnimationFrame(frame);
 
-// keep the looping hero clip going on browsers that pause offscreen videos
-const hv = $(".hero-stage .vid");
-new IntersectionObserver(([e]) => { e.isIntersecting ? hv.play().catch(() => {}) : hv.pause(); }).observe(hv);
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+let shown = -1, shownBlend = -1;
+function story() {
+  const vh = innerHeight, r = scrolly.getBoundingClientRect();
+  const prog = clamp01(-r.top / (r.height - vh));
+  const pos = Math.min(N - 1e-4, prog * N);
+  const i = Math.floor(pos), f = pos - i;
+  const blend = i < N - 1 ? smooth(0.66, 0.9, f) : 0;
+  if (i !== shown || Math.abs(blend - shownBlend) > 0.002) {
+    layers.forEach((l, k) => {
+      if (k === i) { l.style.opacity = 1; l.style.transform = `scale(${1 - blend * 0.015})`; l.style.zIndex = 1; }
+      else if (k === i + 1) { l.style.opacity = blend; l.style.transform = `scale(${1.02 - blend * 0.02})`; l.style.zIndex = 2; }
+      else { l.style.opacity = 0; l.style.zIndex = 0; }
+    });
+    shown = i; shownBlend = blend;
+    setScene(STATES[blend > 0.5 ? i + 1 : i].scene);
+    const cur = blend > 0.5 ? i + 1 : i;
+    if (STATES[cur].burst && !burstDone) { burstDone = true; burst(); }
+    if (cur < 6) burstDone = false;
+  }
+  // the finger: appears on the screen it is about to tap, presses, and fades as the next screen arrives
+  const t = STATES[i].tap;
+  if (t && i < N - 1) {
+    const a = smooth(0.12, 0.35, f) * (1 - smooth(0.66, 0.84, f));
+    const press = 1 - 0.16 * smooth(0.5, 0.58, f) * (1 - smooth(0.6, 0.68, f));
+    tapEl.style.left = `${t[0] * 100}%`; tapEl.style.top = `${t[1] * 100}%`;
+    tapEl.style.opacity = a; tapEl.style.transform = `scale(${press})`;
+  } else tapEl.style.opacity = 0;
+}
+
+/* ---- page chrome: the navbar firms up on scroll and tucks away on the way down ---- */
+const nav = $("#nav"); let lastY = scrollY;
+function chrome() {
+  const y = scrollY, vh = innerHeight, r = scrolly.getBoundingClientRect();
+  nav.classList.toggle("solid", y > 24);
+  const inStory = r.top < 0 && r.bottom > vh;
+  if (y > lastY + 4 && y > 500 && !inStory) nav.classList.add("hide");
+  if (y < lastY - 4 || inStory) nav.classList.remove("hide");
+  lastY = y;
+}
+let ticking = false;
+const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; chrome(); story(); }); };
+addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
+chrome(); story();
