@@ -55,6 +55,9 @@ npm install
 npm run dev
 ```
 
+## Screen overview (for design iterations)
+`npm run screens` takes a phone-size picture of every screen (landing, sign-up, first run, standings, stories, games, group and viewer views, error states) and writes one page: `.screens/overview.html`. It runs the app against a pretend database with four made-up players, so it never touches real data and needs no Supabase keys. The first time, run `npx playwright install chromium`. Add `-- --no-build` to reuse the last build, or `-- --only=group,states` for some flows. To add a screen, add a few lines to `scripts/screens/scenarios.mjs`. The "Screens" GitHub Action does the same on every pull request and keeps the page as a download.
+
 ## Using another name
 
 The site is served from the root of `www.lauakad.ee` (`CNAME` file in `landing/public/`), with the app under `/app/`. If you use another domain or a `github.io/<repo>/` address, change `base` in `vite.config.ts` and `vite.landing.config.ts`, and `id`, `start_url`, `scope` in `public/manifest.webmanifest`.
