@@ -1,4 +1,5 @@
 import "./landing.css";
+import "./variants.css";
 
 const BASE = import.meta.env.BASE_URL;
 const ART = `${BASE}app/art`;
@@ -14,7 +15,7 @@ document.documentElement.classList.add("js");
 
 import { mountDemo } from "./demo.js";
 const demoHint = document.getElementById("demoHint");
-mountDemo(document.getElementById("screen"), demoHint);
+if (document.getElementById("screen")) mountDemo(document.getElementById("screen"), demoHint);
 
 /* ---------------------------------------------------------------- page chrome */
 
@@ -64,4 +65,22 @@ if (spinBtn) {
     };
     tick();
   });
+}
+
+/* ---- clay strip (variant 5) and the standings board (variant 3) ---- */
+const SLUGS = ["catan","azul","splendor","uno","dos","rummy","tiivulised","planet","pikoko","metsas","monopoly-deal","7-wonders","carcassonne","game-of-trains","6-votab","codenames-duet","courtisans","dobble","got-five","halli-galli","hues-and-cues","magic-keys","mmm-juust","outfoxed","pakapikk","qork","saboteur","the-mind","who-did-it","stone-age"];
+document.querySelectorAll(".track").forEach((t, row) => {
+  const list = row ? [...SLUGS].reverse() : SLUGS;
+  const half = Math.ceil(list.length / 2);
+  const mine = row ? list.slice(half) : list.slice(0, half);
+  [...mine, ...mine].forEach((s) => { const img = new Image(); img.src = `${ART}/${s}/12.webp`; img.alt = ""; img.loading = "lazy"; img.width = img.height = 120; t.append(img); });
+});
+const board = document.getElementById("board");
+if (board) {
+  const run = () => board.querySelectorAll("em[data-to]").forEach((n) => {
+    const to = +n.dataset.to, t0 = performance.now();
+    const f = (t) => { const k = Math.min(1, (t - t0) / 1100); n.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); };
+    reduce ? (n.textContent = to) : requestAnimationFrame(f);
+  });
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { board.classList.add("in"); run(); o.disconnect(); } }, { threshold: 0.4 }).observe(board);
 }

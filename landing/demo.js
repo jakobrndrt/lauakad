@@ -373,7 +373,7 @@ export function mountDemo(screen, hint) {
     screen.classList.add("detail-open");
     $("detail").setAttribute("aria-hidden", "false");
     spinPicture(g);
-    hint.classList.add("gone");
+    hint?.classList.add("gone");
   }
   function closeDetail() {
     screen.classList.remove("detail-open");
