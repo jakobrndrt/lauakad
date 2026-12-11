@@ -1,27 +1,22 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import GroupSheet from "@/components/GroupSheet";
 import { useGroup } from "@/contexts/GroupContext";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { useGames } from "@/contexts/GamesContext";
 import { useViewSettings } from "@/contexts/ViewSettingsContext";
 import { Icon } from "@/lib/icons";
-import { holdKeyboard } from "@/lib/keyboard";
 
 /** Room the header takes at the top of a page; the pages pad their content by it. */
 export const HEADER_SPACE = "calc(env(safe-area-inset-top) + 84px)";
 
-const glass = "border border-black/[0.06] bg-card/[0.97] shadow-[0_10px_26px_-12px_rgba(60,35,15,0.6)]";
-
 /**
  * The titles stay where they are while the pages slide under them: they cross-fade and drift with the swipe.
- * Reads --p (0 = results, 1 = games) from the pager. The two things done most often sit in the corner.
+ * Reads --p (0 = results, 1 = games) from the pager.
  */
 const PageHeader = () => {
-  const navigate = useNavigate();
   const { games, loading, selectedSeason } = useGames();
   const { view } = useViewSettings();
-  const { group, canEdit } = useGroup();
+  const { group } = useGroup();
   const [groupOpen, setGroupOpen] = useState(false);
   const sub = selectedSeason ? `Hooaeg ${selectedSeason}` : "Kõik hooajad";
   // the same count the list shows: every round of the season
@@ -42,7 +37,7 @@ const PageHeader = () => {
       <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-transparent" />
 
       <div
-        className="page-title absolute left-5 right-28 will-change-transform"
+        className="page-title absolute left-5 right-5 will-change-transform"
         style={{
           top: "calc(env(safe-area-inset-top) + 18px)",
           opacity: "clamp(0, calc(1 - var(--p) * 2.2), 1)",
@@ -67,7 +62,7 @@ const PageHeader = () => {
         )}
       </div>
       <div
-        className="page-title absolute left-5 right-28 will-change-transform"
+        className="page-title absolute left-5 right-5 will-change-transform"
         style={{
           top: "calc(env(safe-area-inset-top) + 18px)",
           opacity: "clamp(0, calc(var(--p) * 2.2 - 1.2), 1)",
@@ -87,28 +82,6 @@ const PageHeader = () => {
         )}
       </div>
 
-      <div className="pointer-events-auto absolute right-4 flex gap-3" style={{ top: "calc(env(safe-area-inset-top) + 18px)" }}>
-        {/* shop finder search hidden for now; /games?shop=1 still works */}
-        <button
-          type="button"
-          aria-label="Keeruta mängu"
-          onClick={() => navigate("/games?spin=1", { replace: true })}
-          className={`flex h-11 w-11 items-center justify-center rounded-[16px] text-foreground tap-nav ${glass}`}
-        >
-          <Icon name="Dices" size={24} />
-        </button>
-        {canEdit && <button
-          type="button"
-          aria-label="Lisa mäng"
-          onClick={() => {
-            holdKeyboard();
-            navigate("/games?new=1");
-          }}
-          className={`flex h-11 w-11 items-center justify-center rounded-[16px] text-foreground tap-nav ${glass}`}
-        >
-          <Icon name="Plus" size={24} />
-        </button>}
-      </div>
       <GroupSheet open={groupOpen} onOpenChange={setGroupOpen} />
     </div>
   );

@@ -33,19 +33,28 @@ const Pages = () => {
       return;
     }
     root.current?.classList.add("pager-snap");
+    document.documentElement.classList.add("pager-snap");
   }, [index]);
 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     let g: { x: number; y: number; start: number; mode: "none" | "swipe" | "scroll"; lastX: number; lastT: number; v: number } | null = null;
-    const setP = (p: number) => el.style.setProperty("--p", String(p));
+    const snapClass = (on: boolean) => {
+      el.classList.toggle("pager-snap", on);
+      document.documentElement.classList.toggle("pager-snap", on);
+    };
+    // the bar sits outside this element, so its glass thumb reads the position from the page root
+    const setP = (p: number) => {
+      el.style.setProperty("--p", String(p));
+      document.documentElement.style.setProperty("--p", String(p));
+    };
 
     const down = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.clientX < EDGE) return;
       if ((e.target as HTMLElement).closest("input, textarea, [role=slider], [data-no-swipe]")) return;
-      el.classList.remove("pager-snap");
+      snapClass(false);
       g = { x: e.clientX, y: e.clientY, start: indexRef.current, mode: "none", lastX: e.clientX, lastT: performance.now(), v: 0 };
     };
     const move = (e: PointerEvent) => {
@@ -82,6 +91,7 @@ const Pages = () => {
       // a quick flick counts even if it did not get far
       if (Math.abs(s.v) > 0.4) target = s.v < 0 ? 1 : 0;
       el.classList.add("pager-snap");
+      document.documentElement.classList.add("pager-snap");
       setP(target);
       if (target !== indexRef.current) navigate(PATHS[target]);
     };
@@ -100,6 +110,7 @@ const Pages = () => {
   // follow the route when it changes without a swipe (the dots, a link)
   useEffect(() => {
     root.current?.style.setProperty("--p", String(index));
+    document.documentElement.style.setProperty("--p", String(index));
   }, [index]);
 
   return (
