@@ -495,3 +495,6 @@ main .try-link:hover { text-decoration: underline; text-underline-offset: 4px; }
   .scene { height: 380px; }
   .cta-card { width: 480px; }
 }
+main .story-sec { background: #f4f1ec; }
+.card { background: #f6f4f1; }
+.step { background: #f6f4f1; border: 0; }
