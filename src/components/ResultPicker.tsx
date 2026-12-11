@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Plus, Trophy, X } from "@/lib/icons";
+import { Trophy, X } from "@/lib/icons";
 import { useGames } from "@/contexts/GamesContext";
 import { getPlayerSlot, type Game } from "@/data/gamesData";
 import { getPlayerGradientStyle, getPlayerTextColor } from "@/lib/playerColors";
@@ -239,35 +239,36 @@ const GuestSeats = ({ guests, regulars, onAdd, onRemove, ink }: { guests: string
         </button>
       ))}
       {adding ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            add(name);
-          }}
-          className="flex w-full items-center gap-2"
-        >
+        // not a <form>: this sits inside the sheet's own form, and forms cannot nest
+        <div className="flex w-full items-center gap-2">
           <input
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                add(name);
+              }
+            }}
             maxLength={20}
             placeholder="Külalise nimi"
             aria-label="Külalise nimi"
             className="h-11 min-w-0 flex-1 rounded-full bg-card/90 px-4 text-body [font-size:16px] text-foreground outline-none"
           />
-          <button type="submit" disabled={!name.trim() || taken(name.trim())} className="h-11 rounded-full bg-foreground px-5 text-body-sm font-semibold text-background disabled:opacity-40">
+          <button type="button" onClick={() => add(name)} disabled={!name.trim() || taken(name.trim())} className="h-11 rounded-full bg-foreground px-5 text-body-sm font-semibold text-background disabled:opacity-40">
             Lisa
           </button>
-        </form>
+        </div>
       ) : (
         <>
           {suggestions.map((g) => (
             <button key={g} type="button" onClick={() => add(g)} className={chip}>
-              <Plus aria-hidden className="h-3.5 w-3.5" /> {g}
+              <span aria-hidden>+</span> {g}
             </button>
           ))}
           <button type="button" onClick={() => setAdding(true)} className={chip}>
-            <Plus aria-hidden className="h-3.5 w-3.5" /> Külaline
+            <span aria-hidden>+</span> Külaline
           </button>
         </>
       )}
