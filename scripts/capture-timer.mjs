@@ -64,7 +64,7 @@ await w(2000); await shot("after");
 }
 if (!PART_B) process.exit(0);
 await w(1500);
-await p.locator("[aria-label^='Vaheta leht']").count().then(async (c) => { if (c) await p.locator("[aria-label^='Vaheta leht']").click(); }); await w(2600);
+await p.getByRole("tab", { name: "Üldseis" }).first().click(); await w(2600);
 await shot("standings", btn("Viimane õhtu"));
 await btn("Viimane õhtu").click(); await w(2600);
 for (let i = 1; i <= 14; i++) {

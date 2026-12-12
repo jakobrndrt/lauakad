@@ -25,7 +25,7 @@ const STATES = [
   { scene: 2, tap: [0.5, 0.185] },
   { scene: 2, tap: [0.5, 0.93] },       // save
   { scene: 2, burst: true },            // saved
-  { scene: 3, tap: [0.27, 0.133] },     // standings: Viimane õhtu
+  { scene: 3, tap: [0.3, 0.15] },     // standings: Viimane õhtu
   ...Array.from({ length: 9 }, () => ({ scene: 4 })),
 ];
 const BURST_AT = 8;
