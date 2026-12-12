@@ -110,7 +110,6 @@ or `select * from analytics_landing_funnel;`. Code: `src/lib/analytics.ts`.
 
 ### Visits and signups on your phone
 
-`lauakad-mcp` also has `get_activity` (landing visits, "Loo oma grupp" clicks, app opens, groups created or joined, games logged). For push notifications
-the function `lauakad-digest` sends a daily summary (workflow `.github/workflows/digest.yml`, 20:00 Tallinn) and an instant "new group" ping through
-[ntfy](https://ntfy.sh). Setup: `supabase secrets set NTFY_TOPIC=<a long secret name>`, `supabase functions deploy lauakad-digest --no-verify-jwt`,
-subscribe to that topic in the ntfy app, add the GitHub secret `LAUAKAD_MCP_KEY`, and run `supabase/migrations/20261213000000_activity_digest.sql` (fill in the two placeholders first).
+`lauakad-mcp` also has `get_activity` (landing visits, "Loo oma grupp" clicks, app opens, groups created or joined, games logged).
+For push notifications, run `supabase/migrations/20261213000000_activity_digest.sql` in the Supabase SQL editor (set your secret [ntfy](https://ntfy.sh)
+topic at the top first). It sends a daily summary at 20:00 Tallinn time and an instant ping when a group is created. No function or secret needed.
