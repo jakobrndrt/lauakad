@@ -234,7 +234,7 @@ export function mountDemo(screen, hint) {
     <div class="pages" id="pages">
       <section class="pg pg-games"><div class="stack" id="stack"></div></section>
       <section class="pg pg-stand">
-        <div class="wrapcards show" id="wrapcards"><button class="wrapbtn" id="wrapBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Viimane õhtu</button></div>
+        <div class="wrapcards show" id="wrapcards"><button class="wrapbtn" id="wrapBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Viimane õhtu</button><button class="wrapbtn" type="button" data-soon><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Aasta 2026</button></div>
         <div class="mosaic" id="mosaic"></div>
         <a class="mini-cta" id="miniCta" href="${BASE}app/" data-cta="demo"><em id="miniTxt">Meeldib? Loo oma grupp</em> <span>→</span></a>
       </section>
@@ -373,7 +373,7 @@ export function mountDemo(screen, hint) {
     screen.classList.add("detail-open");
     $("detail").setAttribute("aria-hidden", "false");
     spinPicture(g);
-    hint.classList.add("gone");
+    hint?.classList.add("gone");
   }
   function closeDetail() {
     screen.classList.remove("detail-open");
@@ -440,10 +440,11 @@ export function mountDemo(screen, hint) {
 
   /* ---- standings mosaic (src/components/ScoreMosaic.tsx): a tile's area is the player's share of the points */
   const mosaic = $("mosaic");
+  const SUJEFA = { kaspar: 3, mari: 2, liisa: 1, jaan: 0 };
   const tiles = {};
   const totals = seasonTotals();
   PLAYERS.forEach((p) => {
-    tiles[p.id] = el(`<div class="tile" style="background:${gradient(p.c)};color:${hsl(p.c.main)}"><span class="grain"></span><p class="tn">${p.name}</p><p class="ts">${totals[p.id]}</p></div>`);
+    tiles[p.id] = el(`<div class="tile" style="background:${gradient(p.c)};color:${hsl(p.c.main)}"><span class="grain"></span><div class="tl"><p class="tn">${p.name}</p><span class="suj"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15"/></svg>${SUJEFA[p.id] ?? 0}</span></div><p class="ts">${totals[p.id]}</p></div>`);
   });
   const rowEls = [el(`<div class="mrow"></div>`), el(`<div class="mrow"></div>`)];
   mosaic.append(...rowEls);

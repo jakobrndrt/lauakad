@@ -1,118 +1,94 @@
-import "./landing.css";
+import "./lugu.css";
 
 const BASE = import.meta.env.BASE_URL;
-const ART = `${BASE}app/art`;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// people who installed the app keep landing in the app, not on this page
-if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
-  location.replace(`${BASE}app/`);
-}
+// installed app users go straight to the app
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) location.replace(`${BASE}app/`);
 document.documentElement.classList.add("js");
 
-/* ---------------------------------------------------------------- demo */
+$$(".split span").forEach((s, i) => s.style.setProperty("--i", i));
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+$$(".rv").forEach((n, i) => { n.style.setProperty("--d", `${(i % 3) * 90}ms`); io.observe(n); });
 
-import { mountDemo, mountStoryPreview } from "./demo.js";
-const demoHint = document.getElementById("demoHint");
-mountDemo(document.getElementById("screen"), demoHint);
-mountStoryPreview(document.getElementById("storyPreview"));
+/* ---- the scroll story: real screens of the real app, one moment at a time ---- */
+// scene = which caption; tap = where a finger goes next (share of the screen), taken from the real screens
+const STATES = [
+  { scene: 0, tap: [0.5, 0.15] },       // shelf: open Catan
+  { scene: 0, tap: [0.5, 0.52] },       // game: Alusta mängu
+  { scene: 1, tap: [0.73, 0.81] },      // who starts
+  { scene: 1, tap: [0.7, 0.93] },       // the timer runs: Lõpeta
+  { scene: 2, tap: [0.5, 0.505] },      // game over: who won?
+  { scene: 2, tap: [0.5, 0.4] },
+  { scene: 2, tap: [0.5, 0.185] },
+  { scene: 2, tap: [0.5, 0.93] },       // save
+  { scene: 2, burst: true },            // saved
+  { scene: 3, tap: [0.27, 0.133] },     // standings: Viimane õhtu
+  ...Array.from({ length: 9 }, () => ({ scene: 4 })),
+];
+const BURST_AT = 8;
+const N = STATES.length;
+const layers = $$(".layer");
+const accents = $$(".accents img"), caps = $$(".cap"), dots = $$(".dots li"), bgs = $$(".bgs i");
+const scrolly = $(".scrolly"), device = $("#device"), tapEl = $("#tap");
+scrolly.style.setProperty("--n", N);
+let scene = -1, burstDone = false;
+const setScene = (s) => { if (s === scene) return; scene = s; caps.forEach((c, k) => c.classList.toggle("on", k === s)); dots.forEach((d, k) => d.classList.toggle("on", k === s)); accents.forEach((a, k) => a.classList.toggle("on", k === s)); };
+setScene(0);
+layers[0].style.opacity = 1;
+// decode every screen up front so none of them pops in while you scroll
+layers.forEach((l) => (l.decode ? l.decode().catch(() => {}) : 0));
 
-/* ---------------------------------------------------------------- page chrome */
-
-const nav = document.getElementById("nav");
-const sticky = document.getElementById("stickyCta");
-const heroCta = document.querySelector('[data-cta="hero"]');
-const finalSection = document.querySelector(".final");
-const onScroll = () => nav.classList.toggle("solid", scrollY > 24);
-onScroll();
-addEventListener("scroll", onScroll, { passive: true });
-
-// the floating button appears once the hero button is gone and leaves again at the closing section
-let heroGone = false;
-let atEnd = false;
-const syncSticky = () => {
-  const on = heroGone && !atEnd;
-  sticky.classList.toggle("show", on);
-  document.body.classList.toggle("sticky-on", on);
-};
-new IntersectionObserver(([e]) => { heroGone = !e.isIntersecting && e.boundingClientRect.top < 0; syncSticky(); }).observe(heroCta);
-new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; syncSticky(); }, { threshold: 0.15 }).observe(finalSection);
-
-// reveal on scroll
-const io = new IntersectionObserver((entries) => {
-  entries.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-  });
-}, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-document.querySelectorAll(".reveal").forEach((n, i) => {
-  n.style.setProperty("--d", `${(i % 3) * 70}ms`);
-  io.observe(n);
-});
-
-// the strip of clay pictures: two rows, each list twice so the loop has no seam
-const SLUGS = ["catan","azul","splendor","uno","dos","rummy","tiivulised","planet","pikoko","metsas","monopoly-deal","7-wonders","carcassonne","game-of-trains","6-votab","codenames-duet","courtisans","dobble","got-five","halli-galli","hues-and-cues","magic-keys","mmm-juust","outfoxed","pakapikk","qork","saboteur","the-mind","who-did-it","stone-age"];
-document.querySelectorAll(".track").forEach((t, row) => {
-  const list = row ? [...SLUGS].reverse() : SLUGS;
-  const half = Math.ceil(list.length / 2);
-  const mine = row ? list.slice(half) : list.slice(0, half);
-  const set = [...mine, ...mine];
-  set.forEach((s) => {
-    const img = new Image();
-    img.src = `${ART}/${s}/12.webp`;
-    img.alt = "";
-    img.loading = "lazy";
-    img.width = img.height = 120;
-    t.append(img);
-  });
-});
-
-// confetti in the closing section: cheap CSS pieces
-const cf = document.querySelector(".confetti-bg");
-if (cf && !reduce) {
-  const cols = ["#ffb84d", "#ff6b57", "#f06aa8", "#6aa8ff", "#7ed6a0"];
-  for (let i = 0; i < 26; i++) {
-    const p = document.createElement("i");
-    p.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-duration:${6 + Math.random() * 6}s;animation-delay:${-Math.random() * 10}s;opacity:${0.35 + Math.random() * 0.5}`;
-    cf.append(p);
-  }
+let confettiFn;
+async function burst() {
+  const canvas = $("#confetti");
+  if (reduce) return;
+  confettiFn ??= (await import("canvas-confetti")).default.create(canvas, { resize: true, useWorker: false });
+  const o = { particleCount: 70, spread: 80, startVelocity: 38, ticks: 140, scalar: 1, colors: ["#ffc46e", "#ff8f6b", "#f58fb0", "#7fb4ff", "#2a1f14"], origin: { x: 0.5, y: 0.45 } };
+  confettiFn(o); setTimeout(() => confettiFn({ ...o, particleCount: 40, spread: 120, startVelocity: 28 }), 140);
 }
 
-// "Keeruta": the same idea as the app's game spinner, in miniature
-const spinBtn = document.getElementById("spinBtn");
-const spinImg = document.getElementById("spinImg");
-const spinOut = document.getElementById("spinOut");
-const PICKS = [["Catan", "catan"], ["Azul", "azul"], ["Splendor", "splendor"], ["Uno", "uno"], ["Saboteur", "saboteur"], ["Outfoxed", "outfoxed"], ["Dobble", "dobble"], ["Mmm! Juust", "mmm-juust"], ["The Mind", "the-mind"], ["Pikoko", "pikoko"]];
-let spinning = false;
-spinBtn.addEventListener("click", () => {
-  if (spinning) return;
-  spinning = true;
-  spinBtn.disabled = true;
-  const final = Math.floor(Math.random() * PICKS.length);
-  let i = Math.floor(Math.random() * PICKS.length), delay = 70, n = 0;
-  const steps = reduce ? 1 : 16 + ((final - i + PICKS.length) % PICKS.length);
-  const tick = () => {
-    i = (i + 1) % PICKS.length;
-    spinImg.src = `${ART}/${PICKS[i][1]}/12.webp`;
-    spinOut.textContent = PICKS[i][0];
-    spinImg.animate?.([{ transform: "translateY(-10px) scale(0.9)" }, { transform: "none" }], { duration: Math.max(80, delay), easing: "ease-out" });
-    if (++n < steps) { delay *= 1.12; setTimeout(tick, delay); }
-    else {
-      spinOut.textContent = `Täna mängime: ${PICKS[i][0]}!`;
-      spinImg.animate?.([{ transform: "scale(0.7) rotate(-12deg)" }, { transform: "scale(1.15) rotate(6deg)", offset: 0.6 }, { transform: "none" }], { duration: 700, easing: "cubic-bezier(0.3, 1.5, 0.5, 1)" });
-      spinBtn.textContent = "Keeruta uuesti";
-      spinBtn.disabled = false;
-      spinning = false;
-    }
-  };
-  tick();
-});
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+let loop = false, shown = -1, shownBlend = -1, sp = clamp01(-scrolly.getBoundingClientRect().top / Math.max(1, scrolly.offsetHeight - innerHeight));
+function story() {
+  const vh = innerHeight, r = scrolly.getBoundingClientRect();
+  const target = clamp01(-r.top / (r.height - vh));
+  sp += (target - sp) * 0.16; if (Math.abs(target - sp) < 0.0004) sp = target; else if (!loop) { loop = true; requestAnimationFrame(() => { loop = false; story(); }); }
+  const prog = sp;
+  const pos = Math.min(N - 1e-4, prog * N);
+  const i = Math.floor(pos), f = pos - i;
+  const blend = i < N - 1 ? smooth(0.66, 0.9, f) : 0;
+  { const wide = i < N - 1 ? smooth(0.25, 1, f) : 0, sPos = STATES[i].scene * (1 - wide) + STATES[Math.min(N - 1, i + 1)].scene * wide; bgs.forEach((b, k) => { b.style.opacity = Math.max(0, 1 - Math.abs(sPos - k)).toFixed(3); }); }
+  if (i !== shown || Math.abs(blend - shownBlend) > 0.002) {
+    layers.forEach((l, k) => {
+      if (k === i) { l.style.opacity = 1; l.style.transform = `scale(${1 - blend * 0.015})`; l.style.zIndex = 1; }
+      else if (k === i + 1) { l.style.opacity = blend; l.style.transform = `scale(${1.02 - blend * 0.02})`; l.style.zIndex = 2; }
+      else { l.style.opacity = 0; l.style.zIndex = 0; }
+    });
+    shown = i; shownBlend = blend;
+    setScene(STATES[blend > 0.5 ? i + 1 : i].scene);
+    // the colour behind the phone glides from one scene to the next over a long stretch of scroll, never switches
+    const wide = i < N - 1 ? smooth(0.25, 1, f) : 0, sPos = STATES[i].scene * (1 - wide) + STATES[Math.min(N - 1, i + 1)].scene * wide;
+    bgs.forEach((b, k) => { b.style.opacity = Math.max(0, 1 - Math.abs(sPos - k)); });
+    const cur = blend > 0.5 ? i + 1 : i;
+    if (STATES[cur].burst && !burstDone) { burstDone = true; burst(); }
+    if (cur < BURST_AT) burstDone = false;
+  }
+  // the finger: appears on the screen it is about to tap, presses, and fades as the next screen arrives
+  const t = STATES[i].tap;
+  if (t && i < N - 1) {
+    const a = smooth(0.12, 0.35, f) * (1 - smooth(0.66, 0.84, f));
+    const press = 1 - 0.16 * smooth(0.5, 0.58, f) * (1 - smooth(0.6, 0.68, f));
+    tapEl.style.left = `${t[0] * 100}%`; tapEl.style.top = `${t[1] * 100}%`;
+    tapEl.style.opacity = a; tapEl.style.transform = `scale(${press})`;
+  } else tapEl.style.opacity = 0;
+}
 
-// pass it on: the share sheet on phones, the link on the clipboard elsewhere
-const shareBtn = document.getElementById("shareBtn");
-shareBtn.addEventListener("click", async () => {
-  const data = { title: "Lauakad", text: "Lauamängude pingerida sõpradega. Tasuta.", url: location.origin + BASE };
-  try {
-    if (navigator.share) await navigator.share(data);
-    else { await navigator.clipboard.writeText(data.url); shareBtn.textContent = "Link kopeeritud"; }
-  } catch { /* cancelled */ }
-});
+const chrome = () => {};
+let ticking = false;
+const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; chrome(); story(); }); };
+addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
+chrome(); story();
