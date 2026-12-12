@@ -22,7 +22,7 @@ for (const [day, games] of NIGHTS2) games.forEach((gn, gi) => {
 const PART_B = process.argv[3] === "b";
 if (PART_B) { const g = gameRows.find((x) => x.name === "Catan"); const round = 3; [2, 1, 3, 4].forEach((sc, pi) => rows.push({ id: idf("d", rows.length + 1), game_id: g.id, player_id: playerRows[pi].id, round_number: round, score: sc, created_at: "2026-12-11T19:30:00+02:00" })); }
 const days = NIGHTS2.map(([d]) => ({ played_on: d, created_at: `${d}T12:00:00Z`, group_id: idf("c", 1) })).reverse();
-await installMock(ctx, { group: makeGroup(), players: playerRows, games: gameRows, scores: rows, days });
+await installMock(ctx, { group: makeGroup(), players: playerRows.map((p, i) => ({ ...p, color: ["green", "purple", "red", "blue"][i] })), games: gameRows, scores: rows, days });
 await ctx.addInitScript(([k, s]) => { localStorage.setItem(k, s); localStorage.setItem("lauakad.launchDay", "2026-12-11"); }, [SESSION_KEY, JSON.stringify(fakeSession(false))]);
 await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".z-\\[10010\\]{display:none!important}"; document.head.appendChild(s); }));
 const p = await ctx.newPage();

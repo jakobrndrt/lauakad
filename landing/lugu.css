@@ -88,14 +88,14 @@ h1, h2 { font-family: var(--heading); font-weight: 800; letter-spacing: -.035em;
 .faq p { padding: 0 24px 24px; color: var(--muted); margin-top: -6px; }
 
 /* the closing call to action */
-.final { position: relative; margin: 0; padding: 120px 0 132px; text-align: center; overflow: clip; background: linear-gradient(160deg, #ffd9a0 0%, #ffb08a 48%, #f6a0bd 100%); border-radius: 44px 44px 0 0; }
+.final { position: relative; margin: 0; padding: 120px 0 0; text-align: center; overflow: clip; background: linear-gradient(160deg, #ffd9a0 0%, #ffb08a 48%, #f6a0bd 100%); border-radius: 44px 44px 0 0; }
 .final-in { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 34px; }
 .final h2 { font-size: clamp(34px, 9.4vw, 72px); max-width: 11em; }
 .final .micro { color: rgba(42,31,20,.7); }
 .cta.dark { box-shadow: 0 24px 44px -18px rgba(42,31,20,.6); }
 .fl { position: absolute; z-index: 1; filter: drop-shadow(0 22px 20px rgba(90,40,20,.28)); animation: bob 8s ease-in-out infinite; }
 .ff1 { width: clamp(84px, 17vw, 190px); left: 5%; top: 14%; --r: -10deg; } .ff2 { width: clamp(80px, 15vw, 170px); right: 5%; bottom: 10%; --r: 12deg; animation-delay: -3s; } .ff3 { width: clamp(60px, 11vw, 120px); right: 14%; top: 10%; --r: 8deg; animation-delay: -5s; }
-.foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 22px var(--pad) calc(26px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; background: var(--bg); } .foot a { color: var(--ink); font-weight: 700; }
+.foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 22px var(--pad) calc(26px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; background: none; position: relative; z-index: 2; margin-top: 64px; color: rgba(42,31,20,.72); } .foot a { color: var(--ink); font-weight: 700; }
 
 /* motion */
 .js .rv { opacity: 0; transform: translateY(26px); filter: blur(8px); transition: opacity .9s var(--out), transform 1s var(--out), filter .8s var(--out); transition-delay: var(--d, 0ms); }

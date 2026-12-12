@@ -52,10 +52,12 @@ async function burst() {
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-let shown = -1, shownBlend = -1;
+let loop = false, shown = -1, shownBlend = -1, sp = clamp01(-scrolly.getBoundingClientRect().top / Math.max(1, scrolly.offsetHeight - innerHeight));
 function story() {
   const vh = innerHeight, r = scrolly.getBoundingClientRect();
-  const prog = clamp01(-r.top / (r.height - vh));
+  const target = clamp01(-r.top / (r.height - vh));
+  sp += (target - sp) * 0.16; if (Math.abs(target - sp) < 0.0004) sp = target; else if (!loop) { loop = true; requestAnimationFrame(() => { loop = false; story(); }); }
+  const prog = sp;
   const pos = Math.min(N - 1e-4, prog * N);
   const i = Math.floor(pos), f = pos - i;
   const blend = i < N - 1 ? smooth(0.66, 0.9, f) : 0;
@@ -90,9 +92,9 @@ const nav = $("#nav"); let lastY = scrollY;
 function chrome() {
   const y = scrollY, vh = innerHeight, r = scrolly.getBoundingClientRect();
   nav.classList.toggle("solid", y > 24);
-  const inStory = r.top < 0 && r.bottom > vh;
-  if (y > lastY + 4 && y > 500 && !inStory) nav.classList.add("hide");
-  if (y < lastY - 4 || inStory) nav.classList.remove("hide");
+  const inStory = r.top < 120 && r.bottom > 120;
+  if (inStory || (y > lastY + 4 && y > 500)) nav.classList.add("hide");
+  else if (y < lastY - 4) nav.classList.remove("hide");
   lastY = y;
 }
 let ticking = false;
