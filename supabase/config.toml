@@ -3,3 +3,7 @@ project_id = "lauakad"
 # Read-only MCP server. It checks its own private key (secret LAUAKAD_MCP_KEY), not a Supabase login.
 [functions.lauakad-mcp]
 verify_jwt = false
+
+# Push digest to the phone. Checks its own private key (LAUAKAD_MCP_KEY), not a Supabase login.
+[functions.lauakad-digest]
+verify_jwt = false

@@ -107,3 +107,10 @@ Lauakad counts a few events in its own database (`public.events`): no cookies, n
 The app reports `app_open` and `game_logged` (with the game night and, once groups exist, the group id). Only the project owner can read them.
 In the Supabase SQL editor run `select * from analytics_second_night;` (groups that logged a second night within 14 days of their first, by week)
 or `select * from analytics_landing_funnel;`. Code: `src/lib/analytics.ts`.
+
+### Visits and signups on your phone
+
+`lauakad-mcp` also has `get_activity` (landing visits, "Loo oma grupp" clicks, app opens, groups created or joined, games logged). For push notifications
+the function `lauakad-digest` sends a daily summary (workflow `.github/workflows/digest.yml`, 20:00 Tallinn) and an instant "new group" ping through
+[ntfy](https://ntfy.sh). Setup: `supabase secrets set NTFY_TOPIC=<a long secret name>`, `supabase functions deploy lauakad-digest --no-verify-jwt`,
+subscribe to that topic in the ntfy app, add the GitHub secret `LAUAKAD_MCP_KEY`, and run `supabase/migrations/20261213000000_activity_digest.sql` (fill in the two placeholders first).
