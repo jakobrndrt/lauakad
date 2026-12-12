@@ -17,9 +17,9 @@ begin
   select topic into t from public.notify_settings where id = 1;
   if t is null then return; end if;
   perform net.http_post(
-    url := 'https://ntfy.sh/' || t,
-    headers := jsonb_build_object('Title', title, 'Tags', tags, 'Content-Type', 'text/plain; charset=utf-8'),
-    body := convert_to(body, 'UTF8')
+    url := 'https://ntfy.sh',
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    body := jsonb_build_object('topic', t, 'title', title, 'message', body, 'tags', jsonb_build_array(tags))
   );
 end $$;
 revoke all on function public.ntfy(text, text, text) from public, anon, authenticated;
