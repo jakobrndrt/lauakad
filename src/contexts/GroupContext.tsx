@@ -6,7 +6,11 @@ interface GroupContextType {
   /** owners and editors may change data; viewers only look */
   canEdit: boolean;
   isOwner: boolean;
+  /** same group, new details (renamed, new code) */
   setGroup: (group: Group) => void;
+  /** another group: forgets the old one's data and loads the new one */
+  switchTo: (group: Group) => void;
+  isAnonymous: boolean;
   signOut: () => Promise<void>;
 }
 

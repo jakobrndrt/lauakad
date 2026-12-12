@@ -216,6 +216,16 @@ export const SCENARIOS = [
     },
   },
   {
+    flow: "group", signedIn: true,
+    state: () => ({ ...full(), groups: [{ id: makeGroup().id, name: "Reede õhtu", role: "owner" }, { id: "g2", name: "Pühapäeva pere", role: "editor" }, { id: "g3", name: "Töökaaslased", role: "viewer" }] }),
+    run: async (page, shot) => {
+      await settle(page, 1500);
+      await tap(page, "Grupp ");
+      await settle(page, 1000);
+      await shot("group-switcher", "Your groups", "Switch between groups, add a new one or join with a code");
+    },
+  },
+  {
     flow: "group", signedIn: true, state: () => ({ ...full(), group: makeGroup("editor") }),
     run: async (page, shot) => {
       await settle(page, 1500);

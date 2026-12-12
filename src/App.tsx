@@ -121,6 +121,17 @@ const App = () => {
   // events carry the group's id, never its room code
   useEffect(() => setAnalyticsGroup(group?.id ?? null), [group?.id]);
 
+  const switchTo = useCallback((next: Group) => {
+    // everything cached belongs to the old group
+    clearCache();
+    players.splice(0, players.length);
+    setPlayersReady(false);
+    setPlayerCount(-1);
+    queryClient.clear();
+    writeCache("group", next);
+    setGroup(next);
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
   }, []);
@@ -152,7 +163,7 @@ const App = () => {
   if (group === null) {
     // a visitor without a group joins; someone with an email account starts one
     if (isAnonymous || entry.code || entry.invite) return <Welcome entry={entry} onJoined={setGroup} />;
-    return <Onboarding group={null} onGroup={setGroup} onPlayers={() => undefined} signOut={signOut} />;
+    return <Onboarding group={null} onGroup={switchTo} onPlayers={() => undefined} signOut={signOut} />;
   }
 
   // with players from the last visit, a failed refresh is not worth an error screen
@@ -187,7 +198,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <GroupProvider value={{ group, canEdit: group.role !== "viewer", isOwner, setGroup, signOut }}>
+        <GroupProvider value={{ group, canEdit: group.role !== "viewer", isOwner, setGroup, switchTo, isAnonymous, signOut }}>
           <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Backdrop />
             <GamesProvider key={group.id}>
