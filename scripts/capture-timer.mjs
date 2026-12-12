@@ -67,7 +67,7 @@ await w(1500);
 await p.locator("[aria-label^='Vaheta leht']").count().then(async (c) => { if (c) await p.locator("[aria-label^='Vaheta leht']").click(); }); await w(2600);
 await shot("standings", btn("Viimane õhtu"));
 await btn("Viimane õhtu").click(); await w(2600);
-for (let i = 1; i <= 7; i++) {
+for (let i = 1; i <= 14; i++) {
   await shot(`story-${i}`);
   const nx = p.getByRole("button", { name: "Järgmine" }); if (!(await nx.count())) break;
   await nx.click(); await w(2300);

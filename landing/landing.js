@@ -26,7 +26,7 @@ const STATES = [
   { scene: 2, tap: [0.5, 0.93] },       // save
   { scene: 2, burst: true },            // saved
   { scene: 3, tap: [0.27, 0.133] },     // standings: Viimane õhtu
-  { scene: 4 }, { scene: 4 }, { scene: 4 }, { scene: 4 }, { scene: 4 },
+  ...Array.from({ length: 9 }, () => ({ scene: 4 })),
 ];
 const BURST_AT = 8;
 const N = STATES.length;
@@ -87,16 +87,7 @@ function story() {
   } else tapEl.style.opacity = 0;
 }
 
-/* ---- page chrome: the navbar firms up on scroll and tucks away on the way down ---- */
-const nav = $("#nav"); let lastY = scrollY;
-function chrome() {
-  const y = scrollY, vh = innerHeight, r = scrolly.getBoundingClientRect();
-  nav.classList.toggle("solid", y > 24);
-  const inStory = r.top < 120 && r.bottom > 120;
-  if (inStory || (y > lastY + 4 && y > 500)) nav.classList.add("hide");
-  else if (y < lastY - 4) nav.classList.remove("hide");
-  lastY = y;
-}
+const chrome = () => {};
 let ticking = false;
 const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; chrome(); story(); }); };
 addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
