@@ -17,7 +17,9 @@ export function groupError(error: unknown): string {
   const text = String((error as { message?: unknown })?.message ?? error ?? "");
   if (text.includes("unknown_code")) return "Sellist koodi ei leitud. Kontrolli, kas kood on õige.";
   if (text.includes("unknown_invite")) return "See kutse ei kehti enam. Küsi uut linki.";
-  if (text.includes("already_in_group")) return "See konto on juba teises grupis. Logi enne välja.";
+  if (text.includes("not_a_member")) return "Sa ei kuulu sellesse gruppi.";
+  if (text.includes("owner_cannot_leave")) return "Looja ei saa oma gruppi maha jätta.";
+  if (text.includes("account_required")) return "Uue grupi loomiseks on vaja e-posti kontot.";
   if (text.includes("bad_name")) return "Nimi peab olema 1 kuni 60 märki.";
   if (text.includes("owner_only")) return "Seda saab teha ainult grupi looja.";
   if (/anonymous/i.test(text) && /disabled|not enabled/i.test(text)) return "Külalise sisselogimine pole Supabases sisse lülitatud.";
@@ -38,9 +40,21 @@ export async function fetchMyGroup(): Promise<Group | null> {
   return group;
 }
 
+export interface GroupSummary {
+  id: string;
+  name: string;
+  role: Role;
+}
+
+export async function fetchMyGroups(): Promise<GroupSummary[]> {
+  const { data, error } = await supabase.rpc("my_groups" as never);
+  if (error) throw error;
+  return (data as unknown as GroupSummary[]) ?? [];
+}
+
 export const cachedGroup = () => readCache<Group>("group");
 
-const call = async (fn: "create_group" | "join_with_code" | "join_with_invite" | "rename_group" | "reset_group_codes", args?: Record<string, string>) => {
+const call = async (fn: "create_group" | "switch_group" | "leave_group" | "join_with_code" | "join_with_invite" | "rename_group" | "reset_group_codes", args?: Record<string, string>) => {
   const { data, error } = await supabase.rpc(fn as never, args as never);
   if (error) throw error;
   const group = data as unknown as Group;
@@ -51,6 +65,8 @@ const call = async (fn: "create_group" | "join_with_code" | "join_with_invite" |
 export const createGroup = (name: string) => call("create_group", { group_name: name });
 export const joinWithCode = (code: string) => call("join_with_code", { room_code: code });
 export const joinWithInvite = (token: string) => call("join_with_invite", { token });
+export const switchGroup = (id: string) => call("switch_group", { target: id });
+export const leaveGroup = (id: string) => call("leave_group", { target: id });
 export const renameGroup = (name: string) => call("rename_group", { new_name: name });
 export const resetGroupCodes = () => call("reset_group_codes");
 

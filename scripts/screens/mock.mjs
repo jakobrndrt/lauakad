@@ -87,6 +87,7 @@ export async function installMock(context, state) {
       const failure = state.rpcError?.[fn];
       if (failure) return json({ message: failure, code: "P0001" }, 400);
       if (fn === "my_group") return json(state.group);
+      if (fn === "my_groups") return json(state.groups ?? (state.group ? [{ id: state.group.id, name: state.group.name, role: state.group.role }] : []));
       if (state.groupAfter && ["create_group", "join_with_code", "join_with_invite"].includes(fn)) return json(state.groupAfter);
       return json(state.group ?? makeGroup());
     }

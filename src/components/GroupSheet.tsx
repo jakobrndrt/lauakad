@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Check } from "@/lib/icons";
 import { useGroup } from "@/contexts/GroupContext";
-import { codeUrl, groupError, inviteUrl, renameGroup, resetGroupCodes } from "@/lib/group";
+import { codeUrl, createGroup, fetchMyGroups, groupError, inviteUrl, joinWithCode, renameGroup, resetGroupCodes, switchGroup, type GroupSummary } from "@/lib/group";
+import { readPending } from "@/lib/pendingScores";
+import { track } from "@/lib/analytics";
 import { fieldClass } from "@/components/AuthShell";
 
 interface Props {
@@ -15,7 +17,11 @@ const ROLE = { owner: "Looja", editor: "Mängija", viewer: "Vaatleja" } as const
 
 /** The group at a glance: how a friend joins, who may change what, and how to leave. */
 const GroupSheet = ({ open, onOpenChange }: Props) => {
-  const { group, isOwner, canEdit, setGroup, signOut } = useGroup();
+  const { group, isOwner, canEdit, setGroup, switchTo, isAnonymous, signOut } = useGroup();
+  const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [adding, setAdding] = useState<"new" | "code" | null>(null);
+  const [addValue, setAddValue] = useState("");
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [name, setName] = useState(group.name);
   const [renaming, setRenaming] = useState(false);
@@ -43,6 +49,33 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
     }
   };
 
+  useEffect(() => {
+    if (open) fetchMyGroups().then(setGroups).catch(() => undefined);
+  }, [open, group.id]);
+
+  // rounds still waiting to be sent belong to this group, so they go first
+  const guard = () => {
+    if (readPending().length === 0) return true;
+    setProblem("Mõned tulemused ootavad saatmist. Oota, kuni need on kohal, siis vaheta gruppi.");
+    return false;
+  };
+
+  const change = async (action: () => Promise<typeof group>, event?: "group_created" | "group_joined") => {
+    if (!guard()) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      const next = await action();
+      if (event) track(event);
+      onOpenChange(false);
+      switchTo(next);
+    } catch (error) {
+      console.error("Switching group failed:", error);
+      setProblem(groupError(error));
+      setBusy(false);
+    }
+  };
+
   const card = "rounded-[22px] bg-card p-4 shadow-[0_8px_22px_-14px_rgba(60,35,15,0.5)]";
   const label = "text-body-sm font-medium text-muted-foreground";
 
@@ -56,6 +89,58 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
               {ROLE[group.role]}
               {!canEdit && " · saad tulemusi ainult vaadata"}
             </p>
+          </div>
+
+          <div className={card}>
+            <p className={label}>Sinu grupid</p>
+            <ul className="mt-1">
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => (g.id === group.id ? undefined : void change(() => switchGroup(g.id)))}
+                    className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 text-left active:bg-muted"
+                  >
+                    <span className="min-w-0 flex-1 truncate font-heading text-body font-bold">{g.name}</span>
+                    <span className="text-caption text-muted-foreground">{ROLE[g.role]}</span>
+                    <span className="flex size-5 items-center justify-center">{g.id === group.id && <Check />}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {adding ? (
+              <form
+                className="mt-2 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (adding === "new") void change(() => createGroup(addValue), "group_created");
+                  else void change(() => joinWithCode(addValue), "group_joined");
+                }}
+              >
+                <input
+                  autoFocus
+                  value={addValue}
+                  onChange={(e) => setAddValue(adding === "code" ? e.target.value.toUpperCase() : e.target.value)}
+                  maxLength={adding === "code" ? 8 : 60}
+                  aria-label={adding === "new" ? "Uue grupi nimi" : "Grupi kood"}
+                  placeholder={adding === "new" ? "nt Pühapäeva pere" : "Grupi kood"}
+                  className={`${fieldClass} ${adding === "code" ? "text-center tracking-[0.2em]" : ""}`}
+                />
+                <Button disabled={busy || !addValue.trim()}>{adding === "new" ? "Loo" : "Liitu"}</Button>
+              </form>
+            ) : (
+              <div className="mt-1 flex flex-col">
+                {!isAnonymous && (
+                  <Button variant="ghost" className="w-full justify-start" onClick={() => setAdding("new")}>
+                    Lisa uus grupp
+                  </Button>
+                )}
+                <Button variant="ghost" className="w-full justify-start" onClick={() => setAdding("code")}>
+                  Liitu koodiga
+                </Button>
+              </div>
+            )}
           </div>
 
           {group.code && (
