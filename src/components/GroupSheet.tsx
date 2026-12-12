@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Check } from "@/lib/icons";
+import { supabase } from "@/integrations/supabase/client";
 import { useGroup } from "@/contexts/GroupContext";
 import { codeUrl, createGroup, fetchMyGroups, groupError, inviteUrl, joinWithCode, renameGroup, resetGroupCodes, switchGroup, type GroupSummary } from "@/lib/group";
 import { readPending } from "@/lib/pendingScores";
@@ -21,6 +22,8 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [adding, setAdding] = useState<"new" | "code" | null>(null);
   const [addValue, setAddValue] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [name, setName] = useState(group.name);
@@ -111,13 +114,28 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
             </ul>
             {adding ? (
               <form
-                className="mt-2 flex gap-2"
+                className={`mt-2 ${adding === "new" && isAnonymous ? "space-y-2" : "flex gap-2"}`}
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (adding === "new") void change(() => createGroup(addValue), "group_created");
+                  if (adding === "new")
+                    void change(async () => {
+                      if (isAnonymous) {
+                        // a guest becomes an account with an email; the groups already joined stay
+                        const { error } = await supabase.auth.updateUser({ email: email.trim(), password });
+                        if (error) throw error;
+                      }
+                      return createGroup(addValue);
+                    }, "group_created");
                   else void change(() => joinWithCode(addValue), "group_joined");
                 }}
               >
+                {adding === "new" && isAnonymous && (
+                  <div className="space-y-2">
+                    <p className="text-body-sm text-muted-foreground">Oma grupi loomiseks on vaja e-posti ja parooli. Praegused grupid jäävad alles.</p>
+                    <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-post" aria-label="E-post" className={fieldClass} />
+                    <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Parool (vähemalt 6 märki)" aria-label="Parool" className={fieldClass} />
+                  </div>
+                )}
                 <input
                   autoFocus
                   value={addValue}
@@ -127,15 +145,13 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
                   placeholder={adding === "new" ? "nt Pühapäeva pere" : "Grupi kood"}
                   className={`${fieldClass} ${adding === "code" ? "text-center tracking-[0.2em]" : ""}`}
                 />
-                <Button disabled={busy || !addValue.trim()}>{adding === "new" ? "Loo" : "Liitu"}</Button>
+                <Button disabled={busy || !addValue.trim() || (adding === "new" && isAnonymous && (!email.trim() || password.length < 6))}>{adding === "new" ? "Loo" : "Liitu"}</Button>
               </form>
             ) : (
               <div className="mt-1 flex flex-col">
-                {!isAnonymous && (
-                  <Button variant="ghost" className="w-full justify-start" onClick={() => setAdding("new")}>
-                    Lisa uus grupp
-                  </Button>
-                )}
+                <Button variant="ghost" className="w-full justify-start" onClick={() => setAdding("new")}>
+                  Lisa uus grupp
+                </Button>
                 <Button variant="ghost" className="w-full justify-start" onClick={() => setAdding("code")}>
                   Liitu koodiga
                 </Button>
