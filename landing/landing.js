@@ -9,6 +9,22 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) location.replace(`${BASE}app/`);
 document.documentElement.classList.add("js");
 
+// cookieless visit counting: a random id that lives only until the page closes (see src/lib/analytics.ts)
+const SB = import.meta.env.VITE_SUPABASE_URL, SK = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const visit = Math.random().toString(36).slice(2, 12);
+const track = (name, props = {}) => {
+  if (!SB || !SK || location.hostname === "localhost") return;
+  try {
+    fetch(`${SB}/rest/v1/events`, {
+      method: "POST", keepalive: true,
+      headers: { apikey: SK, Authorization: `Bearer ${SK}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ name, visit, props }),
+    }).catch(() => {});
+  } catch { /* never in the way */ }
+};
+track("landing_view");
+document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-cta]"); if (a) track("cta_click", { where: a.dataset.cta }); });
+
 $$(".split span").forEach((s, i) => s.style.setProperty("--i", i));
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
 $$(".rv").forEach((n, i) => { n.style.setProperty("--d", `${(i % 3) * 90}ms`); io.observe(n); });

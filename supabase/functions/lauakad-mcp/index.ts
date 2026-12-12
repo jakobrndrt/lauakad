@@ -5,6 +5,7 @@ import {
   type Data, type GameRow, type PlayerRow, type ScoreRow, type SujefaRow,
   currentYear, getNights, getPlays, inSeason, nameOf, nightSummary, playerStats, standings, getTotals,
 } from "./stats.ts";
+import { activity } from "./activity.ts";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const CORS = {
@@ -105,9 +106,15 @@ const TOOLS = [
     description: "One player's plays, wins, win rate, average place in big games, per-game record, nights played and sujefa wins.",
     inputSchema: { type: "object", required: ["player"], properties: { player: { type: "string" }, season: seasonArg } },
   },
+  {
+    name: "get_activity",
+    description: "How the Lauakad site and app are doing: landing page visits, clicks on Loo oma grupp, app opens, groups created or joined, games logged, for the last N days and the N days before. Not about one group's scores.",
+    inputSchema: { type: "object", properties: { days: { type: "integer", minimum: 1, maximum: 90, description: "Days to look back (default 7)" } } },
+  },
 ];
 
 const call = async (name: string, args: Record<string, unknown>) => {
+  if (name === "get_activity") return await activity(Math.min(Math.max(Number(args.days ?? 7), 1), 90));
   const data = await load();
   const season = parseSeason(args.season);
   const label = season === null ? "all time" : String(season);
@@ -180,7 +187,7 @@ const handle = async (msg: any) => {
         protocolVersion: SUPPORTED.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED[0],
         capabilities: { tools: {} },
         serverInfo: { name: "lauakad", version: "0.1.0" },
-        instructions: "Lauakad is a board game score tracker for one friend group. Scores are placement points, so only who finished where matters. All tools are read-only. Texts in the app are Estonian; answer in the user's language.",
+        instructions: "Lauakad is a board game score tracker for one friend group. Scores are placement points, so only who finished where matters. All tools are read-only. get_activity reports site visits and signups, not scores. Texts in the app are Estonian; answer in the user's language.",
       });
     case "ping": return ok(id, {});
     case "tools/list": return ok(id, { tools: TOOLS.map((t) => ({ ...t, annotations: { readOnlyHint: true, openWorldHint: false } })) });
