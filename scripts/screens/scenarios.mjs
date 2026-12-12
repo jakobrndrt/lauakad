@@ -154,10 +154,10 @@ export const SCENARIOS = [
     flow: "games", signedIn: true, state: full, path: "/app/games",
     run: async (page, shot) => {
       await settle(page, 1800);
-      await shot("games", "Games shelf", "Swipe or tap the dots to move between pages");
-      await page.locator("[aria-label^='Vaheta leht']").click({ delay: 700 });
-      await settle(page, 700);
-      await shot("games-menu", "Hold the dots: season and sort menu");
+      await shot("games", "Games shelf", "Swipe or tap the bar to move between pages");
+      await page.getByRole("button", { name: "Ava menüü" }).click();
+      await settle(page, 900);
+      await shot("games-menu", "Bar opened: add, spin, sort and season");
     },
   },
   {

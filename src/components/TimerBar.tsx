@@ -17,7 +17,7 @@ const TimerBar = () => {
   const state = session.phase === "finished" ? "tulemus ootab" : session.phase === "paused" ? "paus" : game.name;
 
   return (
-    <div className="safe-area-bottom pointer-events-none fixed bottom-0 left-0 z-[9997] pb-5 pl-3.5">
+    <div className="pointer-events-none fixed left-0 z-[9997] pl-3.5" style={{ bottom: "calc(var(--bar-bottom) + 90px)" }}>
       <Link
         to="/timer"
         aria-label="Käimasolev mäng"
