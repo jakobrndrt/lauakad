@@ -11,5 +11,12 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "dist"),
     emptyOutDir: false,
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "landing/index.html"),
+        catan: path.resolve(__dirname, "landing/catan-punktid/index.html"),
+        tulemused: path.resolve(__dirname, "landing/lauamangude-tulemused/index.html"),
+      },
+    },
   },
 });
