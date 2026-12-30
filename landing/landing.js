@@ -22,8 +22,21 @@ const track = (name, props = {}) => {
     }).catch(() => {});
   } catch { /* never in the way */ }
 };
-track("landing_view");
-document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-cta]"); if (a) track("cta_click", { where: a.dataset.cta }); });
+// where the visit came from: ?utm_source / ?utm_medium / ?utm_campaign, else the referring site's host (never the full URL)
+const clip = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+const source = () => {
+  const q = new URLSearchParams(location.search);
+  const props = {};
+  const src = clip(q.get("utm_source") || q.get("src")), med = clip(q.get("utm_medium")), cam = clip(q.get("utm_campaign"));
+  if (src) props.src = src;
+  if (med) props.medium = med;
+  if (cam) props.campaign = cam;
+  if (!src && document.referrer) { try { const h = new URL(document.referrer).hostname.replace(/^www\./, ""); if (h && h !== location.hostname.replace(/^www\./, "")) props.ref = clip(h); } catch { /* ignore */ } }
+  return props;
+};
+const from = source();
+track("landing_view", from);
+document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-cta]"); if (a) track("cta_click", { where: a.dataset.cta, ...from }); });
 
 $$(".split span").forEach((s, i) => s.style.setProperty("--i", i));
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
@@ -51,7 +64,9 @@ const accents = $$(".accents img"), caps = $$(".cap"), dots = $$(".dots li"), bg
 const scrolly = $(".scrolly"), device = $("#device"), tapEl = $("#tap");
 scrolly.style.setProperty("--n", N);
 let scene = -1, burstDone = false;
-const setScene = (s) => { if (s === scene) return; scene = s; caps.forEach((c, k) => c.classList.toggle("on", k === s)); dots.forEach((d, k) => d.classList.toggle("on", k === s)); accents.forEach((a, k) => a.classList.toggle("on", k === s)); };
+const SCENES = ["shelf", "timer", "result", "standings", "wrap"];
+const seen = new Set();
+const setScene = (s) => { if (s === scene) return; scene = s; if (!seen.has(s)) { seen.add(s); track("demo_step", { step: s, label: SCENES[s] || String(s) }); if (s === SCENES.length - 1) track("demo_done"); } caps.forEach((c, k) => c.classList.toggle("on", k === s)); dots.forEach((d, k) => d.classList.toggle("on", k === s)); accents.forEach((a, k) => a.classList.toggle("on", k === s)); };
 setScene(0);
 layers[0].style.opacity = 1;
 // decode every screen up front so none of them pops in while you scroll
