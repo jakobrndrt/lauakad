@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import LegalLinks from "@/components/LegalLinks";
 import AuthShell, { fieldClass } from "@/components/AuthShell";
 import { supabase } from "@/integrations/supabase/client";
 import { setAnalyticsGroup, track } from "@/lib/analytics";
@@ -111,6 +112,7 @@ const Welcome = ({ entry, onJoined }: Props) => {
           <button type="button" className={link} onClick={() => back("signin")}>
             Mul on konto
           </button>
+          <LegalLinks />
         </div>
       </AuthShell>
     );
@@ -196,6 +198,7 @@ const Welcome = ({ entry, onJoined }: Props) => {
         <button type="button" className={link} onClick={() => back()}>
           Tagasi
         </button>
+        <LegalLinks signup={signup} />
       </form>
     </AuthShell>
   );

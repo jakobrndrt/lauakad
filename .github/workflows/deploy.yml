@@ -19,6 +19,9 @@ jobs:
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # optional: error monitoring stays off until this variable is set
+      VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      VITE_RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
       - name: Check settings

@@ -16,6 +16,8 @@ export default defineConfig({
         main: path.resolve(__dirname, "landing/index.html"),
         catan: path.resolve(__dirname, "landing/catan-punktid/index.html"),
         tulemused: path.resolve(__dirname, "landing/lauamangude-tulemused/index.html"),
+        privaatsus: path.resolve(__dirname, "landing/privaatsus/index.html"),
+        tingimused: path.resolve(__dirname, "landing/tingimused/index.html"),
       },
     },
   },
