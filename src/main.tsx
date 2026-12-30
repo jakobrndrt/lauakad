@@ -9,6 +9,7 @@ import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "./index.css";
 import { readSession } from "./lib/timerSession";
 import { trackAppOpen } from "./lib/analytics";
+import { initMonitoring } from "./lib/monitoring";
 
 // iOS only shows :active press states once something listens for touches
 document.addEventListener("touchstart", () => {}, { passive: true });
@@ -27,6 +28,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 }
 
 trackAppOpen();
+initMonitoring();
 
 createRoot(document.getElementById("root")!).render(
   <MotionConfig reducedMotion="user">

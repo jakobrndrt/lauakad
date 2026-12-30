@@ -7,6 +7,7 @@ import { useGroup } from "@/contexts/GroupContext";
 import { codeUrl, createGroup, fetchMyGroups, groupError, inviteUrl, joinWithCode, renameGroup, resetGroupCodes, switchGroup, type GroupSummary } from "@/lib/group";
 import { readPending } from "@/lib/pendingScores";
 import { track } from "@/lib/analytics";
+import LegalLinks from "@/components/LegalLinks";
 import { fieldClass } from "@/components/AuthShell";
 
 interface Props {
@@ -268,6 +269,7 @@ const GroupSheet = ({ open, onOpenChange }: Props) => {
               Logi välja
             </Button>
           )}
+          <LegalLinks />
         </div>
       </DrawerContent>
     </Drawer>
