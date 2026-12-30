@@ -1,0 +1,18 @@
+@import "./lugu.css";
+.g-top { padding: 22px 0; } .g-top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.g-top a.brandtop { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 18px var(--heading); letter-spacing: -.03em; }
+.g-top a.brandtop img { border-radius: 10px; }
+.g-top .mini { font-weight: 700; font-size: 15px; text-decoration: none; color: var(--muted); }
+.guide { padding: 28px 0 40px; background: radial-gradient(120% 50% at 50% 0%, #fff0d6, transparent 70%); }
+.guide h1 { font-size: clamp(32px, 8vw, 56px); margin-bottom: 18px; }
+.guide .lead { font-size: 19px; color: var(--muted); font-weight: 500; margin-bottom: 36px; }
+.guide h2 { font-size: clamp(22px, 5vw, 30px); margin: 44px 0 14px; }
+.guide p, .guide li { font-size: 17px; line-height: 1.65; } .guide p { margin-bottom: 14px; }
+.guide ul, .guide ol { padding-left: 22px; margin-bottom: 14px; } .guide li { margin-bottom: 6px; }
+.guide table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.guide th, .guide td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 16px; } .guide th { font-weight: 800; background: #fff6ea; }
+.guide tr:last-child td { border-bottom: 0; }
+.callout { margin: 40px 0 0; padding: 28px; border-radius: 28px; background: linear-gradient(135deg, #ffe3b8, #ffc6d6); text-align: center; }
+.callout h2 { margin: 0 0 8px; } .callout p { margin-bottom: 20px; }
+.crumbs { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 18px; } .crumbs a { text-decoration: none; }
+.g-foot { padding: 28px 0 48px; text-align: center; font-size: 14px; color: var(--muted); } .g-foot a { margin: 0 8px; }
