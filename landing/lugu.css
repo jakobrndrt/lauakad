@@ -97,3 +97,6 @@ h1, h2 { font-family: var(--heading); font-weight: 800; letter-spacing: -.035em;
 
 .brandtop { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 34px; text-decoration: none; color: var(--ink); font: 800 19px var(--heading); letter-spacing: -.02em; } .brandtop img { border-radius: 11px; box-shadow: 0 6px 16px -8px rgba(80,50,20,.5); }
 .faq summary, .faq details { -webkit-tap-highlight-color: transparent; } .faq summary { outline: none; user-select: none; -webkit-user-select: none; } .faq details { transition: none; } .faq summary:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 26px; }
+#mis-see-on { padding-bottom: 0; } #mis-see-on::before { display: none; } #mis-see-on { padding-top: 72px; }
+#mis-see-on p { font-size: 17px; line-height: 1.6; text-align: center; color: #5b5560; margin: 0 auto; }
+#kkk { padding-top: 64px; } #kkk::before { display: none; }
